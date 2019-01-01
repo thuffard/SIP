@@ -2,8 +2,8 @@
 # Licensed under TLH Structures LLC
 
 require 'sketchup.rb'
-require 'SIPnew/wall.rb'
 require 'SIPnew/SIP_add_wall.rb'
+require 'SIPnew/SIP_utils.rb'
 
 
 #--------------------------------------
@@ -34,6 +34,7 @@ module Sketchup
                 # above, it's recommended to provide a message back to the user.
 
                 # setup SIP Structures plugin menu
+                SKETCHUP_CONSOLE.show
                 plugins_menu = UI.menu("Plugins")
                 menu = plugins_menu.add_submenu("New SIP Structures")
                 menu.add_item("Add SIP Wall") {

@@ -3,7 +3,6 @@ require 'SIP/SIP_utilities.rb'
 
 module SIP_2x  
     def self.add_2x(parent, definition, instance, length, thickness, width, x, y, z)
-        
         #add a group to the parent group
         group = parent.add_group
         group_entities = group.entities

@@ -1,11 +1,8 @@
- module SIP  
-        # Reload extension by running this method from the Ruby Console:
-    # Example::SIP_utils.reload
-    def self.reload(from = nil)
-        if from == nil
-            from = self
-        end # if
-
+require 'sketchup.rb'
+module SIP
+    # Reload extension by running this method from the Ruby Console:
+    # SIP.reload
+    def self.reload
         SKETCHUP_CONSOLE.clear
         original_verbose = $VERBOSE
         $VERBOSE = nil
@@ -15,9 +12,14 @@
             # Cannot use `Sketchup.load` because its an alias for `Sketchup.require`.
             load file
         }.size
-        puts("Finished - Reloaded #{reloaded} files with #{from}.reload")
+        puts("Finished - Reloaded #{reloaded} files")
         ensure
             $VERBOSE = original_verbose
 
     end # reload 
-end #SIP
+end # SIP
+
+
+
+
+
