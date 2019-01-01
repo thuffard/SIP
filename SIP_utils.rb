@@ -1,4 +1,5 @@
 require 'sketchup.rb'
+require 'SIPnew/wall.rb'
 
 module SIP_utilities
     def self.array_to_point(point)

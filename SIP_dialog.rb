@@ -2,7 +2,9 @@
 # Licensed under TLH Structures LLC
 
 require 'sketchup.rb'
-require 'SIP/SIP_wall.rb'
+require 'SIPnew/wall.rb'
+require 'SIPnew/SIP_add_wall.rb'
+
 
 #--------------------------------------
 #--------------------------------------
@@ -33,7 +35,7 @@ module Sketchup
 
                 # setup SIP Structures plugin menu
                 plugins_menu = UI.menu("Plugins")
-                menu = plugins_menu.add_submenu("SIP Structures")
+                menu = plugins_menu.add_submenu("New SIP Structures")
                 menu.add_item("Add SIP Wall") {
                     SIP_add_wall.new_wall_dialog
                 }
@@ -49,7 +51,7 @@ module Sketchup
             # Reload extension by running this method from the Ruby Console:
             # Example::SIP_structures.reload
             def self.reload
-                SIP_utilities.reload(self)
+                SIP_utils.reload(self)
             end # reload
         end # module SIP_structures
     end # module Extensions
