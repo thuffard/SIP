@@ -38,6 +38,10 @@ module Sketchup
                 menu.add_item("Add SIP Wall") {
                     SIP_add_wall.new_wall_dialog
                 }
+                menu.add_item("Flip Objects in Wall") {
+                    SIP_add_wall.flip_all_in_wall
+                }
+
                 file_loaded(__FILE__)
             end # unless
         end # module SIP_structures
