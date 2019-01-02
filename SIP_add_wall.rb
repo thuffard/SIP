@@ -1,5 +1,6 @@
 require 'sketchup.rb'
 require 'SIPnew/SIP_utils.rb'
+require 'SIPnew/SIP_object.rb'
 require 'SIPnew/wall.rb'
 require 'SIPnew/panel.rb'
 require 'SIPnew/2x.rb'
@@ -105,15 +106,20 @@ module Sketchup
                         insertion_point = vertices[0]
 
                         # start an undo-able session
-                        model.start_operation('Add Wall', true)
+                        model.start_operation('Add Wall', false)
 
                         # add wall
-                        wall = SIP_wall.new(type:"Wall")
+                        wall = SIP_wall.new(type:"Wall",layer:"2 - Building Element - Walls")
                         puts("Exterior layer name: #{wall.exterior_layer}")
-                        wall.new_wall(wall_length,wall_height,wall_thickness)
-                        SIP_utils.orient_wall_to_house(wall,side_of_house,insertion_point)
-                        self.add_stuff(wall)
                         
+                        wall.add_wall_faces(wall_length,wall_height,wall_thickness)
+                        wall.add_bottom_plate!
+                        wall.add_top_plate!
+                        wall.add_end_cap_right!
+                        wall.add_end_cap_left!
+                        wall.fill_with_panels!
+                        SIP_utils.orient_wall_to_house(wall,side_of_house,insertion_point)
+
                         # end an undo-able session
                         model.commit_operation
                     end # if
@@ -121,7 +127,7 @@ module Sketchup
                 #------------------------------------------------------
                 def self.add_stuff(wall)
                     #get a handle to the components inside the wall
-                    wall_component = wall.wall_instance
+                    wall_component = wall.object
                     entities_inside_wall = wall_component.definition.entities
                     
                     #insertion point
@@ -161,44 +167,6 @@ module Sketchup
                     elsif # ERROR MESSAGE
                         UI.messagebox("ERROR MESSAGE: A panel smaller than 4'' was needed.  It was not added.  Please take note and address manually.")
                     end #if
-                    
-                    #add PanFraming
-                    #add bottom plate
-                    lumber = SIP_2x.new("Bottom Plate")
-                    lumber.new_2x(entities_inside_wall,wall.width,1.5,wall.thickness-1.0,x,y+0.5,z)
-
-                    #add top plate
-                    lumber = SIP_2x.new("Top Plate")
-                    lumber.new_2x(entities_inside_wall,wall.width,1.5,wall.thickness-1.0,x,y+0.5,wall.height-1.5)
-
-                    #add end caps - start
-                    lumber_pts = []
-                    lumber_pts[0] = [x+1.5,y+(wall.thickness-0.5),z+1.5]
-                    lumber_pts[1] = [x+1.5+wall.height-3,y+(wall.thickness-0.5),z+1.5]
-                    lumber_pts[2] = [x+1.5+wall.height-3,y+(wall.thickness-0.5),z+3]
-                    lumber_pts[3] = [x+1.5,y+(wall.thickness-0.5),z+3]
-
-                    lumber = SIP_2x.new("End Cap")
-                    lumber.new_2x_by_pts(entities_inside_wall,lumber_pts,wall.thickness-1.0)
-                    rotate_pt = [x+1.5,y+(wall.thickness-0.5),z+1.5]
-                    lumber.rotate!(0,1,0,-90.degrees,rotate_pt)
-                    
-                    width = wall.width
-                    thickness = wall.thickness
-                    height = wall.height
-
-                    #add end caps - end
-                    lumber_pts = []
-                    lumber_pts[0] = [x+wall.width-1.5,y+(wall.thickness-0.5),z+1.5]
-                    lumber_pts[1] = [x+wall.width-1.5-(wall.height-3),y+(wall.thickness-0.5),z+1.5]
-                    lumber_pts[2] = [x+wall.width-1.5-(wall.height-3),y+(wall.thickness-0.5),z+3]
-                    lumber_pts[3] = [x+wall.width-1.5,y+(wall.thickness-0.5),z+3]
-
-                    lumber = SIP_2x.new("End Cap")
-                    lumber.new_2x_by_pts(entities_inside_wall,lumber_pts,-(wall.thickness-1.0))
-                    rotate_pt = [x+wall.width-1.5,y+(wall.thickness-0.5),z+1.5]
-                    lumber.rotate!(0,1,0,90.degrees,rotate_pt)
-                    # Move panel to the insertion point and rotate to orient
                 end # add_sip_panel
             end # SIP_wall
         end # SIP_structures

@@ -2,13 +2,97 @@
 module Sketchup
     module Extensions
         module SIP_structures
-            class SIP_wall
-                attr_reader :type, :exterior_layer, :interior_layer
-                def initialize(type:,exterior_layer:"1 - Walls - Exterior",interior_layer:"1 - Walls - Interior")
-                    @type = type
-                    @exterior_layer = exterior_layer
-                    @interior_layer = interior_layer
-                end # initialize
+            class SIP_wall < SIP_object
+                attr_reader :exterior_layer, :interior_layer
+                def post_initialize(**opts)
+                    @exterior_layer = opts[:exterior_layer] || default_exterior_layer
+                    @interior_layer = opts[:interior_layer] || default_interior_layer
+                    @definition = opts[:definition] || default_definition
+                end # post_initialize
+                #------------------------------------------------------
+                def default_layer
+                    "2 - Building Element - Walls"
+                end # default_layer
+                #------------------------------------------------------
+                def default_definition
+                    "Wall"
+                end # default_definition
+                #------------------------------------------------------
+                def add_wall_faces(width,height,thickness)
+                    #defaul insertion point
+                    x = 0
+                    y = 0
+                    z = 0
+                    
+                    #add exterior face
+                    pts = []
+                    pts[0] = [x,y,z]
+                    pts[1] = [x+width,y,z]
+                    pts[2] = [x+width,y,z+height]
+                    pts[3] = [x,y,z+height]
+                    face = entities_in_object.add_face pts
+                    face.set_attribute "attributes", "type", "exterior"
+                    face.layer = SIP_utils.add_layer("1 - Walls - Exterior")
+                    SIP_utils.add_materials(face,"ex_wall",true)
+                        
+                    #add interior face
+                    pts[0] = [x,y-thickness,z]
+                    pts[1] = [x+width,y-thickness,z]
+                    pts[2] = [x+width,y-thickness,z+height]
+                    pts[3] = [x,y-thickness,z+height]
+                    face = entities_in_object.add_face pts
+                    face.set_attribute "attributes", "type", "interior"
+                    face.layer = SIP_utils.add_layer("1 - Walls - Interior")
+                    SIP_utils.add_materials(face,"in_wall",true)
+                    
+                    #add side right
+                    pts[0] = [x+width,y,z]
+                    pts[1] = [x+width,y-thickness,z]
+                    pts[2] = [x+width,y-thickness,z+height]
+                    pts[3] = [x+width,y,z+height]
+                    face = entities_in_object.add_face pts
+                    face.set_attribute "attributes", "type", "right side"
+                    face.layer = SIP_utils.add_layer("1 - Walls - Sides")
+                    SIP_utils.add_materials(face,"side_wall",true)
+                    
+                    #add side left
+                    pts[0] = [x,y,z]
+                    pts[1] = [x,y-thickness,z]
+                    pts[2] = [x,y-thickness,z+height]
+                    pts[3] = [x,y,z+height]
+                    face = entities_in_object.add_face pts
+                    face.set_attribute "attributes", "type", "left side"
+                    face.layer = SIP_utils.add_layer("1 - Walls - Sides")
+                    SIP_utils.add_materials(face,"side_wall",true)
+                    
+                    #add side top
+                    pts[0] = [x,y,z+height]
+                    pts[1] = [x,y-thickness,z+height]
+                    pts[2] = [x+width,y-thickness,z+height]
+                    pts[3] = [x+width,y,z+height]
+                    face = entities_in_object.add_face pts
+                    face.set_attribute "attributes", "type", "top"
+                    face.layer = SIP_utils.add_layer("1 - Walls - Sides")
+                    SIP_utils.add_materials(face,"side_wall",true)
+                    
+                    #add side bottom
+                    pts[0] = [x,y,z]
+                    pts[1] = [x,y-thickness,z]
+                    pts[2] = [x+width,y-thickness,z]
+                    pts[3] = [x+width,y,z]
+                    face = entities_in_object.add_face pts
+                    face.set_attribute "attributes", "type", "bottom"
+                    face.layer = SIP_utils.add_layer("1 - Walls - Sides")
+                    SIP_utils.add_materials(face,"side_wall",true)
+                end # add_faces
+                #------------------------------------------------------
+                def default_exterior_layer
+                    @exterior_layer = "1 - Walls - Exterior"
+                end # default_exterior_layer
+                #------------------------------------------------------
+                def default_interior_layer
+                    @interior_layer = "1 - Walls - Interior"
+                end # default_interior_layer
                 #------------------------------------------------------
                 def exterior_layer
                     @exterior_layer
@@ -26,126 +110,79 @@ module Sketchup
                     @interior_layer = layer_name
                 end #interior_layer=
                 #------------------------------------------------------
-                def type
-                    @type
-                end # type
-                #------------------------------------------------------
-                def wall_instance
-                    @wall_instance
-                end
-                #------------------------------------------------------
-                def new_wall(length,height,thickness)
-                    #get model information & create base group
-                    model = Sketchup.active_model
-                    layers = model.layers
-                    parent = model.active_entities
-
-#                    add wall_group wrapper to parent
-                    wall_group = parent.add_group
-                    wall_entities = wall_group.entities
-
-                    add_wall_faces(wall_entities,length,height,thickness)
-                    @wall_instance = wall_group.to_component
-                    @wall_instance.layer = SIP_utils.add_layer("2 - Building Element - Walls")
-                    @wall_instance.definition.name=("Wall")
-                    @wall_instance.name = (@type)
-                    return @wall_instance
-                end
-                #------------------------------------------------------
-                def add_wall_faces(parent,length, height, thickness)
-                    #defaul insertion point
+                def fill_with_panels!
+                    #insertion point
                     x = 0
                     y = -thickness
                     z = 0
-                    
-                    #add exterior walls
-                    pts = []
-                    pts[0] = [x,y,z]
-                    pts[1] = [x+length,y,z]
-                    pts[2] = [x+length,y,z+height]
-                    pts[3] = [x,y,z+height]
-                    face = SIP_utilities.add_face(parent,pts,"in_wall",true)
-                    face.layer = SIP_utilities.add_layer(self.interior_layer)
-                        
-                    #add interior walls
-                    pts[0] = [x,y+thickness,z]
-                    pts[1] = [x+length,y+thickness,z]
-                    pts[2] = [x+length,y+thickness,z+height]
-                    pts[3] = [x,y+thickness,z+height]
-                    face = SIP_utilities.add_face(parent,pts,"ex_wall",false)
-                    face.layer = SIP_utilities.add_layer(self.exterior_layer)
-                    
-                    #add side right
-                    pts[0] = [x+length,y,z]
-                    pts[1] = [x+length,y+thickness,z]
-                    pts[2] = [x+length,y+thickness,z+height]
-                    pts[3] = [x+length,y,z+height]
-                    face = SIP_utilities.add_face(parent,pts,"side_wall",false)
-                    face.layer = SIP_utilities.add_layer("1 - Walls - Right")
-                    
-                    #add side left
-                    pts[0] = [x,y,z]
-                    pts[1] = [x,y+thickness,z]
-                    pts[2] = [x,y+thickness,z+height]
-                    pts[3] = [x,y,z+height]
-                    face = SIP_utilities.add_face(parent,pts,"side_wall",false)
-                    face.layer = SIP_utilities.add_layer("1 - Walls - Left")
-                    
-                    #add side top
-                    pts[0] = [x,y,z+height]
-                    pts[1] = [x,y+thickness,z+height]
-                    pts[2] = [x+length,y+thickness,z+height]
-                    pts[3] = [x+length,y,z+height]
-                    face = SIP_utilities.add_face(parent,pts,"side_wall",false)
-                    face.layer = SIP_utilities.add_layer("1 - Walls - Top")
-                    
-                    #add side bottom
-                    pts[0] = [x,y,z]
-                    pts[1] = [x,y+thickness,z]
-                    pts[2] = [x+length,y+thickness,z]
-                    pts[3] = [x+length,y,z]
-                    face = SIP_utilities.add_face(parent,pts,"side_wall",false)
-                    face.layer = SIP_utilities.add_layer("1 - Walls - Bottom")
-                end # add_wall
-                #------------------------------------------------------
-                def height
-                    exterior = self.find_faces(self.exterior_layer).first
-                    exterior_pts = exterior.vertices
-                    array = SIP_utils.vertices_to_array_pts(exterior_pts)
-                    top_plate = SIP_utils.max_points(array,"")
-                    bottom_plate = SIP_utils.min_points(array,"")
-                    height = SIP_utils.z_distance_2pts(bottom_plate.first,top_plate.first)
-                    return height
-            
-                end # height
-                #------------------------------------------------------
-                def width
-                    exterior = self.find_faces(self.exterior_layer).first
-                    exterior_pts = exterior.vertices
-                    array = SIP_utils.vertices_to_array_pts(exterior_pts)
-                    bottom_plate = SIP_utils.min_points(array,"")
-                    width = SIP_utils.x_distance_2pts(bottom_plate.first,bottom_plate.last)
-                    return width
-                end # width
-                #------------------------------------------------------
-                def thickness
-                    exterior = self.find_faces(self.exterior_layer).first
-                    exterior_pts = exterior.vertices
-                    exterior_pt = exterior_pts.first
 
-                    interior = self.find_faces(self.interior_layer).first
-                    thickness = exterior_pt.position.distance_to_plane(interior.plane)
-                    return thickness
-                end # thickness
+                    #add SIP panels
+                    if height < 96.0
+                        vSIP_width = 288.0
+                        vSIP_spacing = 288.125
+                    elsif
+                        vSIP_width = 96.0
+                        vSIP_spacing = 96.125
+                    end # if
+                    denom = (vSIP_spacing)/12
+                    number_of_panels = SIP_utils.panels_in(width/12,denom)
+                    whole_panels = number_of_panels[0]
+                    fractional_panel = number_of_panels[1]
+                    if fractional_panel < 0.25
+                        fractional_panel = 0
+                    end # if
+                    panel_number = 1
+                    panel = SIP_panel.new(parent: entities_in_object, type:"SIP",layer:"5 - Panels - Walls")
+                    panel.add_panel_faces(vSIP_width,height,thickness)
+                while panel_number < whole_panels
+                        next_panel = SIP_panel.new(parent: entities_in_object, type:"SIP",layer:"5 - Panels - Walls")
+                        move_by = [vSIP_spacing*panel_number,0,0]
+                        move_transformation = Geom::Transformation.new(move_by)
+                        next_panel.object=(entities_in_object.add_instance(panel.object.definition,move_transformation))
+
+                        #add block splines
+                        #lumber = SIP_bs.new("Wall Spline")
+                        #lumber.new_bs(entities_inside_wall,wall.height-3,3,wall.thickness-1,x+(((panel_number+1)*vSIP_spacing)-1.4375),y+0.5,z+1.5)
+
+                        panel_number +=1
+                    end # while
+                    if fractional_panel >= 0.25
+                        panel = SIP_panel.new(parent: entities_in_object, type:"SIP",layer:"5 - Panels - Walls")
+                        panel.add_panel_faces(fractional_panel*12,height,thickness)
+                        move_by = [vSIP_spacing*whole_panels,0,0]
+                        move_transformation = Geom::Transformation.new(move_by)
+                        panel.object.move! move_transformation
+    
+                        #panel = SIP_panel.new("SIP")
+                        #anel.new_sip_panel(entities_inside_wall,fractional_panel*12,wall.height,wall.thickness,x+(whole_panels*vSIP_spacing),y,z)
+                    elsif # ERROR MESSAGE
+                        UI.messagebox("ERROR MESSAGE: A panel smaller than 4'' was needed.  It was not added.  Please take note and address manually.")
+                    end #if
+                end # fill_with_panels
                 #------------------------------------------------------
-                def find_faces(layer_name)
-                    found = self.in_wall.select {|entity| entity.layer.name == layer_name}
-                    return found
-                end # find_faces
+                def add_bottom_plate!
+                    lumber = SIP_2x.new(parent: entities_in_object, type:"Bottom Plate",layer:"5 - PanFraming")
+                    lumber.add_2x_faces(width,1.5,-(thickness-1.0),0,-0.5,0)
+                end # add_bottom_plate
                 #------------------------------------------------------
-                def in_wall
-                    @wall_instance.definition.entities
-                end
+                def add_top_plate!
+                    lumber = SIP_2x.new(parent: entities_in_object, type:"Top Plate",layer:"5 - PanFraming")
+                    lumber.add_2x_faces(width,1.5,-(thickness-1.0),0,-0.5,height)
+                end # add_top_plate
+                #------------------------------------------------------
+                def add_end_cap_right!
+                    lumber = SIP_2x.new(parent: entities_in_object, type:"End Cap",layer:"5 - PanFraming")
+                    lumber.add_2x_faces(height-3,1.5,-(thickness-1.0),0,-0.5,1.5)
+                    rotate_pt = [0,-0.5,1.5]
+                    lumber.rotate!(0,1,0,-90.degrees,rotate_pt)
+                end # add_end_cap_right
+                #------------------------------------------------------
+                def add_end_cap_left!
+                    lumber = SIP_2x.new(parent: entities_in_object, type:"End Cap",layer:"5 - PanFraming")
+                    lumber.add_2x_faces(height-3,1.5,-(thickness-1.0),width-1.5,-0.5,1.5)
+                    rotate_pt = [width-1.5,-0.5,1.5]
+                    lumber.rotate!(0,1,0,-90.degrees,rotate_pt)
+                end # add_end_cap_left
             end # SIP_wall
         end # SIP_structures
     end # Extensions

@@ -44,8 +44,6 @@ module Sketchup
                 #------------------------------------------------------
                 def self.quadrant(eave, ridge)
                     center_line = self.gable_center_line(eave,ridge)
-                    #puts("Centerline:")
-                    #self.display_points_array(center_line)
                     mid_eave = center_line.first
                     mid_ridge = center_line.last
                     if (mid_ridge[0]<mid_eave[0]) && (mid_ridge[1]>mid_eave[1])
@@ -240,7 +238,6 @@ module Sketchup
                 def self.sort_by_index(arr, reverse, *idx_order)
                     return_value = arr.sort_by { |a| a.values_at(*idx_order)}
                     if reverse
-                        puts("reverse")
                         return_value.reverse!
                     end # if
                     return return_value
@@ -273,7 +270,7 @@ module Sketchup
                         points = self.sort_by_index(points,false,0)
                     end
                     return points
-                end # max_points
+                end # min_points
                 #------------------------------------------------------
                 def self.max_points(points,quadrant)
                     self.precision(points,10)
@@ -306,11 +303,6 @@ module Sketchup
                 #------------------------------------------------------
                 def self.pitch(eave,ridge)
                     pitch = nil
-                    puts("Eave: ")
-                    self.display_points_array(eave)
-                    puts("Ridge: ")
-                    self.display_points_array(ridge)
-
                     pitch_line = SIP_utilities.gable_center_line(eave, ridge)
                     
                     start = pitch_line.first
@@ -372,7 +364,7 @@ module Sketchup
                 end # get_line_segement
                 #------------------------------------------------------
                 def self.orient_wall_to_house(wall,orientation,vertex)
-                    wall_component = wall.wall_instance
+                    wall_component = wall.object
                     move_transformation = Geom::Transformation.new(vertex)
                     wall_component.move! move_transformation
                     case orientation
@@ -490,8 +482,7 @@ module Sketchup
                     return material
                 end # get_material
                 #------------------------------------------------------
-                def self.add_face(entities,pts,type,reverse)
-                    face = entities.add_face pts
+                def self.add_materials(face,type,reverse)
                     if reverse
                         face.reverse!
                     end
@@ -499,60 +490,69 @@ module Sketchup
                         color_info = ['Wood OSB.skm', 'Materials/Wood/']
                         face.material = self.get_material(color_info,type)
                         face.back_material = self.get_material(color_info,type)
+                        return true
                     elsif type == "lvl"
                         color_info = ['Wood Floor Dark.skm', 'Materials/Wood/']
                         face.material = self.get_material(color_info,type)
                         face.back_material = self.get_material(color_info,type)
+                        return true
                     elsif type == "2x_wood"
                         color_info = ['Wood Cherry Original.skm', 'Materials/Wood/']
                         face.material = self.get_material(color_info,type)
                         face.back_material = self.get_material(color_info,type)
+                        return true
                     elsif type == "foam"
                         color_info = [187,187,187]
                         face.material = self.get_material(color_info,type)
                         face.material.alpha = 0.5
                         face.back_material = self.get_material(color_info,type)
                         face.back_material.alpha = 0.5
+                        return true
                     elsif type == "ex_wall"
                         color_info = [254,222,173]
                         face.material = self.get_material(color_info,type)
                         face.material.alpha = 0.5
                         face.back_material = self.get_material(color_info,type)
-                        face.back_material.alpha = 0.5
+                        face.back_material.alpha = 0.65
+                        return true
                     elsif type == "ex_roof"
                         color_info = [254,222,173]
                         face.material = self.get_material(color_info,type)
                         face.material.alpha = 0.5
                         face.back_material = self.get_material(color_info,type)
-                        face.back_material.alpha = 0.5
+                        face.back_material.alpha = 0.65
+                        return true
                     elsif type == "in_roof"
                         color_info = [254,222,173]
                         face.material = self.get_material(color_info,type)
                         face.material.alpha = 0.5
                         face.back_material = self.get_material(color_info,type)
                         face.back_material.alpha = 0.5
+                        return true
                     elsif type == "in_wall"
                         color_info = [171,242,188]
                         face.material = self.get_material(color_info,type)
                         face.material.alpha = 0.5
                         face.back_material = self.get_material(color_info,type)
                         face.back_material.alpha = 0.5
+                        return true
                     elsif type == "side_wall"
                         color_info = [187,187,187]
                         face.material = self.get_material(color_info,type)
                         face.material.alpha = 0.1
                         face.back_material = self.get_material(color_info,type)
                         face.back_material.alpha = 0.1
+                        return true
                     elsif type == "side_roof"
                         color_info = [187,187,187]
                         face.material = self.get_material(color_info,type)
                         face.material.alpha = 0.1
                         face.back_material = self.get_material(color_info,type)
                         face.back_material.alpha = 0.1
+                        return true
                     else
-                        #leave default color
+                        return false #leave default color
                     end
-                    return face
                 end # add_face
                 #------------------------------------------------------
                 def self.add_layer(layer)

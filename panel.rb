@@ -2,18 +2,97 @@
 module Sketchup
     module Extensions
         module SIP_structures
-            class SIP_panel
-                def initialize(type)
-                    @type = type
+            class SIP_panel < SIP_object
+                attr_reader #layer:
+                def post_initialize(**opts)
+                    @layer = opts[:layer] || default_layer
+                    @definition = opts[:definition] || default_definition
+                end # post_initialize
+                #------------------------------------------------------
+                def default_layer
+                    "5 - Panels - Walls"
                 end
                 #------------------------------------------------------
-                def type
-                    @type
-                end # type
+                def default_definition
+                    "Panel"
+                end # default_definition
                 #------------------------------------------------------
-                def panel_instance
-                    @panel_instance
-                end
+                def add_panel_faces(width,height,thickness)
+                    #defaul insertion point
+                    x = 0
+                    y = 0
+                    z = 0
+                    
+                    #add exterior face
+                    pts = []
+                    pts[0] = [x,y,z]
+                    pts[1] = [x+width,y,z]
+                    pts[2] = [x+width,y,z+height]
+                    pts[3] = [x,y,z+height]
+                    face = entities_in_object.add_face pts
+                    face.set_attribute "attributes", "type", "exterior"
+                    SIP_utils.add_materials(face,"skin",true)
+                        
+                    #add interior face
+                    pts[0] = [x,y-thickness,z]
+                    pts[1] = [x+width,y-thickness,z]
+                    pts[2] = [x+width,y-thickness,z+height]
+                    pts[3] = [x,y-thickness,z+height]
+                    face = entities_in_object.add_face pts
+                    face.set_attribute "attributes", "type", "interior"
+                    SIP_utils.add_materials(face,"skin",false)
+                    
+                    #add side right
+                    pts[0] = [x+width,y,z]
+                    pts[1] = [x+width,y-thickness,z]
+                    pts[2] = [x+width,y-thickness,z+height]
+                    pts[3] = [x+width,y,z+height]
+                    face = entities_in_object.add_face pts
+                    face.set_attribute "attributes", "type", "right side"
+                    SIP_utils.add_materials(face,"foam",false)
+                    
+                    #add side left
+                    pts[0] = [x,y,z]
+                    pts[1] = [x,y-thickness,z]
+                    pts[2] = [x,y-thickness,z+height]
+                    pts[3] = [x,y,z+height]
+                    face = entities_in_object.add_face pts
+                    face.set_attribute "attributes", "type", "left side"
+                    SIP_utils.add_materials(face,"side_wall",false)
+                    
+                    #add side top
+                    pts[0] = [x,y,z+height]
+                    pts[1] = [x,y-thickness,z+height]
+                    pts[2] = [x+width,y-thickness,z+height]
+                    pts[3] = [x+width,y,z+height]
+                    face = entities_in_object.add_face pts
+                    face.set_attribute "attributes", "type", "top"
+                    SIP_utils.add_materials(face,"side_wall",false)
+                    
+                    #add side bottom
+                    pts[0] = [x,y,z]
+                    pts[1] = [x,y-thickness,z]
+                    pts[2] = [x+width,y-thickness,z]
+                    pts[3] = [x+width,y,z]
+                    face = entities_in_object.add_face pts
+                    face.set_attribute "attributes", "type", "bottom"
+                    SIP_utils.add_materials(face,"side_wall",false)
+                end # add_panel_faces
+                #------------------------------------------------------
+                def add_2x_faces_by_points(parent, pts, thickness)
+                    face = entities_in_object.add_face pts
+                    SIP_utils.add_materials(face,"2x_wood",false)
+                    face.pushpull(-thickness,false)
+                    return face
+                end # add_2x_by_points
+                #------------------------------------------------------
+                def rotate!(x,y,z,radians,rotate_pt)
+                    vector = Geom::Vector3d.new(x,y,z)
+                    rotation_transformation = Geom::Transformation.rotation(rotate_pt, vector, radians)
+                    @object.transform! rotation_transformation
+                end #rotate
+                #------------------------------------------------------
+=begin
                 #------------------------------------------------------
                 def new_sip_panel(parent,length,height,thickness,x,y,z)
                     # add wall_group wrapper to parent
@@ -74,31 +153,7 @@ module Sketchup
                     face = SIP_utils.add_face(parent,pts,"foam",false)
                 end # add_sip_panel_faces
                 #------------------------------------------------------
-                def height
-                    height = @panel_instance.bounds.depth
-                    return height
-            
-                end # height
-                #------------------------------------------------------
-                def width
-                    thicknesses = [4.5,6.5,8.25]
-                    if thicknesses.index(@panel_instance.bounds.width).nil?
-                        width = @panel_instance.bounds.width
-                    else
-                        width = @panel_instance.bounds.height
-                    end # if
-                    return width
-                end # width
-                #------------------------------------------------------
-                def thickness
-                    thicknesses = [4.5,6.5,8.25]
-                    if thicknesses.index(@panel_instance.bounds.width).nil?
-                        depth = @panel_instance.bounds.height
-                    else
-                        depth = @panel_instance.bounds.width
-                    end # if
-                    return depth
-                end # thickness
+=end
             end # SIP_panel
         end # SIP_structures
     end # Extensions
