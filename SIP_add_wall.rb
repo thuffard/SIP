@@ -1,7 +1,15 @@
 require 'sketchup.rb'
 require 'SIPnew/SIP_utils.rb'
 require 'SIPnew/wall.rb'
+require 'SIPnew/panel.rb'
+require 'SIPnew/2x.rb'
+require 'SIPnew/bs.rb'
 require 'SIPnew/SIP_reload.rb'
+#require 'SIPnew/SIP_panel.rb'
+#require 'SIPnew/SIP_2x.rb'
+require 'SIPnew/SIP_insulbeam.rb'
+#require 'SIPnew/SIP_bs.rb'
+
 module Sketchup
     module Extensions
         module SIP_structures
@@ -58,6 +66,25 @@ module Sketchup
                     return wall_edge
                 end # line_selction
                 #------------------------------------------------------
+                def self.wall_prompt(wall_length_default)
+                    prompts = ["Wall Length (inches):","Wall Height (inches):",  "Wall Thickness:","Side of House:"]
+                    defaults = [wall_length_default,120.0, "6 1/2''","Top"]
+                    list = ["", "", "4 1/2''|6 1/2''","Left|Right|Top|Bottom"]
+                    input = UI.inputbox(prompts, defaults, list, "Insert SIP Wall")
+                    
+                    case input[2]
+                        when "4 1/2''"
+                            input[2] = 4.5
+                        when "6 1/2''"
+                            input[2] = 6.5
+                        when "8 1/4''"
+                            input[2] = 8.25
+                        else
+                            input[2] = 10.25
+                    end
+                    return input
+                end # wall_prompt
+                #------------------------------------------------------
                 def self.new_wall_dialog
                     model = Sketchup.active_model
                     selections = model.selection
@@ -68,21 +95,7 @@ module Sketchup
                     if wall_edge.is_a?(Sketchup::Edge)
                         wall_length = wall_edge.length.to_inch
                         
-                        prompts = ["Wall Length (inches):","Wall Height (inches):",  "Wall Thickness:","Side of House:"]
-                        defaults = [wall_length,120.0, "6 1/2''","Top"]
-                        list = ["", "", "4 1/2''|6 1/2''","Left|Right|Top|Bottom"]
-                        input = UI.inputbox(prompts, defaults, list, "Insert SIP Wall")
-                        
-                        case input[2]
-                            when "4 1/2''"
-                                input[2] = 4.5
-                            when "6 1/2''"
-                                input[2] = 6.5
-                            when "8 1/4''"
-                                input[2] = 8.25
-                            else
-                                input[2] = 10.25
-                        end
+                        input = self.wall_prompt(wall_length)
                         wall_length = input[0]
                         wall_height = input[1]
                         wall_thickness = input[2]
@@ -95,13 +108,14 @@ module Sketchup
                         model.start_operation('Add Wall', true)
 
                         # add wall
-                        wall = SIP_wall.new("Wall")
-                    
+                        wall = SIP_wall.new(type:"Wall")
+                        puts("Exterior layer name: #{wall.exterior_layer}")
                         wall.new_wall(wall_length,wall_height,wall_thickness)
-                        SIP_utils.orient_wall_to_house(wall.wall_instance,side_of_house,insertion_point)
+                        SIP_utils.orient_wall_to_house(wall,side_of_house,insertion_point)
                         self.add_stuff(wall)
+                        
                         # end an undo-able session
-                        model.commit_operation            
+                        model.commit_operation
                     end # if
                 end # new_dialog
                 #------------------------------------------------------
@@ -132,23 +146,31 @@ module Sketchup
                     end # if
                     panel_number = 0
                     while panel_number < whole_panels
-                        panel_component = SIP_panel.add_sip_panel(entities_inside_wall,"SIP","Panel",wall.height,vSIP_width,wall.thickness,x+(panel_number*vSIP_spacing),y,z)
+                        panel = SIP_panel.new("SIP")
+                        panel.new_sip_panel(entities_inside_wall,vSIP_width,wall.height,wall.thickness,x+(panel_number*vSIP_spacing),y,z)
+
                         #add block splines
-                        lumber_component = SIP_bs.add_BS(entities_inside_wall,"BS","Wall Spline",wall.height-3,3,wall.thickness-1,x+(((panel_number+1)*vSIP_spacing)-1.4375),y+0.5,z+1.5)
-                        #next panel
+                        lumber = SIP_bs.new("Wall Spline")
+                        lumber.new_bs(entities_inside_wall,wall.height-3,3,wall.thickness-1,x+(((panel_number+1)*vSIP_spacing)-1.4375),y+0.5,z+1.5)
+
                         panel_number +=1
                     end # while
                     if fractional_panel >= 0.25
-                        panel_component = SIP_panel.add_sip_panel(entities_inside_wall,"SIP","Panel",wall.height,fractional_panel*12,wall.thickness,x+(whole_panels*vSIP_spacing),y,z)
+                        panel = SIP_panel.new("SIP")
+                        panel.new_sip_panel(entities_inside_wall,fractional_panel*12,wall.height,wall.thickness,x+(whole_panels*vSIP_spacing),y,z)
                     elsif # ERROR MESSAGE
                         UI.messagebox("ERROR MESSAGE: A panel smaller than 4'' was needed.  It was not added.  Please take note and address manually.")
                     end #if
                     
                     #add PanFraming
                     #add bottom plate
-                    lumber_component = SIP_2x.add_2x(entities_inside_wall,"SC2x","Bottom Plate",wall.width,1.5,(wall.thickness-1),x,y+0.5,z)
+                    lumber = SIP_2x.new("Bottom Plate")
+                    lumber.new_2x(entities_inside_wall,wall.width,1.5,wall.thickness-1.0,x,y+0.5,z)
+
                     #add top plate
-                    lumber_component = SIP_2x.add_2x(entities_inside_wall,"SC2x","Top Plate",wall.width,1.5,(wall.thickness-1),x,y+0.5,wall.height-1.5)
+                    lumber = SIP_2x.new("Top Plate")
+                    lumber.new_2x(entities_inside_wall,wall.width,1.5,wall.thickness-1.0,x,y+0.5,wall.height-1.5)
+
                     #add end caps - start
                     lumber_pts = []
                     lumber_pts[0] = [x+1.5,y+(wall.thickness-0.5),z+1.5]
@@ -156,28 +178,28 @@ module Sketchup
                     lumber_pts[2] = [x+1.5+wall.height-3,y+(wall.thickness-0.5),z+3]
                     lumber_pts[3] = [x+1.5,y+(wall.thickness-0.5),z+3]
 
-                    lumber_component = SIP_2x.add_2x_by_points(entities_inside_wall,"SC2x","End Cap",lumber_pts,wall.thickness-1)
+                    lumber = SIP_2x.new("End Cap")
+                    lumber.new_2x_by_pts(entities_inside_wall,lumber_pts,wall.thickness-1.0)
                     rotate_pt = [x+1.5,y+(wall.thickness-0.5),z+1.5]
-                    lumber_component = SIP_2x.rotate(lumber_component,0,1,0,-90.degrees,rotate_pt)
+                    lumber.rotate!(0,1,0,-90.degrees,rotate_pt)
                     
+                    width = wall.width
+                    thickness = wall.thickness
+                    height = wall.height
+
                     #add end caps - end
                     lumber_pts = []
-                    lumber_pts[0] = [x+wall.width,y+(wall.thickness-0.5),z+1.5]
-                    lumber_pts[1] = [x+wall.width+wall.height-3,y+(wall.thickness-0.5),z+1.5]
-                    lumber_pts[2] = [x+wall.width+wall.height-3,y+(wall.thickness-0.5),z+3]
-                    lumber_pts[3] = [x+wall.width,y+(wall.thickness-0.5),z+3]
+                    lumber_pts[0] = [x+wall.width-1.5,y+(wall.thickness-0.5),z+1.5]
+                    lumber_pts[1] = [x+wall.width-1.5-(wall.height-3),y+(wall.thickness-0.5),z+1.5]
+                    lumber_pts[2] = [x+wall.width-1.5-(wall.height-3),y+(wall.thickness-0.5),z+3]
+                    lumber_pts[3] = [x+wall.width-1.5,y+(wall.thickness-0.5),z+3]
 
-                    lumber_component = SIP_2x.add_2x_by_points(entities_inside_wall,"SC2x","End Cap",lumber_pts,wall.thickness-1)
-                    rotate_pt = [x+wall.width,y+(wall.thickness-0.5),z+1.5]
-                    lumber_component = SIP_2x.rotate(lumber_component,0,1,0,-90.degrees,rotate_pt)    
+                    lumber = SIP_2x.new("End Cap")
+                    lumber.new_2x_by_pts(entities_inside_wall,lumber_pts,-(wall.thickness-1.0))
+                    rotate_pt = [x+wall.width-1.5,y+(wall.thickness-0.5),z+1.5]
+                    lumber.rotate!(0,1,0,90.degrees,rotate_pt)
                     # Move panel to the insertion point and rotate to orient
                 end # add_sip_panel
-                #------------------------------------------------
-                # Reload extension by running this method from the Ruby Console:
-                # Example::SIP_wall.reload
-                def self.reload
-                    SIP_utils.reload(self)
-                end # reload
             end # SIP_wall
         end # SIP_structures
     end # Extensions

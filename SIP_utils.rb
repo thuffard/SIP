@@ -9,6 +9,17 @@ module Sketchup
                     return point_new
                 end #array_to_point
                 #------------------------------------------------------
+                def self.vertices_to_array_pts(vertices)
+                    count = 0
+                    array = []
+                    vertices.each {|vertex|
+                        position = vertex.position
+                        array[count] = position.to_a
+                        count +=1
+                    }
+                    return array
+                end
+                #------------------------------------------------------
                 def self.line(start,finish)
                     line_new = [self.array_to_point(start),self.array_to_point(finish)]
                     return line_new
@@ -360,7 +371,8 @@ module Sketchup
                     return wall_edge
                 end # get_line_segement
                 #------------------------------------------------------
-                def self.orient_wall_to_house(wall_component,orientation,vertex)
+                def self.orient_wall_to_house(wall,orientation,vertex)
+                    wall_component = wall.wall_instance
                     move_transformation = Geom::Transformation.new(vertex)
                     wall_component.move! move_transformation
                     case orientation

@@ -3,13 +3,28 @@ module Sketchup
     module Extensions
         module SIP_structures
             class SIP_wall
-                def initialize(type)
+                attr_reader :type, :exterior_layer, :interior_layer
+                def initialize(type:,exterior_layer:"1 - Walls - Exterior",interior_layer:"1 - Walls - Interior")
                     @type = type
-                end
+                    @exterior_layer = exterior_layer
+                    @interior_layer = interior_layer
+                end # initialize
                 #------------------------------------------------------
-                def default_type
-                    "Wall"
-                end
+                def exterior_layer
+                    @exterior_layer
+                end # exterior_layer
+                #------------------------------------------------------
+                def exterior_layer=(layer_name)
+                    @exterior_layer = layer_name
+                end # exterior_layer=
+                #------------------------------------------------------
+                def interior_layer
+                    @interior_layer
+                end # interior_layer
+                #------------------------------------------------------
+                def interior_layer=(layer_name)
+                    @interior_layer = layer_name
+                end #interior_layer=
                 #------------------------------------------------------
                 def type
                     @type
@@ -23,13 +38,17 @@ module Sketchup
                     #get model information & create base group
                     model = Sketchup.active_model
                     layers = model.layers
-                    entities = model.active_entities
-                    group = entities.add_group
-                    group_entities = group.entities
-                    wall_group = group_entities.add_group
+                    parent = model.active_entities
+
+#                    add wall_group wrapper to parent
+                    wall_group = parent.add_group
+                    wall_entities = wall_group.entities
+
+                    add_wall_faces(wall_entities,length,height,thickness)
                     @wall_instance = wall_group.to_component
-                    parent = @wall_instance.definition.entities
-                    add_wall_faces(parent,length,height,thickness)
+                    @wall_instance.layer = SIP_utils.add_layer("2 - Building Element - Walls")
+                    @wall_instance.definition.name=("Wall")
+                    @wall_instance.name = (@type)
                     return @wall_instance
                 end
                 #------------------------------------------------------
@@ -45,16 +64,16 @@ module Sketchup
                     pts[1] = [x+length,y,z]
                     pts[2] = [x+length,y,z+height]
                     pts[3] = [x,y,z+height]
-                    face = SIP_utilities.add_face(parent,pts,"ex_wall",false)
-                    face.layer = SIP_utilities.add_layer("1 - Walls - Exterior")
+                    face = SIP_utilities.add_face(parent,pts,"in_wall",true)
+                    face.layer = SIP_utilities.add_layer(self.interior_layer)
                         
                     #add interior walls
                     pts[0] = [x,y+thickness,z]
                     pts[1] = [x+length,y+thickness,z]
                     pts[2] = [x+length,y+thickness,z+height]
                     pts[3] = [x,y+thickness,z+height]
-                    face = SIP_utilities.add_face(parent,pts,"in_wall",true)
-                    face.layer = SIP_utilities.add_layer("1 - Walls - Interior")
+                    face = SIP_utilities.add_face(parent,pts,"ex_wall",false)
+                    face.layer = SIP_utilities.add_layer(self.exterior_layer)
                     
                     #add side right
                     pts[0] = [x+length,y,z]
@@ -90,30 +109,43 @@ module Sketchup
                 end # add_wall
                 #------------------------------------------------------
                 def height
-                    height = @wall_instance.bounds.depth
+                    exterior = self.find_faces(self.exterior_layer).first
+                    exterior_pts = exterior.vertices
+                    array = SIP_utils.vertices_to_array_pts(exterior_pts)
+                    top_plate = SIP_utils.max_points(array,"")
+                    bottom_plate = SIP_utils.min_points(array,"")
+                    height = SIP_utils.z_distance_2pts(bottom_plate.first,top_plate.first)
                     return height
             
                 end # height
                 #------------------------------------------------------
                 def width
-                    thicknesses = [4.5,6.5,8.25]
-                    if thicknesses.index(@wall_instance.bounds.width).nil?
-                        width = @wall_instance.bounds.width
-                    else
-                        width = @wall_instance.bounds.height
-                    end # if
+                    exterior = self.find_faces(self.exterior_layer).first
+                    exterior_pts = exterior.vertices
+                    array = SIP_utils.vertices_to_array_pts(exterior_pts)
+                    bottom_plate = SIP_utils.min_points(array,"")
+                    width = SIP_utils.x_distance_2pts(bottom_plate.first,bottom_plate.last)
                     return width
                 end # width
                 #------------------------------------------------------
                 def thickness
-                    thicknesses = [4.5,6.5,8.25]
-                    if thicknesses.index(@wall_instance.bounds.width).nil?
-                        depth = @wall_instance.bounds.height
-                    else
-                        depth = @wall_instance.bounds.width
-                    end # if
-                    return depth
+                    exterior = self.find_faces(self.exterior_layer).first
+                    exterior_pts = exterior.vertices
+                    exterior_pt = exterior_pts.first
+
+                    interior = self.find_faces(self.interior_layer).first
+                    thickness = exterior_pt.position.distance_to_plane(interior.plane)
+                    return thickness
                 end # thickness
+                #------------------------------------------------------
+                def find_faces(layer_name)
+                    found = self.in_wall.select {|entity| entity.layer.name == layer_name}
+                    return found
+                end # find_faces
+                #------------------------------------------------------
+                def in_wall
+                    @wall_instance.definition.entities
+                end
             end # SIP_wall
         end # SIP_structures
     end # Extensions

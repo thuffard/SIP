@@ -3,8 +3,6 @@
 
 require 'sketchup.rb'
 require 'SIPnew/SIP_add_wall.rb'
-require 'SIPnew/SIP_utils.rb'
-
 
 #--------------------------------------
 #--------------------------------------
@@ -26,7 +24,7 @@ module Sketchup
         
                 # If license is ok then normal execution will proceed:
                 # Add
-            end
+            end # self.main_with_license
             unless file_loaded?(__FILE__)
                 # Menus and toolbars are always visible, regardless of the extension's
                 # license state. This is to avoid confusing for the user. This require
@@ -41,19 +39,7 @@ module Sketchup
                     SIP_add_wall.new_wall_dialog
                 }
                 file_loaded(__FILE__)
-            end
-
-            # Fetching a license here so that it will be checked by SketchUp during
-            # startup. This will include the extension in the dialog that warns about
-            # missing licenses.
-            #ext_id = 'TLHTrial'
-            #ext_lic = Sketchup::Licensing.get_extension_license(ext_id)
-            #--------------------------------------
-            # Reload extension by running this method from the Ruby Console:
-            # Example::SIP_structures.reload
-            def self.reload
-                SIP_utils.reload(self)
-            end # reload
+            end # unless
         end # module SIP_structures
     end # module Extensions
 end # SketchUp
