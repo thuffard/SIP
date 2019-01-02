@@ -51,7 +51,7 @@ module Sketchup
                     pts[2] = [x+width,y-thickness,z+height]
                     pts[3] = [x+width,y,z+height]
                     face = entities_in_object.add_face pts
-                    face.set_attribute "attributes", "type", "right side"
+                    face.set_attribute "attributes", "type", "left side"
                     face.layer = SIP_utils.add_layer("1 - Walls - Sides")
                     SIP_utils.add_materials(face,"side_wall",true)
                     
@@ -61,7 +61,7 @@ module Sketchup
                     pts[2] = [x,y-thickness,z+height]
                     pts[3] = [x,y,z+height]
                     face = entities_in_object.add_face pts
-                    face.set_attribute "attributes", "type", "left side"
+                    face.set_attribute "attributes", "type", "right side"
                     face.layer = SIP_utils.add_layer("1 - Walls - Sides")
                     SIP_utils.add_materials(face,"side_wall",true)
                     
@@ -131,18 +131,35 @@ module Sketchup
                     if fractional_panel < 0.25
                         fractional_panel = 0
                     end # if
-                    panel_number = 1
+ 
                     panel = SIP_panel.new(parent: entities_in_object, type:"SIP",layer:"5 - Panels - Walls")
                     panel.add_panel_faces(vSIP_width,height,thickness)
-                while panel_number < whole_panels
+
+                    panel_number = 1
+
+                    #add block splines
+                    lumber = SIP_bs.new(parent: entities_in_object, type:"Wall Spline",layer:"5 - PanFraming")
+                    lumber.add_BS_faces(height-3,3,thickness-1,x+((panel_number*vSIP_spacing)+1.4375),y+0.5,z+1.5)
+                    rotate_pt = [x+((panel_number*vSIP_spacing)+1.4375),y+0.5,z+1.5]
+                    lumber.rotate!(0,1,0,-90.degrees,rotate_pt)
+
+                    while panel_number < whole_panels
                         next_panel = SIP_panel.new(parent: entities_in_object, type:"SIP",layer:"5 - Panels - Walls")
+                        next_panel.object=(panel.object.copy)
                         move_by = [vSIP_spacing*panel_number,0,0]
                         move_transformation = Geom::Transformation.new(move_by)
-                        next_panel.object=(entities_in_object.add_instance(panel.object.definition,move_transformation))
+                        next_panel.object.move! move_transformation
+                        status = next_panel.object.make_unique
+                        next_panel.object.name = next_panel.type
+                        next_panel.object.layer = SIP_utils.add_layer(next_panel.default_layer)
 
                         #add block splines
-                        #lumber = SIP_bs.new("Wall Spline")
-                        #lumber.new_bs(entities_inside_wall,wall.height-3,3,wall.thickness-1,x+(((panel_number+1)*vSIP_spacing)-1.4375),y+0.5,z+1.5)
+                        lumber = SIP_bs.new(parent: entities_in_object, type:"Wall Spline",layer:"5 - PanFraming")
+                        lumber.add_BS_faces(height-3,3,thickness-1,x+(((panel_number+1)*vSIP_spacing)+1.4375),y+0.5,z+1.5)
+                        rotate_pt = [x+(((panel_number+1)*vSIP_spacing)+1.4375),y+0.5,z+1.5]
+                        lumber.rotate!(0,1,0,-90.degrees,rotate_pt)
+
+                        #lumber.new_bs(wall.height-3,3,wall.thickness-1,x+(((panel_number+1)*vSIP_spacing)-1.4375),y+0.5,z+1.5)
 
                         panel_number +=1
                     end # while
@@ -152,9 +169,6 @@ module Sketchup
                         move_by = [vSIP_spacing*whole_panels,0,0]
                         move_transformation = Geom::Transformation.new(move_by)
                         panel.object.move! move_transformation
-    
-                        #panel = SIP_panel.new("SIP")
-                        #anel.new_sip_panel(entities_inside_wall,fractional_panel*12,wall.height,wall.thickness,x+(whole_panels*vSIP_spacing),y,z)
                     elsif # ERROR MESSAGE
                         UI.messagebox("ERROR MESSAGE: A panel smaller than 4'' was needed.  It was not added.  Please take note and address manually.")
                     end #if

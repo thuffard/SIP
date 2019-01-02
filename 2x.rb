@@ -37,13 +37,6 @@ module Sketchup
                     face.pushpull(-thickness,false)
                     return face
                 end # add_2x_by_points
-                #------------------------------------------------------
-                def rotate!(x,y,z,radians,rotate_pt)
-                    vector = Geom::Vector3d.new(x,y,z)
-                    rotation_transformation = Geom::Transformation.rotation(rotate_pt, vector, radians)
-                    @object.transform! rotation_transformation
-                end #rotate
-                #------------------------------------------------------
             end # SIP_2x
         end # SIP_structures
     end # Extensions

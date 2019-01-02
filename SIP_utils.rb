@@ -504,23 +504,23 @@ module Sketchup
                     elsif type == "foam"
                         color_info = [187,187,187]
                         face.material = self.get_material(color_info,type)
-                        face.material.alpha = 0.5
+                        face.material.alpha = 0.75
                         face.back_material = self.get_material(color_info,type)
-                        face.back_material.alpha = 0.5
+                        face.back_material.alpha = 0.75
                         return true
                     elsif type == "ex_wall"
                         color_info = [254,222,173]
                         face.material = self.get_material(color_info,type)
-                        face.material.alpha = 0.5
+                        face.material.alpha = 0.75
                         face.back_material = self.get_material(color_info,type)
-                        face.back_material.alpha = 0.65
+                        face.back_material.alpha = 0.75
                         return true
                     elsif type == "ex_roof"
                         color_info = [254,222,173]
                         face.material = self.get_material(color_info,type)
                         face.material.alpha = 0.5
                         face.back_material = self.get_material(color_info,type)
-                        face.back_material.alpha = 0.65
+                        face.back_material.alpha = 0.5
                         return true
                     elsif type == "in_roof"
                         color_info = [254,222,173]

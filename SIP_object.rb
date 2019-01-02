@@ -9,25 +9,23 @@ module Sketchup
                     @layer = opts[:layer] || default_layer
                     @definition = opts[:definition]
                     @parent = opts[:parent]
-                    @object = opts[:object]
+                    #@object = opts[:object]
                     post_initialize(opts)
 
                     #purge unused definitions to increase speed and improve nameing
-                    definitions = Sketchup.active_model.definitions
-                    definitions.purge_unused
+                    #definitions = Sketchup.active_model.definitions
+                    #definitions.purge_unused
 
                     if @parent.nil?
                         model = Sketchup.active_model
                         @parent = model.active_entities
-                        puts("Model object: #{@parent}")
-                    else
-                        puts("New object: #{@parent}")
-                    end
+                    end # if
                     object = @parent.add_group
                     @object = object.to_component
                     @object.definition.name = definition
                     @object.layer = SIP_utils.add_layer(layer)
                     @object.name = type
+                    puts("Adding a #{type}")
                 end # initialize
                 #------------------------------------------------------
                 def post_initialize(opts)
@@ -133,6 +131,12 @@ module Sketchup
                     return_value = exterior_pt.position.distance_to_plane(interior.plane)
                     return return_value
                 end # thickness
+                #------------------------------------------------------
+                def rotate!(x,y,z,radians,rotate_pt)
+                    vector = Geom::Vector3d.new(x,y,z)
+                    rotation_transformation = Geom::Transformation.rotation(rotate_pt, vector, radians)
+                    @object.transform! rotation_transformation
+                end #rotate
                 #------------------------------------------------------
                 def find_faces(type)
                     found = entities_in_object.select {|entity| entity.get_attribute("attributes","type") == type}

@@ -1,90 +1,78 @@
 module Sketchup
     module Extensions
         module SIP_structures
-            class SIP_bs
-                def initialize(type)
-                    @type = type
+            class SIP_bs < SIP_object
+                attr_reader #layer:
+                def post_initialize(**opts)
+                    @layer = opts[:layer] || default_layer
+                    @definition = opts[:definition] || default_definition
+                end # post_initialize
+                #------------------------------------------------------
+                def default_layer
+                    "5 - PanFraming"
                 end
                 #------------------------------------------------------
-                def type
-                    @type
-                end # type
+                def default_definition
+                    "BS"
+                end # default_definition
                 #------------------------------------------------------
-                def lumber_instance
-                    @lumber_instance
-                end
-                #------------------------------------------------------
-                def new_bs(parent,length,width,thickness,x,y,z)
-                    # add wall_group wrapper to parent
-                    lumber_group = parent.add_group
-                    lumber_entities = lumber_group.entities
-
-                    add_bs_faces(lumber_entities,length,width,thickness,x,y,z)
-                    @lumber_instance = lumber_group.to_component
-                    @lumber_instance.layer = SIP_utils.add_layer("5 - PanFraming")
-                    @lumber_instance.definition.name=("BS")
-                    @lumber_instance.name = (@type)
-                    return @lumber_instance
-                end
-                #------------------------------------------------------
-                def add_bs_faces(parent,length,width,thickness,x,y,z) 
-                    #add skin 1
+                def add_BS_faces(length,width,thickness,x,y,z)
+                    #defaul insertion point
+                    #add exterior face
                     pts = []
                     pts[0] = [x,y,z]
-                    pts[1] = [x+width,y,z]
-                    pts[2] = [x+width,y,z+length]
-                    pts[3] = [x,y,z+length]
-                    face = SIP_utils.add_face(parent,pts,"skin",false)
-                    
-                    #add skin 2
+                    pts[1] = [x+length,y,z]
+                    pts[2] = [x+length,y,z+width]
+                    pts[3] = [x,y,z+width]
+                    face = entities_in_object.add_face pts
+                    face.set_attribute "attributes", "type", "exterior"
+                    SIP_utils.add_materials(face,"skin",true)
+                        
+                    #add interior face
                     pts[0] = [x,y+thickness,z]
-                    pts[1] = [x+width,y+thickness,z]
-                    pts[2] = [x+width,y+thickness,z+length]
-                    pts[3] = [x,y+thickness,z+length]
-                    face = SIP_utils.add_face(parent,pts,"skin",true)
+                    pts[1] = [x+length,y+thickness,z]
+                    pts[2] = [x+length,y+thickness,z+width]
+                    pts[3] = [x,y+thickness,z+width]
+                    face = entities_in_object.add_face pts
+                    face.set_attribute "attributes", "type", "interior"
+                    SIP_utils.add_materials(face,"skin",false)
                     
                     #add side right
-                    pts[0] = [x+width,y,z]
-                    pts[1] = [x+width,y+thickness,z]
-                    pts[2] = [x+width,y+thickness,z+length]
-                    pts[3] = [x+width,y,z+length]
-                    face = SIP_utils.add_face(parent,pts,"foam",false)
+                    pts[0] = [x+length,y,z]
+                    pts[1] = [x+length,y+thickness,z]
+                    pts[2] = [x+length,y+thickness,z+width]
+                    pts[3] = [x+length,y,z+width]
+                    face = entities_in_object.add_face pts
+                    face.set_attribute "attributes", "type", "right side"
+                    SIP_utils.add_materials(face,"foam",false)
                     
                     #add side left
                     pts[0] = [x,y,z]
                     pts[1] = [x,y+thickness,z]
-                    pts[2] = [x,y+thickness,z+length]
-                    pts[3] = [x,y,z+length]
-                    face = SIP_utils.add_face(parent,pts,"foam",false)
+                    pts[2] = [x,y+thickness,z+width]
+                    pts[3] = [x,y,z+width]
+                    face = entities_in_object.add_face pts
+                    face.set_attribute "attributes", "type", "left side"
+                    SIP_utils.add_materials(face,"foam",false)
                     
                     #add side top
-                    pts[0] = [x,y,z+length]
-                    pts[1] = [x,y+thickness,z+length]
-                    pts[2] = [x+width,y+thickness,z+length]
-                    pts[3] = [x+width,y,z+length]
-                    face = SIP_utils.add_face(parent,pts,"foam",false)
+                    pts[0] = [x,y,z+width]
+                    pts[1] = [x,y+thickness,z+width]
+                    pts[2] = [x+length,y+thickness,z+width]
+                    pts[3] = [x+length,y,z+width]
+                    face = entities_in_object.add_face pts
+                    face.set_attribute "attributes", "type", "top"
+                    SIP_utils.add_materials(face,"foam",false)
                     
                     #add side bottom
                     pts[0] = [x,y,z]
                     pts[1] = [x,y+thickness,z]
-                    pts[2] = [x+width,y+thickness,z]
-                    pts[3] = [x+width,y,z]
-                    face = SIP_utils.add_face(parent,pts,"foam",false)
-                    return face                    
-                end #add_bs_faces
-                #------------------------------------------------------
-                def new_bs_by_pts(parent,pts,thickness)
-                    # add wall_group wrapper to parent
-                    lumber_group = parent.add_group
-                    lumber_entities = lumber_group.entities
-
-                    add_bs_faces_by_points(lumber_entities,pts,thickness)
-                    @lumber_instance = lumber_group.to_component
-                    @lumber_instance.layer = SIP_utils.add_layer("5 - PanFraming")
-                    @lumber_instance.definition.name=("BS")
-                    @lumber_instance.name = (@type)
-                    return @lumber_instance
-                end
+                    pts[2] = [x+length,y+thickness,z]
+                    pts[3] = [x+length,y,z]
+                    face = entities_in_object.add_face pts
+                    face.set_attribute "attributes", "type", "bottom"
+                    SIP_utils.add_materials(face,"foam",false)
+                end # add_BS_faces
                 #------------------------------------------------------
                 def add_bs_faces_by_points(parent,pts,thickness)
                     #add skin 1
@@ -117,38 +105,6 @@ module Sketchup
                     end # while
                     return face
                 end # add_bs_by_points
-                #------------------------------------------------------
-                def rotate!(x,y,z,radians,rotate_pt)
-                    vector = Geom::Vector3d.new(x,y,z)
-                    rotation_transformation = Geom::Transformation.rotation(rotate_pt, vector, radians)
-                    @lumber_instance.transform! rotation_transformation
-                end #rotate
-                #------------------------------------------------------
-                def height
-                    height = @lumber_instance.bounds.depth
-                    return height
-            
-                end # height
-                #------------------------------------------------------
-                def width
-                    thicknesses = [4.5,6.5,8.25]
-                    if thicknesses.index(@lumber_instance.bounds.width).nil?
-                        width = @lumber_instance.bounds.width
-                    else
-                        width = @lumber_instance.bounds.height
-                    end # if
-                    return width
-                end # width
-                #------------------------------------------------------
-                def thickness
-                    thicknesses = [4.5,6.5,8.25]
-                    if thicknesses.index(@lumber_instance.bounds.width).nil?
-                        depth = @lumber_instance.bounds.height
-                    else
-                        depth = @lumber_instance.bounds.width
-                    end # if
-                    return depth
-                end # thickness
             end # SIP_bs
         end # SIP_structures
     end # Extensions
