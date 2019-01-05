@@ -1,9 +1,8 @@
-# SIP_wall class used to walls
 module Sketchup
     module Extensions
         module SIP_structures
+            # SIP_wall class used to walls
             class SIP_wall < SIP_object
-                #include SIP_builder
                 attr_reader :exterior_layer, :interior_layer
                 def post_initialize(**opts)
                     @exterior_layer = opts[:exterior_layer] || default_exterior_layer
@@ -19,70 +18,63 @@ module Sketchup
                     "Wall"
                 end # default_definition
                 #------------------------------------------------------
-                def add_wall_faces(width,height,thickness)
-                    #defaul insertion point
-                    x = 0
-                    y = 0
-                    z = 0
-                    
-                    thickness = -thickness
-
+                def add_faces(width,height,thickness)
                     #add exterior face
                     pts = []
-                    pts[0] = [x,y,z]
-                    pts[1] = [x+width,y,z]
-                    pts[2] = [x+width,y,z+height]
-                    pts[3] = [x,y,z+height]
+                    pts[0] = [0,0,0]
+                    pts[1] = [width,0,0]
+                    pts[2] = [width,0,height]
+                    pts[3] = [0,0,height]
                     face = entities_in_object.add_face pts
                     face.set_attribute "attributes", "type", "exterior"
                     face.layer = SIP_tools.add_layer("1 - Walls - Exterior")
                     SIP_tools.add_materials(face,"ex_wall",true)
                         
                     #add interior face
-                    pts[0] = [x,y-thickness,z]
-                    pts[1] = [x+width,y-thickness,z]
-                    pts[2] = [x+width,y-thickness,z+height]
-                    pts[3] = [x,y-thickness,z+height]
+                    pts[0] = [0,thickness,0]
+                    pts[1] = [width,thickness,0]
+                    pts[2] = [width,thickness,height]
+                    pts[3] = [0,thickness,height]
                     face = entities_in_object.add_face pts
                     face.set_attribute "attributes", "type", "interior"
                     face.layer = SIP_tools.add_layer("1 - Walls - Interior")
                     SIP_tools.add_materials(face,"in_wall",true)
                     
                     #add side right
-                    pts[0] = [x+width,y,z]
-                    pts[1] = [x+width,y-thickness,z]
-                    pts[2] = [x+width,y-thickness,z+height]
-                    pts[3] = [x+width,y,z+height]
+                    pts[0] = [width,0,0]
+                    pts[1] = [width,thickness,0]
+                    pts[2] = [width,thickness,height]
+                    pts[3] = [width,0,height]
                     face = entities_in_object.add_face pts
                     face.set_attribute "attributes", "type", "left side"
                     face.layer = SIP_tools.add_layer("1 - Walls - Sides")
                     SIP_tools.add_materials(face,"side_wall",true)
                     
                     #add side left
-                    pts[0] = [x,y,z]
-                    pts[1] = [x,y-thickness,z]
-                    pts[2] = [x,y-thickness,z+height]
-                    pts[3] = [x,y,z+height]
+                    pts[0] = [0,0,0]
+                    pts[1] = [0,thickness,0]
+                    pts[2] = [0,thickness,height]
+                    pts[3] = [0,0,height]
                     face = entities_in_object.add_face pts
                     face.set_attribute "attributes", "type", "right side"
                     face.layer = SIP_tools.add_layer("1 - Walls - Sides")
                     SIP_tools.add_materials(face,"side_wall",true)
                     
                     #add side top
-                    pts[0] = [x,y,z+height]
-                    pts[1] = [x,y-thickness,z+height]
-                    pts[2] = [x+width,y-thickness,z+height]
-                    pts[3] = [x+width,y,z+height]
+                    pts[0] = [0,0,height]
+                    pts[1] = [0,thickness,height]
+                    pts[2] = [width,thickness,height]
+                    pts[3] = [width,0,height]
                     face = entities_in_object.add_face pts
                     face.set_attribute "attributes", "type", "top"
                     face.layer = SIP_tools.add_layer("1 - Walls - Sides")
                     SIP_tools.add_materials(face,"side_wall",true)
                     
                     #add side bottom
-                    pts[0] = [x,y,z]
-                    pts[1] = [x,y-thickness,z]
-                    pts[2] = [x+width,y-thickness,z]
-                    pts[3] = [x+width,y,z]
+                    pts[0] = [0,0,0]
+                    pts[1] = [0,thickness,0]
+                    pts[2] = [width,thickness,0]
+                    pts[3] = [width,0,0]
                     face = entities_in_object.add_face pts
                     face.set_attribute "attributes", "type", "bottom"
                     face.layer = SIP_tools.add_layer("1 - Walls - Sides")
@@ -114,11 +106,6 @@ module Sketchup
                 end #interior_layer=
                 #------------------------------------------------------
                 def fill_with_panels!
-                    #insertion point
-                    #x = 0
-                    #y = 0
-                    #z = 0
-
                     #add SIP panels
                     if height < 96.0
                         vSIP_width = 288.0
@@ -135,67 +122,47 @@ module Sketchup
                         fractional_panel = 0
                     end # if
                    
-                    if whole_panels > 0 then 
-                        panel = SIP_tools.insert_object(SIP_panel,"SIP",vSIP_width,height,thickness,0,0,0,0,entities_in_object)
-                        #panel = SIP_panel.new(parent: entities_in_object, type:"SIP",layer:"5 - Panels - Walls")
-                        #panel.add_panel_faces(vSIP_width,height,thickness)
+                    if whole_panels > 0 then
+                        #add 8ft panel
+                        panel = SIP_builder.insert_object(SIP_panel,"SIP",vSIP_width,height,thickness,0,0,0,0,entities_in_object)
 
                         #add block splines
-                        lumber = SIP_tools.insert_object(SIP_bs,"Wall Spline",height-3,3,thickness-1,vSIP_spacing+1.4375,0.5,1.5,90,entities_in_object)
+                        lumber = SIP_builder.insert_object(SIP_bs,"Wall Spline",height-3,3,thickness-1,vSIP_spacing+1.4375,0.5,1.5,90,entities_in_object)
 
-                        #lumber = SIP_bs.new(parent: entities_in_object, type:"Wall Spline",layer:"5 - PanFraming")
-                        #lumber.add_BS_faces(height-3,3,thickness-1,x+vSIP_spacing+1.4375,y+0.5,z+1.5)
-                        #rotate_pt = [x+vSIP_spacing+1.4375,y+0.5,z+1.5]
-                        #lumber.rotate!(0,1,0,-90.degrees,rotate_pt)
                     end # if
                     panel_number = 1
                     while panel_number < whole_panels
-                        #panel = add_8ft_wide_next_to_current(panel,"Left")
-=begin
-                        next_panel = self.copy(panel)
-                        move_by = [vSIP_spacing*panel_number,0,0]
-                        move_transformation = Geom::Transformation.new(move_by)
-                        next_panel.object.move! move_transformation
-=end
+                        #add 8ft panel
+                        new_panel = SIP_builder.add_panel_next_to_current(panel,"Right",vSIP_width)
+                        panel = new_panel
                         #add block splines
-                        lumber = SIP_tools.insert_object(SIP_bs,"Wall Spline",height-3,3,thickness-1,((panel_number+1)*vSIP_spacing)+1.4375,0.5,1.5,90,entities_in_object)
-
-                        #lumber = SIP_bs.new(parent: entities_in_object, type:"Wall Spline",layer:"5 - PanFraming")
-                        #lumber.add_BS_faces(height-3,3,thickness-1,x+(((panel_number+1)*vSIP_spacing)+1.4375),y+0.5,z+1.5)
-                        #rotate_pt = [x+(((panel_number+1)*vSIP_spacing)+1.4375),y+0.5,z+1.5]
-                        #lumber.rotate!(0,1,0,-90.degrees,rotate_pt)
+                        lumber = SIP_builder.insert_object(SIP_bs,"Wall Spline",height-3,3,thickness-1,((panel_number+1)*vSIP_spacing)+1.4375,0.5,1.5,90,entities_in_object)
 
                         panel_number +=1
                     end # while
                     if fractional_panel >= 0.25
-                        panel = SIP_tools.insert_object(SIP_panel,"SIP",fractional_panel*12,height,thickness,vSIP_spacing*whole_panels,0,0,0,entities_in_object)
-
-                        #panel = SIP_panel.new(parent: entities_in_object, type:"SIP",layer:"5 - Panels - Walls")
-                        #panel.add_panel_faces(fractional_panel*12,height,thickness)
-                        #move_by = [vSIP_spacing*whole_panels,0,0]
-                        #move_transformation = Geom::Transformation.new(move_by)
-                        #panel.object.move! move_transformation
+                        panel = SIP_builder.add_panel_next_to_current(panel,"Right",fractional_panel*12)
+                        #panel = SIP_builder.insert_object(SIP_panel,"SIP",fractional_panel*12,height,thickness,vSIP_spacing*whole_panels,0,0,0,entities_in_object)
                     elsif # ERROR MESSAGE
                         UI.messagebox("ERROR MESSAGE: A panel smaller than 4'' was needed.  It was not added.  Please take note and address manually.")
                     end #if
                 end # fill_with_panels
                 #------------------------------------------------------
                 def add_bottom_plate!
-                    lumber = SIP_tools.insert_object(SIP_2x,"Bottom Plate",width,1.5,thickness-1,0,0.5,0,0,entities_in_object)
+                    lumber = SIP_builder.insert_object(SIP_2x,"Bottom Plate",width,1.5,thickness-1,0,0.5,0,0,entities_in_object)
                 end # add_bottom_plate
                 #------------------------------------------------------
                 def add_top_plate!
-                    lumber = SIP_tools.insert_object(SIP_2x,"Top Plate",width,1.5,thickness-1,0,0.5,height-1.5,0,entities_in_object)
+                    lumber = SIP_builder.insert_object(SIP_2x,"Top Plate",width,1.5,thickness-1,0,0.5,height-1.5,0,entities_in_object)
                 end # add_top_plate
                 #------------------------------------------------------
                 def add_end_cap_right!
-                    lumber = SIP_tools.insert_object(SIP_2x,"End Cap",height-3,1.5,thickness-1,width,0.5,1.5,90,entities_in_object)
+                    lumber = SIP_builder.insert_object(SIP_2x,"End Cap",height-3,1.5,thickness-1,width,0.5,1.5,90,entities_in_object)
                 end # add_end_cap_right
                 #------------------------------------------------------
                 def add_end_cap_left!
-                    lumber = SIP_tools.insert_object(SIP_2x,"End Cap",height-3,1.5,thickness-1,1.5,0.5,1.5,90,entities_in_object)
+                    lumber = SIP_builder.insert_object(SIP_2x,"End Cap",height-3,1.5,thickness-1,1.5,0.5,1.5,90,entities_in_object)
                 end # add_end_cap_left
-
             end # SIP_wall
         end # SIP_structures
     end # Extensions

@@ -27,8 +27,8 @@ module Sketchup
                         @object.layer = SIP_tools.add_layer(layer)
                         @object.name = type
                         @object.set_attribute "attributes", "type", type
-                        puts("Adding a #{type}")
-                        SIP_tools.display_insertion_point(@object)
+                        @object.set_attribute "attributes", "definition", definition
+                        puts("Adding #{definition}:type:#{@object.get_attribute("attributes","type")}")
                     end # if
                     
                 end # initialize
@@ -48,7 +48,7 @@ module Sketchup
                 #------------------------------------------------------
                 def post_initialize(opts)
                     nil
-                end
+                end # post_initialize
                 #------------------------------------------------------
                 def default_type
                     "Object"
@@ -131,22 +131,37 @@ module Sketchup
                 end # left
                 #------------------------------------------------------
                 def height
-                    return_value = SIP_tools.z_distance_2pts(left.first,left.last)
+                    cd = @object.definition
+                    db = cd.bounds
+
+                    front_LL = db.corner(0)
+                    front_UL = db.corner(4)
+
+                    return_value = front_LL.distance(front_UL)
+
                     return return_value
                 end # height
                 #------------------------------------------------------
                 def width
-                    return_value = SIP_tools.distance_2pts(bottom.first,bottom.last)
+                    cd = @object.definition
+                    db = cd.bounds
+
+                    front_LL = db.corner(0)
+                    front_LR = db.corner(1)
+                    return_value = front_LL.distance(front_LR)
+
                     return return_value
                 end # width
                 #------------------------------------------------------
                 def thickness
-                    exterior = find_faces("exterior").first
-                    exterior_pts = exterior.vertices
-                    exterior_pt = exterior_pts.first
+                    cd = @object.definition
+                    db = cd.bounds
 
-                    interior = find_faces("interior").first
-                    return_value = exterior_pt.position.distance_to_plane(interior.plane)
+                    front_LL = db.corner(0)
+                    back_LL = db.corner(2)
+
+                    return_value = front_LL.distance(back_LL)
+
                     return return_value
                 end # thickness
                 #------------------------------------------------------
@@ -158,13 +173,91 @@ module Sketchup
                 #------------------------------------------------------
                 def find_faces(type)
                     found = entities_in_object.select {|entity| entity.get_attribute("attributes","type") == type}
+                    if found.nil?
+                        UI.messagebox("ERROR MESSAGE: NO EXTERIOR FACE FOUND")
+                    end # if
                     return found
                 end # find_faces
                 #------------------------------------------------------
                 def entities_in_object
-                    object.definition.entities
+                    return @object.definition.entities
                 end # entities_in_object
-                
+                #------------------------------------------------------
+                def current_location
+                    point = @object.definition.insertion_point
+                    trans = @object.transformation
+                    insert_point = point.transform(trans)
+                    
+                    return insert_point
+                end # current_location
+                #------------------------------------------------------
+                def sip_corners_simple
+                    case @object.get_attribute("attributes","type")
+                    when "End Cap","Wall Spline","Side Bucks"
+                        face = find_faces("exterior")
+                        new_loop = face.outer_loop
+                        edgeuses = new_loop.edgeuses
+                        count =1
+                        edgeuses.each {|edge|
+                            puts("[#{count}]Start: #{edge.start} - End: #{edge.end}")
+                            count += 1
+                        }
+                        puts("Start vertex: #{edgeuses.start_vertex}")
+                        puts("End vertex: #{edgeuses.end_vertex}")
+
+                    when "Top Plate","Bottom Plate","SIP","Wall","Bucks"
+                        
+                    end # case
+                    #move_transformation = Geom::Transformation.new(trans)
+                    #return_value = current_location.transform move_transformation
+
+                    return return_value
+                end #lower_left_corner
+                #------------------------------------------------------
+                def display_information
+                    puts("Attribute Type: #{@object.get_attribute("attributes","type")}")
+                    puts("Attribute Definition: #{@object.get_attribute("attributes","definition")}")
+                    puts("Definition: #{@definition}")
+                    puts("Type: #{@type}")
+                    puts("Parent: #{@parent}")
+                    puts("Corners #{sip_corners_simple}")
+                    cd = @object.definition
+                    db = cd.bounds
+
+                    front_LL = db.corner(0)
+                    front_LR = db.corner(1)
+                    back_LL = db.corner(2)
+                    back_LR = db.corner(3)
+                    front_UL = db.corner(4)
+                    front_UR = db.corner(5)
+                    back_UL = db.corner(6)
+                    back_UR = db.corner(7)
+
+                    point = entity.definition.insertion_point
+                    trans = entity.transformation
+                    insert_point = point.transform(trans)
+
+                    puts("Insertion Point: #{insert_point}")
+
+                    puts("Front Lower left: #{front_LL}")
+                    puts("Front Lower right: #{front_LR}")
+                    puts("Front Upper left: #{front_UL}")
+                    puts("Front Upper right: #{front_UR}")
+                    
+                    puts("Back Lower left: #{back_LL}")
+                    puts("Back Lower right: #{back_LR}")
+                    puts("Back Upper left: #{back_UL}")
+                    puts("Back Upper right: #{back_UR}")
+
+                    puts("Len x: #{front_LL.distance(front_LR)}")
+                    puts("Len y: #{front_LL.distance(back_LL)}")
+                    puts("Len z: #{front_LL.distance(front_UL)}")
+
+
+                    puts("Width: #{width}")
+                    puts("Thickness: #{thickness}")
+                    puts("Height: #{height}")
+                end
             end # SIP_object
         end # SIP_structures
     end # Extensions

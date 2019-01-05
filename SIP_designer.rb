@@ -1,20 +1,20 @@
 require 'sketchup.rb'
-require 'SIPnew/SIP_tools.rb'
 require 'SIPnew/SIP_object.rb'
 require 'SIPnew/wall.rb'
 require 'SIPnew/panel.rb'
 require 'SIPnew/2x.rb'
 require 'SIPnew/bs.rb'
+require 'SIPnew/SIP_tools.rb'
+require 'SIPnew/SIP_builder.rb'
 require 'SIPnew/SIP_reload.rb'
 #require 'SIPnew/SIP_panel.rb'
 #require 'SIPnew/SIP_2x.rb'
-require 'SIPnew/SIP_insulbeam.rb'
 #require 'SIPnew/SIP_bs.rb'
 
 module Sketchup
     module Extensions
         module SIP_structures
-            module SIP_add_wall
+            module SIP_designer
                 #------------------------------------------------------
                 def self.line_selection(selections)
                     if selections.single_object? && (selections[0].is_a?(Sketchup::Edge))
@@ -115,7 +115,7 @@ module Sketchup
 
                         # add wall
                         wall = SIP_wall.new(type:"Wall",layer:"2 - Building Element - Walls")                        
-                        wall.add_wall_faces(wall_length,wall_height,wall_thickness)
+                        wall.add_faces(wall_length,wall_height,wall_thickness)
                         wall.add_bottom_plate!
                         wall.add_top_plate!
                         wall.add_end_cap_right!
@@ -129,6 +129,7 @@ module Sketchup
                 end # new_dialog
                 #------------------------------------------------------
                 def self.draw_rectangle_dialog
+=begin
                     selections = SIP_tools.get_selection
                     wall_edge = self.line_selection(selections)
                     
@@ -144,39 +145,29 @@ module Sketchup
                         
                         vertices = SIP_tools.points(input[3],wall_edge)
                         insertion_point = vertices[0]
+=end
+                        wall_length = 21*12.0
+                        wall_height = 120.0
+                        wall_thickness = 6.5
 
                         # start an undo-able session
-                        SIP_tools.start_undo("Add Wall",true)
+                        SIP_tools.start_undo("Add Wall",false)
 
                         # add wall
                         wall = SIP_wall.new(type:"Wall",layer:"2 - Building Element - Walls")                        
-                        wall.add_wall_faces(wall_length,wall_height,wall_thickness)
-                        panel = SIP_panel.new(parent:wall.entities_in_object)
-                        panel.add_panel_faces(96,wall.height,wall.thickness)
+                        wall.add_faces(wall_length,wall_height,wall_thickness)
+
                         wall.add_bottom_plate!
-                        wall.add_top_plate!
-                        wall.add_end_cap_left!
-                        wall.add_end_cap_right!
+                        #add 8ft panel
+                        panel = SIP_builder.insert_object(SIP_panel,"SIP",54,wall_height,wall_thickness,0,0,0,0,wall.entities_in_object)
+                        SIP_builder.add_panel_next_to_current(panel,"Right",96)
+
                         #SIP_tools.orient_wall_to_house(wall,side_of_house,insertion_point)
 
                         # end an undo-able session
                         SIP_tools.stop_undo
-                    end # if                    
+                    #end # if                    
                 end # draw_rectangle_dialog
-                #------------------------------------------------------
-                def self.flip_all_in_wall
-                    entity = SIP_tools.get_first_selection
-                    type = entity.get_attribute("attributes", "type")
-                    if type == "Wall"
-                        wall =SIP_object.new(type:"Wall",object:entity)                            
-                        found_array = wall.entities_in_object.select {|entity| entity.is_a?(Sketchup::ComponentInstance)}
-                        point = Geom::Point3d.new(wall.width/2,0,0)
-                        tr = Geom::Transformation.scaling(point,-1.0,1.0,1.0)
-                        found_array.each {|entity|entity.transform!(tr)}
-                    else
-                        UI.messagebox("ERROR MESSAGE: THE OBJECT YOU SELECTED NEEDS TO BE A WALL. FOUND: #{type}")
-                    end # if                  
-                end # flip_all_in_wall
             end # SIP_wall
         end # SIP_structures
     end # Extensions

@@ -1,8 +1,9 @@
 require 'sketchup.rb'
-# Utility methods
+
 module Sketchup
     module Extensions
         module SIP_structures
+            # information methods
             module SIP_tools
                 def self.array_to_point(point)
                     point_new = Geom::Point3d.new(point[0],point[1], point[2])
@@ -18,7 +19,7 @@ module Sketchup
                         count +=1
                     }
                     return array
-                end
+                end # vertices_to_array_pts
                 #------------------------------------------------------
                 def self.line(start,finish)
                     line_new = [self.array_to_point(start),self.array_to_point(finish)]
@@ -72,7 +73,7 @@ module Sketchup
                         return_value = "Top"
                     end # if
                     return return_value
-                end
+                end # quadrant
                 #------------------------------------------------------
                 def self.insertion_point(eave, ridge)
                     eave_pt1 = eave.first
@@ -215,7 +216,7 @@ module Sketchup
                     corners.uniq!
                     corners.sort_by! {|point| point[2]} # each corner found
                     return corners
-                end
+                end # corners
                 #------------------------------------------------------
                 def self.display_points_array(points)
                     point_count = 1
@@ -362,35 +363,6 @@ module Sketchup
                     wall_edge = entities.add_line start_pt,end_pt
                     return wall_edge
                 end # get_line_segement
-                #------------------------------------------------------
-                def self.orient_wall_to_house(wall,orientation,vertex)
-                    wall_component = wall.object
-                    move_transformation = Geom::Transformation.new(vertex)
-                    wall_component.move! move_transformation
-                    case orientation
-                        when "Right"
-                            vector = Geom::Vector3d.new(0, 0, 1)
-                            angle = 270.degrees # Rotate 270
-                            rotation_transformation = Geom::Transformation.rotation(vertex, vector, angle)
-                            if wall_component.is_a?(Sketchup::ComponentInstance)
-                                wall_component.transform! rotation_transformation
-                            end # if
-                        when "Left"
-                            vector = Geom::Vector3d.new(0, 0, 1)
-                            angle = 90.degrees # Rotate 90
-                            rotation_transformation = Geom::Transformation.rotation(vertex, vector, angle)
-                            if wall_component.is_a?(Sketchup::ComponentInstance)
-                                wall_component.transform! rotation_transformation
-                            end # if
-                        when "Bottom"
-                            vector = Geom::Vector3d.new(0, 0, 1)
-                            angle = 180.degrees # Rotate 180
-                            rotation_transformation = Geom::Transformation.rotation(vertex, vector, angle)
-                            if wall_component.is_a?(Sketchup::ComponentInstance)
-                                wall_component.transform! rotation_transformation
-                            end # if
-                    end # case
-                end #orient_wall_to_house
                 #------------------------------------------------------
                 def self.points(where,edge)
                     vertex = edge.start
@@ -600,25 +572,38 @@ module Sketchup
                         point = entity.definition.insertion_point
                         trans = entity.transformation
                         insert_point = point.transform(trans)
-                        puts("Insertion Point for #{entity.name}: #{insert_point}")
+                        puts("Insertion Point for #{entity.definition.name}: #{insert_point}")
+                        return insert_point
+                    elsif entity.is_a?(Sketchup::Face)
+                        edges = entity.loop.edges
+                        puts("Found Face with loop: ")
+                        edges.each {|edge| puts(count+edge)
+                        count +=1
+                        }
+                    elsif entity.is_a?(Sketchup::Edge)
+                        puts("Found Edge")
+                    elsif entity.is_a?(Sketchup::Vertex)
+                        puts("Found Vertex")
+                    elsif entity.is_a?(Sketchup::Group)
+                        puts("Found Group")
                     else
-                        UI.messagebox("ERROR MESSAGE: TYPE |#{entity.definition.typename}| SELECTED - PLEASE SELECT A COMPONENT")
+                        UI.messagebox("ERROR MESSAGE: UNKNOWN TYPE SELECTED - EXPECTING A COMPONENT")
                         return nil
                     end # if
-                end # display_insert_point
+                end # display_insertion_point
                 #------------------------------------------------------
-                def self.insert_object(class_type,type,length,width,thickness,x,y,z,degrees_cc,entities_in_object)
-
-                    object = class_type.new(parent: entities_in_object, type:type)
-                    object.add_faces(length,width,thickness)
-
-                    trans_pt = [x,y,z]
-                    move_transformation = Geom::Transformation.new(trans_pt)
-                    object.object.move! move_transformation
-
-                    object.rotate!(0,1,0,-degrees_cc.degrees,trans_pt)
-                    return object
-                end #insert_object
+                def self.display_object_information(entity)
+                    if entity.nil?
+                        entity = self.get_first_selection
+                    end # if
+                    if entity.is_a?(Sketchup::ComponentInstance)
+                        self.display_insertion_point(entity)
+                        definition = entity.get_attribute("attributes","definition")
+                        type = entity.get_attribute("attributes","type")
+                        selected = SIP_object.new(type:type,definition:definition,object:entity)
+                        selected.display_information
+                    end # if 
+                end # display_object_information
             end # SIP_tools
         end # SIP_structures
     end # Extensions

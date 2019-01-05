@@ -3,6 +3,7 @@
 
 require 'sketchup.rb'
 require 'SIPnew/SIP_designer.rb'
+require 'SIPnew/SIP_builder.rb'
 require 'SIPnew/SIP_tools.rb'
 
 #--------------------------------------
@@ -40,15 +41,14 @@ module Sketchup
                     SIP_designer.new_wall_dialog
                 }
                 menu.add_item("Flip Objects in Wall") {
-                    SIP_designer.flip_all_in_wall
+                    SIP_builder.flip_all_in_wall
                 }
                 menu.add_item("Draw a Wall") {
                     SIP_designer.draw_rectangle_dialog
                 }
-                menu.add_item("Display Insertion Point") {
-                    SIP_tools.display_insertion_point(nil)
+                menu.add_item("Display Object Information") {
+                    SIP_tools.display_object_information(nil)
                 }
-
                 file_loaded(__FILE__)
             end # unless
         end # module SIP_structures

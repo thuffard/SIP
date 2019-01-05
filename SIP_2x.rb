@@ -1,5 +1,5 @@
 require 'sketchup.rb'
-require 'SIPnew/SIP_utils.rb'
+require 'SIPnew/SIP_tools.rb'
 module Sketchup
     module Extensions
         module SIP_structures
