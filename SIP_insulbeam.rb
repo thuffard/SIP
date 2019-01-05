@@ -1,5 +1,5 @@
 require 'sketchup.rb'
-require 'SIPnew/SIP_utils.rb'
+require 'SIPnew/SIP_tools.rb'
 
 module Sketchup
     module Extensions
@@ -20,7 +20,7 @@ module Sketchup
                     pts[1] = [x,y+1.75,z]
                     pts[2] = [x+length,y+1.75,z]
                     pts[3] = [x+length,y,z]
-                    face = SIP_utils.add_face(group_entities,pts,"lvl",false)
+                    face = SIP_tools.add_face(group_entities,pts,"lvl",false)
                     
                     #pull up face to create lvl
                     face.pushpull(-thickness,false)
@@ -48,7 +48,7 @@ module Sketchup
                     pts[2] = [x+length,y+width-1.75,z]
                     pts[3] = [x+length,y+1.75,z]
 
-                    face = SIP_utils.add_face(group_entities,pts,"foam",false)
+                    face = SIP_tools.add_face(group_entities,pts,"foam",false)
                     face.pushpull(-thickness,false)
                     component = group.to_component
                     component.name = "I-Beam Foam"
@@ -57,7 +57,7 @@ module Sketchup
 
                     # make beam_group a component
                     component = beam_group.to_component
-                    component.layer = SIP_utils.add_layer("5 - Engineered Lumber")
+                    component.layer = SIP_tools.add_layer("5 - Engineered Lumber")
                     component.name = instance
                     name = component.definition.name = definition
                     return component
@@ -70,12 +70,12 @@ module Sketchup
                     group_entities = group.entities
                     
                     #add skin 1
-                    face = SIP_utils.add_face(group_entities,pts,"2x_wood",false)
+                    face = SIP_tools.add_face(group_entities,pts,"2x_wood",false)
                     face.pushpull(thickness,false)
                     
                     #make group into a component
                     component = group.to_component
-                    component.layer = SIP_utils.add_layer("5 - Engineered Lumber")
+                    component.layer = SIP_tools.add_layer("5 - Engineered Lumber")
                     component.name = instance
                     name = component.definition.name = definition
                     return component

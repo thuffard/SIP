@@ -1,5 +1,5 @@
 require 'sketchup.rb'
-require 'SIPnew/SIP_utils.rb'
+require 'SIPnew/SIP_tools.rb'
 module Sketchup
     module Extensions
         module SIP_structures
@@ -15,46 +15,46 @@ module Sketchup
                     pts[1] = [x+width,y,z]
                     pts[2] = [x+width,y,z+length]
                     pts[3] = [x,y,z+length]
-                    face = SIP_utils.add_face(group_entities,pts,"skin",false)
+                    face = SIP_tools.add_face(group_entities,pts,"skin",false)
                     
                     #add skin 2
                     pts[0] = [x,y+thickness,z]
                     pts[1] = [x+width,y+thickness,z]
                     pts[2] = [x+width,y+thickness,z+length]
                     pts[3] = [x,y+thickness,z+length]
-                    face = SIP_utils.add_face(group_entities,pts,"skin",true)
+                    face = SIP_tools.add_face(group_entities,pts,"skin",true)
                     
                     #add side right
                     pts[0] = [x+width,y,z]
                     pts[1] = [x+width,y+thickness,z]
                     pts[2] = [x+width,y+thickness,z+length]
                     pts[3] = [x+width,y,z+length]
-                    face = SIP_utils.add_face(group_entities,pts,"foam",false)
+                    face = SIP_tools.add_face(group_entities,pts,"foam",false)
                     
                     #add side left
                     pts[0] = [x,y,z]
                     pts[1] = [x,y+thickness,z]
                     pts[2] = [x,y+thickness,z+length]
                     pts[3] = [x,y,z+length]
-                    face = SIP_utils.add_face(group_entities,pts,"foam",false)
+                    face = SIP_tools.add_face(group_entities,pts,"foam",false)
                     
                     #add side top
                     pts[0] = [x,y,z+length]
                     pts[1] = [x,y+thickness,z+length]
                     pts[2] = [x+width,y+thickness,z+length]
                     pts[3] = [x+width,y,z+length]
-                    face = SIP_utils.add_face(group_entities,pts,"foam",false)
+                    face = SIP_tools.add_face(group_entities,pts,"foam",false)
                     
                     #add side bottom
                     pts[0] = [x,y,z]
                     pts[1] = [x,y+thickness,z]
                     pts[2] = [x+width,y+thickness,z]
                     pts[3] = [x+width,y,z]
-                    face = SIP_utils.add_face(group_entities,pts,"foam",false)
+                    face = SIP_tools.add_face(group_entities,pts,"foam",false)
                     
                     #make group into a component
                     component = group.to_component
-                    component.layer = SIP_utils.add_layer("5 - Panels - Walls")
+                    component.layer = SIP_tools.add_layer("5 - Panels - Walls")
                     component.name = instance
                     name = component.definition.name = definition
                     return component
@@ -67,7 +67,7 @@ module Sketchup
                     group_entities = group.entities
                     
                     #add skin 1
-                    face = SIP_utils.add_face(group_entities,pts,"skin",false)
+                    face = SIP_tools.add_face(group_entities,pts,"skin",false)
                     
                     #add skin 2
                     pt_count = 0
@@ -76,7 +76,7 @@ module Sketchup
                         pts2[pt_count] = [pts[pt_count].x, pts[pt_count].y+thickness,pts[pt_count].z]
                         pt_count +=1
                     end # while
-                    face = SIP_utils.add_face(group_entities,pts2,"skin",true)
+                    face = SIP_tools.add_face(group_entities,pts2,"skin",true)
                     
                     #add sides
                     side_count = 0
@@ -91,13 +91,13 @@ module Sketchup
                             side_pts[2] = pts2[side_count+1]
                             side_pts[3] = pts[side_count+1]
                         end
-                        face = SIP_utils.add_face(group_entities,side_pts,"foam",false)
+                        face = SIP_tools.add_face(group_entities,side_pts,"foam",false)
                         side_count +=1
                     end # while
                     
                     #make group into a component
                     component = group.to_component
-                    component.layer = SIP_utils.add_layer("5 - Panels - Walls")
+                    component.layer = SIP_tools.add_layer("5 - Panels - Walls")
                     component.name = instance
                     name = component.definition.name = definition
                     return component

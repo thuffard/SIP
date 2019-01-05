@@ -17,26 +17,26 @@ module Sketchup
                     "SC2x"
                 end # default_definition
                #------------------------------------------------------
-                def add_2x_faces(length,thickness,width,x,y,z) 
+                def add_faces(length,thickness,width) 
                     #add side bottom
                     pts = []
-                    pts[0] = [x,y,z]
-                    pts[1] = [x,y+width,z]
-                    pts[2] = [x+length,y+width,z]
-                    pts[3] = [x+length,y,z]
+                    pts[0] = [0,0,0]
+                    pts[1] = [0,width,]
+                    pts[2] = [length,width,0]
+                    pts[3] = [length,0,0]
                     
                     face = entities_in_object.add_face pts
-                    SIP_utils.add_materials(face,"2x_wood",false)
+                    SIP_tools.add_materials(face,"2x_wood",false)
                     face.pushpull(-thickness,false)
                     return face                    
                 end #add_2x_faces
                 #------------------------------------------------------
                 def add_2x_faces_by_points(parent, pts, thickness)
                     face = entities_in_object.add_face pts
-                    SIP_utils.add_materials(face,"2x_wood",false)
+                    SIP_tools.add_materials(face,"2x_wood",false)
                     face.pushpull(-thickness,false)
                     return face
-                end # add_2x_by_points
+                end # add_2x_by_points                
             end # SIP_2x
         end # SIP_structures
     end # Extensions

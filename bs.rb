@@ -10,73 +10,72 @@ module Sketchup
                 #------------------------------------------------------
                 def default_layer
                     "5 - PanFraming"
-                end
+                end # default_layer
                 #------------------------------------------------------
                 def default_definition
                     "BS"
                 end # default_definition
                 #------------------------------------------------------
-                def add_BS_faces(length,width,thickness,x,y,z)
-                    #defaul insertion point
+                def add_faces(length,width,thickness)
                     #add exterior face
                     pts = []
-                    pts[0] = [x,y,z]
-                    pts[1] = [x+length,y,z]
-                    pts[2] = [x+length,y,z+width]
-                    pts[3] = [x,y,z+width]
+                    pts[0] = [0,0,0]
+                    pts[1] = [length,0,0]
+                    pts[2] = [length,0,width]
+                    pts[3] = [0,0,width]
                     face = entities_in_object.add_face pts
                     face.set_attribute "attributes", "type", "exterior"
-                    SIP_utils.add_materials(face,"skin",true)
+                    SIP_tools.add_materials(face,"skin",true)
                         
                     #add interior face
-                    pts[0] = [x,y+thickness,z]
-                    pts[1] = [x+length,y+thickness,z]
-                    pts[2] = [x+length,y+thickness,z+width]
-                    pts[3] = [x,y+thickness,z+width]
+                    pts[0] = [0,thickness,0]
+                    pts[1] = [length,thickness,0]
+                    pts[2] = [length,thickness,width]
+                    pts[3] = [0,thickness,width]
                     face = entities_in_object.add_face pts
                     face.set_attribute "attributes", "type", "interior"
-                    SIP_utils.add_materials(face,"skin",false)
+                    SIP_tools.add_materials(face,"skin",false)
                     
                     #add side right
-                    pts[0] = [x+length,y,z]
-                    pts[1] = [x+length,y+thickness,z]
-                    pts[2] = [x+length,y+thickness,z+width]
-                    pts[3] = [x+length,y,z+width]
+                    pts[0] = [length,0,0]
+                    pts[1] = [length,thickness,0]
+                    pts[2] = [length,thickness,width]
+                    pts[3] = [length,0,width]
                     face = entities_in_object.add_face pts
                     face.set_attribute "attributes", "type", "right side"
-                    SIP_utils.add_materials(face,"foam",false)
+                    SIP_tools.add_materials(face,"foam",false)
                     
                     #add side left
-                    pts[0] = [x,y,z]
-                    pts[1] = [x,y+thickness,z]
-                    pts[2] = [x,y+thickness,z+width]
-                    pts[3] = [x,y,z+width]
+                    pts[0] = [0,0,0]
+                    pts[1] = [0,thickness,0]
+                    pts[2] = [0,thickness,width]
+                    pts[3] = [0,0,width]
                     face = entities_in_object.add_face pts
                     face.set_attribute "attributes", "type", "left side"
-                    SIP_utils.add_materials(face,"foam",false)
+                    SIP_tools.add_materials(face,"foam",false)
                     
                     #add side top
-                    pts[0] = [x,y,z+width]
-                    pts[1] = [x,y+thickness,z+width]
-                    pts[2] = [x+length,y+thickness,z+width]
-                    pts[3] = [x+length,y,z+width]
+                    pts[0] = [0,0,width]
+                    pts[1] = [0,thickness,width]
+                    pts[2] = [length,thickness,width]
+                    pts[3] = [length,0,width]
                     face = entities_in_object.add_face pts
                     face.set_attribute "attributes", "type", "top"
-                    SIP_utils.add_materials(face,"foam",false)
+                    SIP_tools.add_materials(face,"foam",false)
                     
                     #add side bottom
-                    pts[0] = [x,y,z]
-                    pts[1] = [x,y+thickness,z]
-                    pts[2] = [x+length,y+thickness,z]
-                    pts[3] = [x+length,y,z]
+                    pts[0] = [0,0,0]
+                    pts[1] = [0,thickness,0]
+                    pts[2] = [length,thickness,0]
+                    pts[3] = [length,0,0]
                     face = entities_in_object.add_face pts
                     face.set_attribute "attributes", "type", "bottom"
-                    SIP_utils.add_materials(face,"foam",false)
+                    SIP_tools.add_materials(face,"foam",false)
                 end # add_BS_faces
                 #------------------------------------------------------
                 def add_bs_faces_by_points(parent,pts,thickness)
                     #add skin 1
-                    face = SIP_utils.add_face(parent,pts,"skin",false)
+                    face = SIP_tools.add_face(parent,pts,"skin",false)
                     
                     #add skin 2
                     pt_count = 0
@@ -85,7 +84,7 @@ module Sketchup
                         pts2[pt_count] = [pts[pt_count].x, pts[pt_count].y+thickness,pts[pt_count].z]
                         pt_count +=1
                     end # while
-                    face = SIP_utils.add_face(parent,pts2,"skin",true)
+                    face = SIP_tools.add_face(parent,pts2,"skin",true)
                     
                     #add sides
                     side_count = 0
@@ -100,7 +99,7 @@ module Sketchup
                             side_pts[2] = pts2[side_count+1]
                             side_pts[3] = pts[side_count+1]
                         end
-                        face = SIP_utils.add_face(parent,side_pts,"foam",false)
+                        face = SIP_tools.add_face(parent,side_pts,"foam",false)
                         side_count +=1
                     end # while
                     return face

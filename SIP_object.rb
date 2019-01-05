@@ -3,38 +3,56 @@ module Sketchup
     module Extensions
         module SIP_structures
             class SIP_object
-                attr_reader :type,:layer,:parent
+                attr_reader :type,:layer,:parent,:object,:definition
                 def initialize(**opts)
                     @type = opts[:type] || default_type
                     @layer = opts[:layer] || default_layer
                     @definition = opts[:definition]
                     @parent = opts[:parent]
-                    #@object = opts[:object]
+                    @object = opts[:object]
                     post_initialize(opts)
 
                     #purge unused definitions to increase speed and improve nameing
-                    #definitions = Sketchup.active_model.definitions
-                    #definitions.purge_unused
+                    definitions = Sketchup.active_model.definitions
+                    definitions.purge_unused
 
                     if @parent.nil?
                         model = Sketchup.active_model
                         @parent = model.active_entities
+                    end #if
+                    if @object.nil?
+                        object = @parent.add_group
+                        @object = object.to_component
+                        @object.definition.name = definition
+                        @object.layer = SIP_tools.add_layer(layer)
+                        @object.name = type
+                        @object.set_attribute "attributes", "type", type
+                        puts("Adding a #{type}")
+                        SIP_tools.display_insertion_point(@object)
                     end # if
-                    object = @parent.add_group
-                    @object = object.to_component
-                    @object.definition.name = definition
-                    @object.layer = SIP_utils.add_layer(layer)
-                    @object.name = type
-                    puts("Adding a #{type}")
+                    
                 end # initialize
+                #------------------------------------------------------
+                def copy(sip_object)
+                    copied_object = sip_object.object.copy
+                    status = copied_object.make_unique
+                    new = SIP_panel.new(parent: entities_in_object, 
+                        type:sip_object.type,
+                        layer:sip_object.layer,
+                        definition:sip_object.definition,
+                        object:copied_object)
+                        new.object.name = sip_object.type
+                    
+                    return new
+                end # copy          
                 #------------------------------------------------------
                 def post_initialize(opts)
                     nil
                 end
                 #------------------------------------------------------
-                def defaul_type
+                def default_type
                     "Object"
-                end # defaul_type
+                end # default_type
                 #------------------------------------------------------
                 def type
                     @type
@@ -44,9 +62,9 @@ module Sketchup
                     @definition
                 end # definition
                 #------------------------------------------------------
-                def defaul_layer
+                def default_layer
                     "Layer0"
-                end # defaul_type
+                end # default_type
                 #------------------------------------------------------
                 def layer
                     @layer
@@ -77,48 +95,48 @@ module Sketchup
                 def top
                     exterior = find_faces("exterior").first
                     exterior_pts = exterior.vertices
-                    array = SIP_utils.vertices_to_array_pts(exterior_pts)
-                    return_value = SIP_utils.max_points(array,"")
+                    array = SIP_tools.vertices_to_array_pts(exterior_pts)
+                    return_value = SIP_tools.max_points(array,"")
                     return return_value
                 end # top
                 #------------------------------------------------------
                 def bottom
                     exterior = find_faces("exterior").first
                     exterior_pts = exterior.vertices
-                    array = SIP_utils.vertices_to_array_pts(exterior_pts)
-                    return_value = SIP_utils.min_points(array,"")
+                    array = SIP_tools.vertices_to_array_pts(exterior_pts)
+                    return_value = SIP_tools.min_points(array,"")
                     return return_value
                 end # bottom
                 #------------------------------------------------------
                 def right
                     exterior = find_faces("exterior").first
                     exterior_pts = exterior.vertices
-                    array = SIP_utils.vertices_to_array_pts(exterior_pts)
-                    return_value = SIP_utils.sort_by_index(array,false,0)
+                    array = SIP_tools.vertices_to_array_pts(exterior_pts)
+                    return_value = SIP_tools.sort_by_index(array,false,0)
                     max_pt = return_value.last
                     return_value = return_value.select {|point| point[0] == max_pt[0]}
-                    return_value = SIP_utils.sort_by_index(return_value,false,2)
+                    return_value = SIP_tools.sort_by_index(return_value,false,2)
                     return return_value
                 end # right
                 #------------------------------------------------------
                 def left
                     exterior = find_faces("exterior").first
                     exterior_pts = exterior.vertices
-                    array = SIP_utils.vertices_to_array_pts(exterior_pts)
-                    return_value = SIP_utils.sort_by_index(array,true,0)
+                    array = SIP_tools.vertices_to_array_pts(exterior_pts)
+                    return_value = SIP_tools.sort_by_index(array,true,0)
                     max_pt = return_value.last
                     return_value = return_value.select {|point| point[0] == max_pt[0]}
-                    return_value = SIP_utils.sort_by_index(return_value,false,2)
+                    return_value = SIP_tools.sort_by_index(return_value,false,2)
                     return return_value
                 end # left
                 #------------------------------------------------------
                 def height
-                    return_value = SIP_utils.z_distance_2pts(left.first,left.last)
+                    return_value = SIP_tools.z_distance_2pts(left.first,left.last)
                     return return_value
                 end # height
                 #------------------------------------------------------
                 def width
-                    return_value = SIP_utils.distance_2pts(bottom.first,bottom.last)
+                    return_value = SIP_tools.distance_2pts(bottom.first,bottom.last)
                     return return_value
                 end # width
                 #------------------------------------------------------
@@ -146,6 +164,7 @@ module Sketchup
                 def entities_in_object
                     object.definition.entities
                 end # entities_in_object
+                
             end # SIP_object
         end # SIP_structures
     end # Extensions
