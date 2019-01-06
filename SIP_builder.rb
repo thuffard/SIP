@@ -11,6 +11,38 @@ module Sketchup
             # object drawing methods
             module SIP_builder
                 #------------------------------------------------------
+                def self.draw_eave_wall(side_of_house,wall_length,wall_height,wall_thickness,wall_edge)
+                    
+                    # start an undo-able session
+                    SIP_tools.start_undo("Add Wall",true)
+
+                    # add wall
+                    wall = SIP_wall.new(type:"Eave Wall",definition:"Wall",layer:"2 - Building Element - Walls")
+                    wall.add_faces(wall_length,wall_height,wall_thickness)
+                    wall.add_bottom_plate!
+                    wall.add_top_plate!
+                    wall.add_end_cap_right!
+                    wall.add_end_cap_left!
+                    wall.fill_with_panels!
+
+                    # place and rotate wall at insertion point
+                    wall_line = SIP_tools.points(side_of_house,wall_edge)
+                    insertion_point = wall_line[0]
+                    wall_component = wall.object
+                    move_transformation = Geom::Transformation.new(insertion_point)
+                    wall_component.move! move_transformation
+
+                    vector = Geom::Vector3d.new(0, 0, 1)
+                    angle_in_degrees = SIP_tools.angle_to_orient_wall_to_house(side_of_house,wall_edge)                        
+                    angle = angle_in_degrees.degrees
+                    rotation_transformation = Geom::Transformation.rotation(insertion_point, vector, angle)
+                    wall_component.transform! rotation_transformation
+
+                    # end an undo-able session
+                    SIP_tools.stop_undo
+
+                end # draw_eave_wall
+                #------------------------------------------------------
                 def self.insert_object(class_type,type,length,width,thickness,x,y,z,degrees_cc,entities_in_object)
 
                     new_object = class_type.new(parent: entities_in_object, type:type)
@@ -52,38 +84,6 @@ module Sketchup
                         UI.messagebox("ERROR MESSAGE: THE OBJECT YOU SELECTED NEEDS TO BE A WALL. FOUND: #{type}")
                     end # if                  
                 end # flip_all_in_wall
-                #------------------------------------------------------
-                def self.draw_eave_wall(side_of_house,wall_length,wall_height,wall_thickness,wall_edge)
-                    
-                    # start an undo-able session
-                    SIP_tools.start_undo("Add Wall",true)
-
-                    # add wall
-                    wall = SIP_wall.new(type:"Eave Wall",definition:"Wall",layer:"2 - Building Element - Walls")
-                    wall.add_faces(wall_length,wall_height,wall_thickness)
-                    wall.add_bottom_plate!
-                    wall.add_top_plate!
-                    wall.add_end_cap_right!
-                    wall.add_end_cap_left!
-                    wall.fill_with_panels!
-
-                    # place and rotate wall at insertion point
-                    wall_line = SIP_tools.points(side_of_house,wall_edge)
-                    insertion_point = wall_line[0]
-                    wall_component = wall.object
-                    move_transformation = Geom::Transformation.new(insertion_point)
-                    wall_component.move! move_transformation
-
-                    vector = Geom::Vector3d.new(0, 0, 1)
-                    angle_in_degrees = SIP_tools.angle_to_orient_wall_to_house(side_of_house,wall_edge)                        
-                    angle = angle_in_degrees.degrees
-                    rotation_transformation = Geom::Transformation.rotation(insertion_point, vector, angle)
-                    wall_component.transform! rotation_transformation
-
-                    # end an undo-able session
-                    SIP_tools.stop_undo
-
-                end # draw_eave_wall
             end # SIP_builder
         end # SIP_structures
     end # Extensions

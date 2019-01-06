@@ -664,8 +664,7 @@ module Sketchup
                         angle_in_degrees = (90 - angle_in_radians.radians)+270
                 end # case
                 puts("Angle: #{angle_in_degrees}")
-
-
+                return angle_in_degrees
                 end #angle_to_orient_wall_to_house
             end # SIP_tools
         end # SIP_structures
