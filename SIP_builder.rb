@@ -21,8 +21,6 @@ module Sketchup
                     new_object.object.move! move_transformation
 
                     new_object.rotate!(0,1,0,-degrees_cc.degrees,trans_pt)
-                    #SIP_tools.display_insertion_point(new_object.object)
-                    #puts("At lower left corner: #{new_object.front_corners_ordered}")
                     return new_object
                 end #insert_object
                 #------------------------------------------------------
