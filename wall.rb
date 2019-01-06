@@ -15,7 +15,7 @@ module Sketchup
                 end # default_layer
                 #------------------------------------------------------
                 def default_definition
-                    "Wall"
+                    "Eave Wall"
                 end # default_definition
                 #------------------------------------------------------
                 def add_faces(width,height,thickness)
@@ -40,7 +40,7 @@ module Sketchup
                     face.layer = SIP_tools.add_layer("1 - Walls - Interior")
                     SIP_tools.add_materials(face,"in_wall",true)
                     
-                    #add side right
+                    #add side left
                     pts[0] = [width,0,0]
                     pts[1] = [width,thickness,0]
                     pts[2] = [width,thickness,height]
@@ -50,7 +50,7 @@ module Sketchup
                     face.layer = SIP_tools.add_layer("1 - Walls - Sides")
                     SIP_tools.add_materials(face,"side_wall",true)
                     
-                    #add side left
+                    #add side right
                     pts[0] = [0,0,0]
                     pts[1] = [0,thickness,0]
                     pts[2] = [0,thickness,height]
@@ -60,7 +60,7 @@ module Sketchup
                     face.layer = SIP_tools.add_layer("1 - Walls - Sides")
                     SIP_tools.add_materials(face,"side_wall",true)
                     
-                    #add side top
+                    #add top
                     pts[0] = [0,0,height]
                     pts[1] = [0,thickness,height]
                     pts[2] = [width,thickness,height]
@@ -70,7 +70,7 @@ module Sketchup
                     face.layer = SIP_tools.add_layer("1 - Walls - Sides")
                     SIP_tools.add_materials(face,"side_wall",true)
                     
-                    #add side bottom
+                    #add bottom
                     pts[0] = [0,0,0]
                     pts[1] = [0,thickness,0]
                     pts[2] = [width,thickness,0]

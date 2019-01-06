@@ -83,12 +83,16 @@ module Sketchup
                 end # object
                 #------------------------------------------------------
                 def display_dictionaries
-                    if @object.AttributeDictionaries.count == 0
-                        puts("THERE ARE NOT DICTIONARIES FOR THIS SIP_OBJECT")
+                    if @object.attribute_dictionaries.count == 0
+                        puts("There are no dictionaries attached to this object")
                         return nil
                     else
                         puts("Attribute Dictionary Names:")
-                        return @object.attribute_dictionaries {|dictionary| puts(dictionary.name)}
+                        @object.attribute_dictionaries.each {|dictionary| puts(dictionary.name)
+                            dictionary.each { | key, value |
+                                puts "#{key} = #{value}"
+                              }
+                        }
                     end # if
                 end # display_dictionaries
                 #------------------------------------------------------
@@ -215,19 +219,14 @@ module Sketchup
                     case @object.get_attribute("attributes","type")
                     when "End Cap","Wall Spline","Side Bucks"
                         return_value.rotate!
-                    when "Top Plate","Bottom Plate","SIP","Wall","Bucks"
+                    when "Top Plate","Bottom Plate","SIP","Wall","Bucks","Eave Wall","Gable Wall"
                     else
-                        UI.messagebox("ERROR MESSAGE: UNKNOWN TYPE:#{@object.get_attribute("attributes","type")}")
+                        UI.messagebox("ERROR MESSAGE:#{self}: UNKNOWN TYPE:#{@object.get_attribute("attributes","type")}")
                     end # case
                     count = 1
-=begin
-                    return_value.each {|point| 
-                        puts("[#{count}]#{point}")
-                        count +=1
-                    }
-=end
+
                     return return_value
-                end 
+                end # front_corners_ordered
                 #------------------------------------------------------
                 def display_information
                     puts("Attribute Type: #{@object.get_attribute("attributes","type")}")
@@ -269,12 +268,11 @@ module Sketchup
                     puts("Left: #{left}")
                     puts("Right: #{right}")
                     
-
-
                     puts("Width: #{width}")
                     puts("Thickness: #{thickness}")
                     puts("Height: #{height}")
-                end
+                    self.display_dictionaries
+                end #display_information
             end # SIP_object
         end # SIP_structures
     end # Extensions

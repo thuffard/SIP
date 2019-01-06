@@ -37,8 +37,11 @@ module Sketchup
                 SKETCHUP_CONSOLE.show
                 plugins_menu = UI.menu("Plugins")
                 menu = plugins_menu.add_submenu("New SIP Structures")
-                menu.add_item("Add SIP Wall") {
-                    SIP_designer.new_wall_dialog
+                menu.add_item("Add SIP Eave Wall") {
+                    SIP_designer.new_eave_wall_dialog
+                }
+                menu.add_item("Add SIP Gable Wall") {
+                    SIP_designer.new_gable_wall_dialog
                 }
                 menu.add_item("Flip Objects in Wall") {
                     SIP_builder.flip_all_in_wall

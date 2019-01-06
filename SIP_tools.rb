@@ -43,6 +43,26 @@ module Sketchup
                     end
                 end # where_is_point
                 #------------------------------------------------------
+                def self.array_of_point_to_array_of_array_points(array_of_points)
+                    count = 0
+                    array_of_array_points = []
+                    array_of_points.each {|point|
+                        array_of_array_points[count] = point.to_a
+                        count +=1
+                    } # each
+                    return array_of_array_points
+                end #array_of_point_to_array_of_array_points
+                #------------------------------------------------------
+                def self.array_of_array_points_to_array_of_point(array_of_array_points)
+                    count = 0
+                    array_of_points = []
+                    array_of_array_points.each {|point|
+                        array_of_points[count] = point.to_a
+                        count +=1
+                    } # each
+                    return array_of_points
+                end #array_of_array_points_to_array_of_point
+                #------------------------------------------------------
                 def self.array_to_point(point)
                     point_new = Geom::Point3d.new(point[0],point[1], point[2])
                     return point_new
@@ -128,22 +148,22 @@ module Sketchup
                     self.quadrant(eave,ridge)
 
                     case self.quadrant(eave,ridge)
-                    when "Q1"
-                        point = eave_pt1
-                    when "Q2"
-                        point = eave_pt1
-                    when "Q3"
-                        point = eave_pt2
-                    when "Q4"
-                        point = eave_pt2
-                    when "Right"
-                        point = eave_pt1
-                    when "Left"
-                        point = eave_pt2
-                    when "Bottom"
-                        point = eave_pt1
-                    when "Top"
-                        point = eave_pt2
+                        when "Q1"
+                            point = eave_pt1
+                        when "Q2"
+                            point = eave_pt1
+                        when "Q3"
+                            point = eave_pt2
+                        when "Q4"
+                            point = eave_pt2
+                        when "Right"
+                            point = eave_pt1
+                        when "Left"
+                            point = eave_pt2
+                        when "Bottom"
+                            point = eave_pt1
+                        when "Top"
+                            point = eave_pt2
                     end # case
                     #puts("Insertion Point:(#{point[0].inch},#{point[1].inch},#{point[2].inch})")
                     return point
@@ -159,26 +179,26 @@ module Sketchup
                     angle_in_degrees = angle_in_radians.radians
 
                     case self.quadrant(eave,ridge)
-                    when "Q1"
-                        
-                    when "Q2"
-                        angle_in_degrees = 180 + angle_in_degrees
-                        angle_in_radians = angle_in_degrees*(Math::PI/180)
-                    when "Q3"
-                        angle_in_degrees = angle_in_degrees + 180
-                        angle_in_radians = angle_in_degrees*(Math::PI/180)
-                    when "Q4"
+                        when "Q1"
+                            
+                        when "Q2"
+                            angle_in_degrees = 180 + angle_in_degrees
+                            angle_in_radians = angle_in_degrees*(Math::PI/180)
+                        when "Q3"
+                            angle_in_degrees = angle_in_degrees + 180
+                            angle_in_radians = angle_in_degrees*(Math::PI/180)
+                        when "Q4"
 
-                    when "Right"
-                        
-                    when "Left"
-                        angle_in_degrees = angle_in_degrees + 180
-                        angle_in_radians = angle_in_degrees*(Math::PI/180)
-                    when "Bottom"
-                        
-                    when "Top"
-                        angle_in_degrees = angle_in_degrees + 180
-                        angle_in_radians = angle_in_degrees*(Math::PI/180)
+                        when "Right"
+                            
+                        when "Left"
+                            angle_in_degrees = angle_in_degrees + 180
+                            angle_in_radians = angle_in_degrees*(Math::PI/180)
+                        when "Bottom"
+                            
+                        when "Top"
+                            angle_in_degrees = angle_in_degrees + 180
+                            angle_in_radians = angle_in_degrees*(Math::PI/180)
                     end # case
 
                     #puts("Angle: #{angle_in_degrees}:Radians:#{angle_in_radians}")
@@ -297,24 +317,24 @@ module Sketchup
                     min_z_pt = points.first
                     points = points.select {|point| point[2] == min_z_pt[2]}
                     case quadrant
-                    when "Q1"
-                        points = self.sort_by_index(points,false,0)
-                    when "Q2"
-                        points = self.sort_by_index(points,true,0)
-                    when "Q3"
-                        points = self.sort_by_index(points,true,0)
-                    when "Q4"
-                        points = self.sort_by_index(points,false,0)
-                    when "Right"
-                        points = self.sort_by_index(points,true,0)
-                    when "Left"
-                        points = self.sort_by_index(points,true,0)
-                    when "Bottom"
-                        points = self.sort_by_index(points,false,0)
-                    when "Top"
-                        points = self.sort_by_index(points,true,0)
-                    else
-                        points = self.sort_by_index(points,false,0)
+                        when "Q1"
+                            points = self.sort_by_index(points,false,0)
+                        when "Q2"
+                            points = self.sort_by_index(points,true,0)
+                        when "Q3"
+                            points = self.sort_by_index(points,true,0)
+                        when "Q4"
+                            points = self.sort_by_index(points,false,0)
+                        when "Right"
+                            points = self.sort_by_index(points,true,0)
+                        when "Left"
+                            points = self.sort_by_index(points,true,0)
+                        when "Bottom"
+                            points = self.sort_by_index(points,false,0)
+                        when "Top"
+                            points = self.sort_by_index(points,true,0)
+                        else
+                            points = self.sort_by_index(points,false,0)
                     end
                     return points
                 end # min_points
@@ -326,28 +346,28 @@ module Sketchup
                     max_z_pt = points.last
                     points = points.select {|point| point[2] == max_z_pt[2]}
                     case quadrant
-                    when "Q1"
-                        points = self.sort_by_index(points,false,0)
-                    when "Q2"
-                        points = self.sort_by_index(points,true,0)
-                    when "Q3"
-                        points = self.sort_by_index(points,true,0)
-                    when "Q4"
-                        points = self.sort_by_index(points,false,0)
-                    when "Right"
-                        points = self.sort_by_index(points,true,0)
-                    when "Left"
-                        points = self.sort_by_index(points,true,0)
-                    when "Bottom"
-                        points = self.sort_by_index(points,false,0)
-                    when "Top"
-                        points = self.sort_by_index(points,true,0)
-                    else
-                        points = self.sort_by_index(points,false,0)
+                        when "Q1"
+                            points = self.sort_by_index(points,false,0)
+                        when "Q2"
+                            points = self.sort_by_index(points,true,0)
+                        when "Q3"
+                            points = self.sort_by_index(points,true,0)
+                        when "Q4"
+                            points = self.sort_by_index(points,false,0)
+                        when "Right"
+                            points = self.sort_by_index(points,true,0)
+                        when "Left"
+                            points = self.sort_by_index(points,true,0)
+                        when "Bottom"
+                            points = self.sort_by_index(points,false,0)
+                        when "Top"
+                            points = self.sort_by_index(points,true,0)
+                        else
+                            points = self.sort_by_index(points,false,0)
                     end
                     return points
                 end # max_points
-                #------------------------------------------------------
+               #------------------------------------------------------
                 def self.pitch(eave,ridge)
                     pitch = nil
                     pitch_line = SIP_utilities.gable_center_line(eave, ridge)
@@ -410,9 +430,10 @@ module Sketchup
                     return wall_edge
                 end # get_line_segement
                 #------------------------------------------------------
-                def self.points(where,edge)
-                    #puts(where)
-                    wall_edge = self.edge_to_point_array(edge)
+                def self.points(where,wall_line)
+                    wall_edge = []
+                    wall_edge[0] = wall_line[0].to_a
+                    wall_edge[1] = wall_line[1].to_a
                     case where
                         when "Top"
                             wall_edge = self.sort_by_index(wall_edge,true,0)
@@ -430,6 +451,7 @@ module Sketchup
                     wall_line = []
                     wall_line[0] = self.array_to_point(wall_edge[0])
                     wall_line[1] = self.array_to_point(wall_edge[1])
+
                     return wall_line
                 end # points
                 #------------------------------------------------------
@@ -618,6 +640,7 @@ module Sketchup
                 end # display_insertion_point
                 #------------------------------------------------------
                 def self.display_object_information(entity)
+                    SKETCHUP_CONSOLE.clear
                     if entity.nil?
                         entity = self.get_first_selection
                     end # if
@@ -630,42 +653,129 @@ module Sketchup
                     end # if 
                 end # display_object_information
                 #------------------------------------------------------
-                def self.angle_to_orient_wall_to_house(orientation,wall_edge)
-                    points = SIP_tools.edge_to_point_array(wall_edge)
-
+                def self.angle_to_orient_wall_to_house(orientation,wall_line)
+                    points = []#SIP_tools.edge_to_point_array(wall_line)
+                    points[0] = wall_line[0].to_a
+                    points[1] = wall_line[1].to_a
                     case orientation
-                    when "Bottom"
-                        angle_in_degrees = 0
-                    when "Right"
-                        angle_in_degrees = 90
-                    when "Top"
-                        angle_in_degrees = 180
-                    when "Left"
-                        angle_in_degrees = 270
-                    when "SouthEast"
-                        adjacent = SIP_tools.x_distance_2pts(points.first,points.last)
-                        opposite = SIP_tools.y_distance_2pts(points.first,points.last)
-                        angle_in_radians = Math.atan(opposite/adjacent)
-                        angle_in_degrees = angle_in_radians.radians
-                    when "NorthEast"
-                        adjacent = SIP_tools.x_distance_2pts(points.first,points.last)
-                        opposite = SIP_tools.y_distance_2pts(points.first,points.last)
-                        angle_in_radians = Math.atan(opposite/adjacent)
-                        angle_in_degrees = (90-angle_in_radians.radians)+90
-                    when "NorthWest"
-                        adjacent = SIP_tools.x_distance_2pts(points.first,points.last)
-                        opposite = SIP_tools.y_distance_2pts(points.first,points.last)
-                        angle_in_radians = Math.atan(opposite/adjacent)
-                        angle_in_degrees = angle_in_radians.radians+180
-                    when "SouthWest"
-                        adjacent = SIP_tools.x_distance_2pts(points.first,points.last)
-                        opposite = SIP_tools.y_distance_2pts(points.first,points.last)
-                        angle_in_radians = Math.atan(opposite/adjacent)
-                        angle_in_degrees = (90 - angle_in_radians.radians)+270
-                end # case
-                puts("Angle: #{angle_in_degrees}")
-                return angle_in_degrees
+                        when "Bottom"
+                            angle_in_degrees = 0
+                        when "Right"
+                            angle_in_degrees = 90
+                        when "Top"
+                            angle_in_degrees = 180
+                        when "Left"
+                            angle_in_degrees = 270
+                        when "SouthEast"
+                            adjacent = SIP_tools.x_distance_2pts(points.first,points.last)
+                            opposite = SIP_tools.y_distance_2pts(points.first,points.last)
+                            angle_in_radians = Math.atan(opposite/adjacent)
+                            angle_in_degrees = angle_in_radians.radians
+                        when "NorthEast"
+                            adjacent = SIP_tools.x_distance_2pts(points.first,points.last)
+                            opposite = SIP_tools.y_distance_2pts(points.first,points.last)
+                            angle_in_radians = Math.atan(opposite/adjacent)
+                            angle_in_degrees = (90-angle_in_radians.radians)+90
+                        when "NorthWest"
+                            adjacent = SIP_tools.x_distance_2pts(points.first,points.last)
+                            opposite = SIP_tools.y_distance_2pts(points.first,points.last)
+                            angle_in_radians = Math.atan(opposite/adjacent)
+                            angle_in_degrees = angle_in_radians.radians+180
+                        when "SouthWest"
+                            adjacent = SIP_tools.x_distance_2pts(points.first,points.last)
+                            opposite = SIP_tools.y_distance_2pts(points.first,points.last)
+                            angle_in_radians = Math.atan(opposite/adjacent)
+                            angle_in_degrees = (90 - angle_in_radians.radians)+270
+                    end # case
+                    puts("Angle: #{angle_in_degrees}")
+                    return angle_in_degrees
                 end #angle_to_orient_wall_to_house
+                #------------------------------------------------------
+                def self.wall_line_selection(selections)
+                    # manage possible multiple edge selections
+                    horizontal_edges = []
+                    edge_count = 0
+                    selections.each {|edge| 
+                        if((edge.start.position.z == 0.0) && (edge.end.position.z == 0.0))
+                            horizontal_edges[edge_count] = edge
+                            edge_count += 1
+                        end # if
+                    } # each
+                    puts("Horizontal Edges:")
+                    horizontal_edges.each {|edge|
+                        puts("Start: #{edge.start.position} End: #{edge.end.position}")
+                    }
+                    if (horizontal_edges.count == 1) && (horizontal_edges[0].is_a?(Sketchup::Edge))
+                        wall_edge = horizontal_edges[0]
+                        wall_line = []
+                        wall_line[0] = wall_edge.start.position
+                        wall_line[1] = wall_edge.end.position    
+                        puts("Single Wall Edge:")
+                        puts("Start: #{wall_line[0]}")
+                        puts("End: #{wall_line[1]}")
+                    elsif
+                        # find point closest to orgin on edge
+                        edge = horizontal_edges[0]
+                        closest = edge.start.position
+                        horizontal_edges.each {|edge| 
+                            if closest < edge.start.position
+                                closest = edge.start.position
+                            end #if
+                            if closest < edge.end.position
+                                    closest = edge.end.position
+                            end # if
+                        } # each
+                        # find point furthest from origin on edge
+                        edge = horizontal_edges[0]
+                        furthest = edge.start.position
+                        horizontal_edges.each {|edge| 
+                            if edge.start.position < furthest
+                                furthest = edge.start.position
+                            end #if
+                            if edge.end.position < furthest
+                                    furthest = edge.end.position
+                            end # if
+                        } # each
+                        # create wall_line
+                        wall_line = []
+                        wall_line[0] = closest
+                        wall_line[1] = furthest
+                        puts("Result of Mutiple Wall Edges Selected:")
+                        puts("Start: #{wall_line[0]}")
+                        puts("End: #{wall_line[1]}")
+                    else
+                        puts("LOST#{self}: #{wall_edge}")
+                        wall_line = nil
+                    end # if
+                    
+                    return wall_line
+                end # wall_line_selction
+                #------------------------------------------------------
+                def self.find_selected_height(selections)
+                    found_edges = selections.select {|entity| entity.is_a?(Sketchup::Edge)}
+                    first_edge = found_edges.first
+                    highest = first_edge.start.position.z
+                    lowest = first_edge.start.position.z
+                    found_edges.each {|entity|
+                        if entity.start.position.z > highest
+                            highest = entity.start.position.z
+                        end #if
+                        if entity.end.position.z > highest
+                                highest = entity.end.position.z
+                        end # if
+                        if entity.start.position.z < lowest
+                            lowest = entity.start.position.z
+                        end #if
+                        if entity.end.position.z < lowest
+                                lowest = entity.end.position.z
+                        end # if
+                    } # each
+                    height = highest-lowest
+                    if height == 0
+                        height = nil
+                    end # if
+                    return height
+                end
             end # SIP_tools
         end # SIP_structures
     end # Extensions
