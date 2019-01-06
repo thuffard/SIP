@@ -77,7 +77,7 @@ module Sketchup
                 def self.wall_prompt(wall_length_default)
                     prompts = ["Wall Length (inches):","Wall Height (inches):",  "Wall Thickness:","Side of House:"]
                     defaults = [wall_length_default,120.0, "6 1/2''","Bottom"]
-                    list = ["", "", "4 1/2''|6 1/2''","Left|Right|Top|Bottom"]
+                    list = ["", "", "4 1/2''|6 1/2''","Left|Right|Top|Bottom|NorthWest|NorthEast|SouthEast|SouthWest"]
                     input = UI.inputbox(prompts, defaults, list, "Insert SIP Wall")
                     
                     case input[2]
@@ -93,7 +93,7 @@ module Sketchup
                     return input
                 end # wall_prompt
                 #------------------------------------------------------
-                def self.new_wall_dialog
+                def self.test_dialog
                     selections = SIP_tools.get_selection
                     wall_edge = self.line_selection(selections)
                     
@@ -107,32 +107,29 @@ module Sketchup
                         wall_thickness = input[2]
                         side_of_house = input[3]
                         
-                        vertices = SIP_tools.points(input[3],wall_edge)
-                        insertion_point = vertices[0]
+                        wall_line = SIP_tools.points(input[3],wall_edge)
+                        insertion_point = wall_line[0]
 
                         # start an undo-able session
-                        SIP_tools.start_undo("Add Wall",true)
-
+                        SIP_tools.start_undo("Add Wall",false)
+                        puts(side_of_house)
                         # add wall
-                        wall = SIP_wall.new(type:"Wall",layer:"2 - Building Element - Walls")                        
+                        wall = SIP_wall.new(type:"Eave Wall",definition:"Wall",layer:"2 - Building Element - Walls")                        
                         wall.add_faces(wall_length,wall_height,wall_thickness)
                         wall.add_bottom_plate!
                         wall.add_top_plate!
                         wall.add_end_cap_right!
                         wall.add_end_cap_left!
                         wall.fill_with_panels!
-                        SIP_tools.orient_wall_to_house(wall,side_of_house,insertion_point)
 
                         # end an undo-able session
                         SIP_tools.stop_undo
                     end # if
                 end # new_dialog
                 #------------------------------------------------------
-                def self.draw_rectangle_dialog
-=begin
+                def self.new_wall_dialog
                     selections = SIP_tools.get_selection
                     wall_edge = self.line_selection(selections)
-                    
                     # If an edge is selected, draw a wall 
                     if wall_edge.is_a?(Sketchup::Edge)
                         wall_length = wall_edge.length.to_inch
@@ -142,31 +139,8 @@ module Sketchup
                         wall_height = input[1]
                         wall_thickness = input[2]
                         side_of_house = input[3]
-                        
-                        vertices = SIP_tools.points(input[3],wall_edge)
-                        insertion_point = vertices[0]
-=end
-                        wall_length = 21*12.0
-                        wall_height = 120.0
-                        wall_thickness = 6.5
-
-                        # start an undo-able session
-                        SIP_tools.start_undo("Add Wall",false)
-
-                        # add wall
-                        wall = SIP_wall.new(type:"Wall",layer:"2 - Building Element - Walls")                        
-                        wall.add_faces(wall_length,wall_height,wall_thickness)
-
-                        wall.add_bottom_plate!
-                        #add 8ft panel
-                        panel = SIP_builder.insert_object(SIP_panel,"SIP",54,wall_height,wall_thickness,0,0,0,0,wall.entities_in_object)
-                        SIP_builder.add_panel_next_to_current(panel,"Right",96)
-
-                        #SIP_tools.orient_wall_to_house(wall,side_of_house,insertion_point)
-
-                        # end an undo-able session
-                        SIP_tools.stop_undo
-                    #end # if                    
+                        SIP_builder.draw_eave_wall(side_of_house,wall_length,wall_height,wall_thickness,wall_edge)                        
+                    end # if                    
                 end # draw_rectangle_dialog
             end # SIP_wall
         end # SIP_structures

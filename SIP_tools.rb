@@ -5,10 +5,56 @@ module Sketchup
         module SIP_structures
             # information methods
             module SIP_tools
+                #------------------------------------------------------
+                def where_is_point(face,pt)
+                    # Check a point that should be outside the face.
+                    pt = Geom::Point3d.new(50, 50, 0)
+                    result = face.classify_point(pt)
+                    if result == Sketchup::Face::PointOutside
+                    puts "#{pt.to_s} is outside the face"
+                    end
+
+                    # Check a point that should be outside inside the face.
+                    pt = Geom::Point3d.new(1, 1, 0)
+                    result = face.classify_point(pt)
+                    if result == Sketchup::Face::PointInside
+                    puts "#{pt.to_s} is inside the face"
+                    end
+
+                    # Check a point that should be on the vertex of the face.
+                    pt = Geom::Point3d.new(0, 0, 0)
+                    result = face.classify_point(pt)
+                    if result == Sketchup::Face::PointOnVertex
+                    puts "#{pt.to_s} is on a vertex"
+                    end
+
+                    # Check a point that should be on the edge of the face.
+                    pt = Geom::Point3d.new(0, 1, 0)
+                    result = face.classify_point(pt)
+                    if result == Sketchup::Face::PointOnEdge
+                    puts "#{pt.to_s} is on an edge of the face"
+                    end
+
+                    # Check a point that should be off the plane of the face.
+                    pt = Geom::Point3d.new(1, 1, 10)
+                    result = face.classify_point(pt)
+                    if result == Sketchup::Face::PointNotOnPlane
+                    puts "#{pt.to_s} is not on the same plane as the face"
+                    end
+                end # where_is_point
+                #------------------------------------------------------
                 def self.array_to_point(point)
                     point_new = Geom::Point3d.new(point[0],point[1], point[2])
                     return point_new
                 end #array_to_point
+                #------------------------------------------------------
+                def self.edge_to_point_array(edge)
+                    return_value = []
+                    return_value[0] = edge.start.position.to_a
+                    return_value[1] = edge.end.position.to_a
+
+                    return return_value
+                end # edge_to_point_array
                 #------------------------------------------------------
                 def self.vertices_to_array_pts(vertices)
                     count = 0
@@ -162,17 +208,17 @@ module Sketchup
                 #------------------------------------------------------
                 def self.x_distance_2pts(point1,point2)
                     distance = point2[0] - point1[0]
-                    return distance
+                    return distance.abs
                 end # x_distance_2pts
                 #------------------------------------------------------
                 def self.y_distance_2pts(point1,point2)
                     distance = point2[1] - point1[1]
-                    return distance
+                    return distance.abs
                 end # y_distance_2pts
                 #------------------------------------------------------
                 def self.z_distance_2pts(point1,point2)
                     distance = point2[2] - point1[2]
-                    return distance
+                    return distance.abs
                 end # z_distance_2pts
                 #------------------------------------------------------
                 def self.radians_from_pitch(pitch)
@@ -365,47 +411,26 @@ module Sketchup
                 end # get_line_segement
                 #------------------------------------------------------
                 def self.points(where,edge)
-                    vertex = edge.start
-                    start = vertex.position
-                    vertex = edge.end
-                    endpt = vertex.position
-                    # Let's get the Point3d of the vertex
+                    #puts(where)
+                    wall_edge = self.edge_to_point_array(edge)
                     case where
                         when "Top"
-                        if start.y == endpt.y
-                            if start.x > endpt.x
-                                temp = start.x
-                                start.x = endpt.x
-                                endpt.x = temp
-                            end # if
-                        end # if
+                            wall_edge = self.sort_by_index(wall_edge,true,0)
                         when "Bottom"
-                        if start.y == endpt.y
-                            if start.x < endpt.x
-                                temp = start.x
-                                start.x = endpt.x
-                                endpt.x = temp
-                            end # if
-                        end # if
+                            wall_edge = self.sort_by_index(wall_edge,false,0)
                         when "Right"
-                        if start.x == endpt.x
-                            if start.y < endpt.y
-                                temp = start.y
-                                start.y = endpt.y
-                                endpt.y = temp
-                            end # if
-                        end # if
+                            wall_edge = self.sort_by_index(wall_edge,false,1)
                         when "Left"
-                        if start.x == endpt.x
-                            if start.y > endpt.y
-                                temp = start.y
-                                start.y = endpt.y
-                                endpt.y = temp
-                            end # if
-                        end # if
-                    end
-                    vertices = [start,endpt]
-                    return vertices
+                            wall_edge = self.sort_by_index(wall_edge,true,1)
+                        when "SouthEast","NorthEast"
+                            wall_edge = self.sort_by_index(wall_edge,false,1)
+                        when "SouthWest","NorthWest"
+                            wall_edge = self.sort_by_index(wall_edge,true,1)
+                    end # case
+                    wall_line = []
+                    wall_line[0] = self.array_to_point(wall_edge[0])
+                    wall_line[1] = self.array_to_point(wall_edge[1])
+                    return wall_line
                 end # points
                 #------------------------------------------------------
                 def self.panels_in(numerator,denominator)
@@ -597,13 +622,51 @@ module Sketchup
                         entity = self.get_first_selection
                     end # if
                     if entity.is_a?(Sketchup::ComponentInstance)
-                        self.display_insertion_point(entity)
+                        #self.display_insertion_point(entity)
                         definition = entity.get_attribute("attributes","definition")
                         type = entity.get_attribute("attributes","type")
                         selected = SIP_object.new(type:type,definition:definition,object:entity)
                         selected.display_information
                     end # if 
                 end # display_object_information
+                #------------------------------------------------------
+                def self.angle_to_orient_wall_to_house(orientation,wall_edge)
+                    points = SIP_tools.edge_to_point_array(wall_edge)
+
+                    case orientation
+                    when "Bottom"
+                        angle_in_degrees = 0
+                    when "Right"
+                        angle_in_degrees = 90
+                    when "Top"
+                        angle_in_degrees = 180
+                    when "Left"
+                        angle_in_degrees = 270
+                    when "SouthEast"
+                        adjacent = SIP_tools.x_distance_2pts(points.first,points.last)
+                        opposite = SIP_tools.y_distance_2pts(points.first,points.last)
+                        angle_in_radians = Math.atan(opposite/adjacent)
+                        angle_in_degrees = angle_in_radians.radians
+                    when "NorthEast"
+                        adjacent = SIP_tools.x_distance_2pts(points.first,points.last)
+                        opposite = SIP_tools.y_distance_2pts(points.first,points.last)
+                        angle_in_radians = Math.atan(opposite/adjacent)
+                        angle_in_degrees = (90-angle_in_radians.radians)+90
+                    when "NorthWest"
+                        adjacent = SIP_tools.x_distance_2pts(points.first,points.last)
+                        opposite = SIP_tools.y_distance_2pts(points.first,points.last)
+                        angle_in_radians = Math.atan(opposite/adjacent)
+                        angle_in_degrees = angle_in_radians.radians+180
+                    when "SouthWest"
+                        adjacent = SIP_tools.x_distance_2pts(points.first,points.last)
+                        opposite = SIP_tools.y_distance_2pts(points.first,points.last)
+                        angle_in_radians = Math.atan(opposite/adjacent)
+                        angle_in_degrees = (90 - angle_in_radians.radians)+270
+                end # case
+                puts("Angle: #{angle_in_degrees}")
+
+
+                end #angle_to_orient_wall_to_house
             end # SIP_tools
         end # SIP_structures
     end # Extensions

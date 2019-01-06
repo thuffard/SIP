@@ -28,7 +28,7 @@ module Sketchup
                         @object.name = type
                         @object.set_attribute "attributes", "type", type
                         @object.set_attribute "attributes", "definition", definition
-                        puts("Adding #{definition}:type:#{@object.get_attribute("attributes","type")}")
+                        #puts("Adding #{@object.get_attribute("attributes","definition")}:type:#{@object.get_attribute("attributes","type")}")
                     end # if
                     
                 end # initialize
@@ -191,28 +191,43 @@ module Sketchup
                     return insert_point
                 end # current_location
                 #------------------------------------------------------
-                def sip_corners_simple
+                def front_corners_ordered
+                    face = find_faces("exterior").first
+    
+                    trans = @object.transformation
+                    new_loop = face.outer_loop
+                    edges = new_loop.edges
+                    count = 1
+                    return_value = []
+                    previous_start = nil
+                    edges.each {|edge|
+                        start_pt = edge.start.position
+                        start_pt.transform! trans
+                        end_pt = edge.end.position
+                        end_pt.transform! trans
+                        if previous_start == start_pt
+                            return_value[count-1] = end_pt
+                        else
+                            return_value[count-1] = start_pt
+                        end # if
+                        count += 1
+                    }
                     case @object.get_attribute("attributes","type")
                     when "End Cap","Wall Spline","Side Bucks"
-                        face = find_faces("exterior")
-                        new_loop = face.outer_loop
-                        edgeuses = new_loop.edgeuses
-                        count =1
-                        edgeuses.each {|edge|
-                            puts("[#{count}]Start: #{edge.start} - End: #{edge.end}")
-                            count += 1
-                        }
-                        puts("Start vertex: #{edgeuses.start_vertex}")
-                        puts("End vertex: #{edgeuses.end_vertex}")
-
+                        return_value.rotate!
                     when "Top Plate","Bottom Plate","SIP","Wall","Bucks"
-                        
+                    else
+                        UI.messagebox("ERROR MESSAGE: UNKNOWN TYPE:#{@object.get_attribute("attributes","type")}")
                     end # case
-                    #move_transformation = Geom::Transformation.new(trans)
-                    #return_value = current_location.transform move_transformation
-
+                    count = 1
+=begin
+                    return_value.each {|point| 
+                        puts("[#{count}]#{point}")
+                        count +=1
+                    }
+=end
                     return return_value
-                end #lower_left_corner
+                end 
                 #------------------------------------------------------
                 def display_information
                     puts("Attribute Type: #{@object.get_attribute("attributes","type")}")
@@ -220,7 +235,7 @@ module Sketchup
                     puts("Definition: #{@definition}")
                     puts("Type: #{@type}")
                     puts("Parent: #{@parent}")
-                    puts("Corners #{sip_corners_simple}")
+                    puts("Corners #{front_corners_ordered}")
                     cd = @object.definition
                     db = cd.bounds
 
@@ -233,8 +248,8 @@ module Sketchup
                     back_UL = db.corner(6)
                     back_UR = db.corner(7)
 
-                    point = entity.definition.insertion_point
-                    trans = entity.transformation
+                    point = @object.definition.insertion_point
+                    trans = @object.transformation
                     insert_point = point.transform(trans)
 
                     puts("Insertion Point: #{insert_point}")
@@ -249,9 +264,11 @@ module Sketchup
                     puts("Back Upper left: #{back_UL}")
                     puts("Back Upper right: #{back_UR}")
 
-                    puts("Len x: #{front_LL.distance(front_LR)}")
-                    puts("Len y: #{front_LL.distance(back_LL)}")
-                    puts("Len z: #{front_LL.distance(front_UL)}")
+                    puts("Top: #{top}")
+                    puts("Bottom: #{bottom}")
+                    puts("Left: #{left}")
+                    puts("Right: #{right}")
+                    
 
 
                     puts("Width: #{width}")

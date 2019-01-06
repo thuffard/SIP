@@ -123,7 +123,7 @@ module Sketchup
                     end # if
                    
                     if whole_panels > 0 then
-                        #add 8ft panel
+                        #add panel
                         panel = SIP_builder.insert_object(SIP_panel,"SIP",vSIP_width,height,thickness,0,0,0,0,entities_in_object)
 
                         #add block splines
@@ -132,7 +132,7 @@ module Sketchup
                     end # if
                     panel_number = 1
                     while panel_number < whole_panels
-                        #add 8ft panel
+                        #add  panel
                         new_panel = SIP_builder.add_panel_next_to_current(panel,"Right",vSIP_width)
                         panel = new_panel
                         #add block splines
