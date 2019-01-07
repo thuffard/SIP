@@ -170,6 +170,11 @@ module Sketchup
                 end # add_faces
                 #------------------------------------------------------
                 def fill_with_panels!
+                    tan_angle = pitch/12.0
+                    radians =  Math.atan(tan_angle)
+                    shift_opposite= Math.tan(radians)*1.5
+                    shift_hypot = Math.hypot(1.5,shift_opposite)
+
                     #add SIP panels
                     if height < 96.0
                         vSIP_width = 288.0
@@ -178,6 +183,7 @@ module Sketchup
                         vSIP_width = 96.0
                         vSIP_spacing = 96.125
                     end # if
+                    rise_ratio = pitch/12
                     denom = (vSIP_spacing)/12
                     number_of_panels = SIP_tools.panels_in(width/12,denom)
                     whole_panels = number_of_panels[0]
@@ -188,159 +194,186 @@ module Sketchup
                    
                     if whole_panels > 0 then
                         #add panel
-                        panel = SIP_builder.insert_object(SIP_panel,"SIP",vSIP_width,height,thickness,0,0,0,0,entities_in_object)
+                        if rake == "Right"
+                            pts = []
+                            pts[0] = [0,0,0]
+                            pts[1] = [0,0,lower_shoulder_height]
+                            pts[2] = [vSIP_width,0,lower_shoulder_height+vSIP_width*rise_ratio]
+                            pts[3] = [vSIP_width,0,0]
+                        elsif rake == "Left"
+                            pts = []
+                            pts[0] = [0,0,0]
+                            pts[1] = [0,0,upper_shoulder_height]
+                            pts[2] = [vSIP_width,0,upper_shoulder_height-vSIP_width*rise_ratio]
+                            pts[3] = [vSIP_width,0,0]
+                        end # if 
+                        panel = SIP_builder.insert_object_with_points(SIP_panel,"SIP",pts,thickness,0,0,0,0,entities_in_object)
 
                         #add block splines
-                        lumber = SIP_builder.insert_object(SIP_bs,"Wall Spline",height-3,3,thickness-1,vSIP_spacing+1.4375,0.5,1.5,90,entities_in_object)
-
+                        if rake == "Right"
+                            pts = []
+                            pts[0] = [0,0,0]
+                            pts[1] = [lower_shoulder_height+(vSIP_spacing+1.4375)*rise_ratio-1.5-shift_hypot,0,0]
+                            pts[2] = [lower_shoulder_height+(vSIP_spacing-1.5625)*rise_ratio-1.5-shift_hypot,0,3]
+                            pts[3] = [0,0,3]
+                        elsif rake == "Left"
+                            pts = []
+                            pts[0] = [0,0,0]
+                            pts[1] = [upper_shoulder_height-(vSIP_spacing+1.4375)*rise_ratio-1.5-shift_hypot,0,0]
+                            pts[2] = [upper_shoulder_height-(vSIP_spacing-1.5625)*rise_ratio-1.5-shift_hypot,0,3]
+                            pts[3] = [0,0,3]
+                        end # if 
+                        lumber = SIP_builder.insert_object_with_points(SIP_bs,"Wall Spline",pts,thickness-1,vSIP_spacing+1.4375,0.5,1.5,270,entities_in_object)
                     end # if
+
                     panel_number = 1
                     while panel_number < whole_panels
                         #add  panel
-                        new_panel = SIP_builder.add_panel_next_to_current(panel,"Right",vSIP_width)
-                        panel = new_panel
+                        if rake == "Right"
+                            pts = []
+                            pts[0] = [0,0,0]
+                            pts[1] = [0,0,lower_shoulder_height+vSIP_spacing*panel_number*rise_ratio]
+                            pts[2] = [vSIP_width,0,lower_shoulder_height+vSIP_spacing*(panel_number+1)*rise_ratio]
+                            pts[3] = [vSIP_width,0,0]
+                        elsif rake == "Left"
+                            pts = []
+                            pts[0] = [0,0,0]
+                            pts[1] = [0,0,upper_shoulder_height-vSIP_spacing*panel_number*rise_ratio]
+                            pts[2] = [vSIP_width,0,upper_shoulder_height-vSIP_spacing*(panel_number+1)*rise_ratio]
+                            pts[3] = [vSIP_width,0,0]
+                        end # if 
+                        panel = SIP_builder.insert_object_with_points(SIP_panel,"SIP",pts,thickness,vSIP_spacing*panel_number,0,0,0,entities_in_object)
+
                         #add block splines
-                        lumber = SIP_builder.insert_object(SIP_bs,"Wall Spline",height-3,3,thickness-1,((panel_number+1)*vSIP_spacing)+1.4375,0.5,1.5,90,entities_in_object)
+                        if rake == "Right"
+                            pts = []
+                            pts[0] = [0,0,0]
+                            pts[1] = [lower_shoulder_height+(vSIP_spacing*(panel_number+1)+1.4375)*rise_ratio-1.5-shift_hypot,0,0]
+                            pts[2] = [lower_shoulder_height+(vSIP_spacing*(panel_number+1)-1.5625)*rise_ratio-1.5-shift_hypot,0,3]
+                            pts[3] = [0,0,3]
+                        elsif rake == "Left"
+                            pts = []
+                            pts[0] = [0,0,0]
+                            pts[1] = [upper_shoulder_height-(vSIP_spacing*(panel_number+1)+1.4375)*rise_ratio-1.5-shift_hypot,0,0]
+                            pts[2] = [upper_shoulder_height-(vSIP_spacing*(panel_number+1)-1.5625)*rise_ratio-1.5-shift_hypot,0,3]
+                            pts[3] = [0,0,3]
+                        end # if 
+                        lumber = SIP_builder.insert_object_with_points(SIP_bs,"Wall Spline",pts,thickness-1,vSIP_spacing*(panel_number+1)+1.4375,0.5,1.5,270,entities_in_object)
 
                         panel_number +=1
                     end # while
+                
                     if fractional_panel >= 0.25
-                        panel = SIP_builder.add_panel_next_to_current(panel,"Right",fractional_panel*12)
-                        #panel = SIP_builder.insert_object(SIP_panel,"SIP",fractional_panel*12,height,thickness,vSIP_spacing*whole_panels,0,0,0,entities_in_object)
+                        if rake == "Right"
+                            pts = []
+                            pts[0] = [0,0,0]
+                            pts[1] = [0,0,lower_shoulder_height+vSIP_spacing*whole_panels*rise_ratio]
+                            pts[2] = [fractional_panel*12,0,lower_shoulder_height+(vSIP_spacing*(whole_panels)+fractional_panel*12)*rise_ratio]
+                            pts[3] = [fractional_panel*12,0,0]
+                        elsif rake = "Left"
+                            pts = []
+                            pts[0] = [0,0,0]
+                            pts[1] = [0,0,upper_shoulder_height-vSIP_spacing*whole_panels*rise_ratio]
+                            pts[2] = [fractional_panel*12,0,upper_shoulder_height-(vSIP_spacing*(whole_panels)+fractional_panel*12)*rise_ratio]
+                            pts[3] = [fractional_panel*12,0,0]
+                        end # if 
+                        panel = SIP_builder.insert_object_with_points(SIP_panel,"SIP",pts,thickness,vSIP_spacing*whole_panels,0,0,0,entities_in_object)
                     elsif # ERROR MESSAGE
                         UI.messagebox("ERROR MESSAGE: A panel smaller than 4'' was needed.  It was not added.  Please take note and address manually.")
                     end #if
+
                 end # fill_with_panels
                 #------------------------------------------------------
                 def add_bottom_plate!
-                    puts("Length: #{width}")
-                    componentdefinition = entities_in_object.parent
-                    puts("Definition: #{componentdefinition.name}")
-                    componentdefinition.invalidate_bounds
-
-                     # lumber uses length vs width
-                     length = width
-                     puts("Length: #{length}")
-                     puts("Height: #{height}")
- 
-                     rise = length*pitch/12
-                     
-                     tan_angle = pitch/12.0
-                     radians =  Math.atan(tan_angle)
-                     angle_in_degrees = radians.radians
-                     puts("Angle: #{angle_in_degrees}")       
-                     hypot_length = Math.hypot(length,rise)
-                     shift = Math.tan(radians)*1.5
-                     shift_hypot = Math.hypot(1.5,shift)
-                     puts("Shift: #{shift}")
-                     puts("Shift hypo: #{shift_hypot}")
- 
                     lumber = SIP_builder.insert_object(SIP_2x,"Bottom Plate",width,1.5,thickness-1,0,0.5,0,0,entities_in_object)
                 end # add_bottom_plate
                 #------------------------------------------------------
-                def add_top_plate!
-                    componentdefinition = entities_in_object.parent
-                    puts("Definition: #{componentdefinition.name}")
-                    componentdefinition.invalidate_bounds
-                   
+                def add_top_plate!                   
                     # lumber uses length vs width
                     length = width
-                    puts("Length: #{length}")
-                    puts("Height: #{height}")
-
+ 
                     rise = length*pitch/12
-                    
                     tan_angle = pitch/12.0
                     radians =  Math.atan(tan_angle)
                     angle_in_degrees = radians.radians
-                    puts("Angle: #{angle_in_degrees}")       
+                    puts("Top Plate Angle: #{angle_in_degrees}")       
                     hypot_length = Math.hypot(length,rise)
-                    shift = Math.tan(radians)*1.5
-                    shift_hypot = Math.hypot(1.5,shift)
-                    puts("Shift: #{shift}")
-                    puts("Shift hypo: #{shift_hypot}")
-
-
+                    shift_opposite= Math.tan(radians)*1.5
+                    shift_hypot = Math.hypot(1.5,shift_opposite)
                     # add top plate
-                    if rake == "Left"
+                    if rake == "Left" # upper shoulder on left | lower shoulder on right | insert at upper shoulder | rotate down
                         lumber_pts = []
                         lumber_pts[0] = [0,0,0]
                         lumber_pts[1] = [hypot_length,0,0]
-                        lumber_pts[2] = [hypot_length-shift,0,1.5]
-                        lumber_pts[3] = [-shift,0,1.5]
-                        lumber = SIP_builder.insert_object_with_points(SIP_2x,"Gable Top Plate",lumber_pts,thickness-1,0,0.5,height-shift_hypot,-angle_in_degrees,entities_in_object)
-                    elsif # == "Right"
+                        lumber_pts[2] = [hypot_length-shift_opposite,0,1.5]
+                        lumber_pts[3] = [-shift_opposite,0,1.5]
+                        lumber = SIP_builder.insert_object_with_points(SIP_2x,"Gable Top Plate",lumber_pts,thickness-1,0,0.5,upper_shoulder_height-shift_hypot,angle_in_degrees,entities_in_object)
+                    elsif # == "Right" - lower shoulder on left | upper shoulder on right | insert at lower shoulder | rotate up
                         lumber_pts = []
                         lumber_pts[0] = [0,0,0]
                         lumber_pts[1] = [hypot_length,0,0]
-                        lumber_pts[2] = [hypot_length+shift,0,1.5]
-                        lumber_pts[3] = [+shift,0,1.5]
-                        lumber = SIP_builder.insert_object_with_points(SIP_2x,"Gable Top Plate",lumber_pts,thickness-1,0,0.5,height-rise-shift_hypot,angle_in_degrees,entities_in_object)
+                        lumber_pts[2] = [hypot_length+shift_opposite,0,1.5]
+                        lumber_pts[3] = [+shift_opposite,0,1.5]
+                        lumber = SIP_builder.insert_object_with_points(SIP_2x,"Gable Top Plate",lumber_pts,thickness-1,0,0.5,lower_shoulder_height-shift_hypot,360-angle_in_degrees,entities_in_object)
                     end # if                    
                 end # add_top_plate
                 #------------------------------------------------------
                 def add_end_cap_right!
                     # lumber uses length vs width
-
-                    componentdefinition = entities_in_object.parent
-                    puts("Definition: #{componentdefinition.name}")
-                    componentdefinition.invalidate_bounds
-
                     length = width
-                    puts("Length: #{length}")
-                    puts("Height: #{height}")
+
                     rise = length*pitch/12
-                    
                     tan_angle = pitch/12.0
                     radians =  Math.atan(tan_angle)
                     angle_in_degrees = radians.radians
-                    puts("Angle: #{angle_in_degrees}")       
                     hypot_length = Math.hypot(length,rise)
-                    shift = Math.tan(radians)*1.5
-                    shift_hypot = Math.hypot(1.5,shift)
-                    puts("Shift: #{shift}")
-                    puts("Shift hypo: #{shift_hypot}")
+                    shift_opposite= Math.tan(radians)*1.5
+                    shift_hypot = Math.hypot(1.5,shift_opposite)
 
-                    if rake == "Right"
+                    if (rake == "Right") # upper shoulder
                         lumber_pts = []
                         lumber_pts[0] = [0,0,0]
-                        lumber_pts[1] = [height-shift_hypot-1.5,0,0]
-                        lumber_pts[2] = [height-shift_hypot-shift-1.5,0,1.5]
+                        lumber_pts[1] = [upper_shoulder_height-shift_hypot-1.5,0,0]
+                        lumber_pts[2] = [upper_shoulder_height-shift_hypot-shift_opposite-1.5,0,1.5]
                         lumber_pts[3] = [0,0,1.5]
-                        lumber = SIP_builder.insert_object_with_points(SIP_2x,"End Cap",lumber_pts,thickness-1,length,0.5,1.5,90,entities_in_object)
+                        lumber = SIP_builder.insert_object_with_points(SIP_2x,"End Cap",lumber_pts,thickness-1,length,0.5,1.5,270,entities_in_object)
+                    elsif (rake == "Left") # lower shoulder
+                        lumber_pts = []
+                        lumber_pts[0] = [0,0,0]
+                        lumber_pts[1] = [lower_shoulder_height-shift_hypot+shift_opposite-1.5,0,0]
+                        lumber_pts[2] = [lower_shoulder_height-shift_hypot-1.5,0,1.5]
+                        lumber_pts[3] = [0,0,1.5]
+                        lumber = SIP_builder.insert_object_with_points(SIP_2x,"End Cap",lumber_pts,thickness-1,length,0.5,1.5,270,entities_in_object)
                     end # if
                 end # add_end_cap_right
                 #------------------------------------------------------
                 def add_end_cap_left!
                     # lumber uses length vs width
 
-                    componentdefinition = entities_in_object.parent
-                    puts("Definition: #{componentdefinition.name}")
-                    componentdefinition.invalidate_bounds
-
                     length = width
-                    puts("Length: #{length}")
-                    puts("Height: #{height}")
                     rise = length*pitch/12
-                    puts("Rise: #{rise}")
                     
                     tan_angle = pitch/12.0
                     radians =  Math.atan(tan_angle)
                     angle_in_degrees = radians.radians
-                    puts("Angle: #{angle_in_degrees}")     
                     hypot_length = Math.hypot(length,rise)
-                    shift = Math.tan(radians)*1.5
-                    shift_hypot = Math.hypot(1.5,0.75)
-                    puts("Shift: #{shift}")
-                    puts("Shift hypo: #{shift_hypot}")
-
-                    if rake == "Right"
+                    shift_opposite= Math.tan(radians)*1.5
+                    shift_hypot = Math.hypot(1.5,shift_opposite)
+                    if (rake == "Right") # lower shoulder
+                        puts("Rake: RIGHT lower shoulder")
                         lumber_pts = []
                         lumber_pts[0] = [0,0,0]
-                        lumber_pts[1] = [height-rise-1.5,0,0]
-                        lumber_pts[2] = [height-rise-shift-1.5,0,1.5]
+                        lumber_pts[1] = [lower_shoulder_height-shift_hypot+shift_opposite-1.5,0,0]
+                        lumber_pts[2] = [lower_shoulder_height-shift_hypot-1.5,0,1.5]
                         lumber_pts[3] = [0,0,1.5]
-                        lumber = SIP_builder.insert_object_with_points(SIP_2x,"End Cap",lumber_pts,thickness-1,1.5,0.5,1.5,90,entities_in_object)
+                        lumber = SIP_builder.insert_object_with_points(SIP_2x,"End Cap",lumber_pts,thickness-1,1.5,0.5,1.5,270,entities_in_object)
+                    elsif (rake == "Left") # upper shoulder
+                        lumber_pts = []
+                        lumber_pts[0] = [0,0,0]
+                        lumber_pts[1] = [upper_shoulder_height-shift_hypot-1.5,0,0]
+                        lumber_pts[2] = [upper_shoulder_height-shift_hypot-shift_hypot-1.5,0,1.5]
+                        lumber_pts[3] = [0,0,1.5]
+                        lumber = SIP_builder.insert_object_with_points(SIP_2x,"End Cap",lumber_pts,thickness-1,1.5,0.5,1.5,270,entities_in_object)
                     end # if
                 end # add_end_cap_left!
             end # SIP_2x

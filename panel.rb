@@ -80,12 +80,46 @@ module Sketchup
                     SIP_tools.add_materials(face,"foam",false)
                 end # add_panel_faces
                 #------------------------------------------------------
-                def add_panel_faces_by_points(parent, pts, thickness)
+                def add_faces_with_points(pts,panel_thickness)
+                    puts("Panel Thickness: #{panel_thickness}")
+                    #add skin 1
                     face = entities_in_object.add_face pts
-                    SIP_tools.add_materials(face,"2x_wood",false)
-                    face.pushpull(thickness,false)
+                    face.set_attribute "attributes", "type", "exterior"
+                    SIP_tools.add_materials(face,"skin",true)
+                    
+                    #add skin 2
+                    pt_count = 0
+                    pts2 = []
+                    pts.each {|point|
+                        pts2[pt_count] = [point[0],point[1]+panel_thickness,point[2]]
+                        pt_count +=1
+                    } # while
+                    face = entities_in_object.add_face pts2
+                    face.set_attribute "attributes", "type", "interior"
+                    SIP_tools.add_materials(face,"skin",true)
+                    
+                   
+                    #add sides
+                    side_count = 0
+                    side_pts = []
+                    while side_count < pts.count
+                        side_pts[0] = pts[side_count]
+                        side_pts[1] = pts2[side_count]
+                        if side_count == (pts.count-1)
+                            side_pts[2] = pts2[0]
+                            side_pts[3] = pts[0]
+                        elsif
+                            side_pts[2] = pts2[side_count+1]
+                            side_pts[3] = pts[side_count+1]
+                        end
+                        face = entities_in_object.add_face side_pts
+                        face.set_attribute "attributes", "type", "side"
+                        SIP_tools.add_materials(face,"foam",true)
+                        side_count +=1
+                    end # while
+
                     return face
-                end # add_2x_by_points
+                end # add_faces_by_points
             end # SIP_panel
         end # SIP_structures
     end # Extensions

@@ -28,7 +28,9 @@ module Sketchup
                         @object.name = type
                         @object.set_attribute "attributes", "type", type
                         @object.set_attribute "attributes", "definition", definition
-                        puts("Adding #{@object.get_attribute("attributes","definition")}:type:#{@object.get_attribute("attributes","type")}")
+                        
+                        puts("Added:#{@object.get_attribute("attributes","definition")}:type:#{@object.get_attribute("attributes","type")}")
+                        puts("***********************************************")
                     end # if
                     
                 end # initialize
@@ -135,36 +137,85 @@ module Sketchup
                 end # left
                 #------------------------------------------------------
                 def height
-                    cd = @object.definition
-                    db = cd.bounds
 
-                    front_LL = db.corner(0)
-                    front_UL = db.corner(4)
+                    points = front_corners_ordered
+                    point_count = points.count
+                    left_start_point = points.first
+                    left_finish_point = points[1]
+                    right_start_point = points.last
+                    right_finish_point = points[point_count-2]
 
-                    return_value = front_LL.distance(front_UL)
-
+                    left_side_length = left_start_point.distance(left_finish_point)
+                    right_side_length = right_start_point.distance(right_finish_point)
+                    
+                    if right_side_length > left_side_length
+                        return_value = right_side_length
+                    else
+                        return_value = left_side_length
+                    end # if
                     return return_value
                 end # height
                 #------------------------------------------------------
-                def width
-                    cd = @object.definition
-                    db = cd.bounds
+                def lower_shoulder_height
 
-                    front_LL = db.corner(0)
-                    front_LR = db.corner(1)
-                    return_value = front_LL.distance(front_LR)
+                    points = front_corners_ordered
+                    point_count = points.count
+                    left_start_point = points.first
+                    left_finish_point = points[1]
+                    right_start_point = points.last
+                    right_finish_point = points[point_count-2]
+
+
+                    left_side_length = left_start_point.distance(left_finish_point)
+                    right_side_length = right_start_point.distance(right_finish_point)
+                    
+                    if right_side_length < left_side_length
+                        return_value = right_side_length
+                    else
+                        return_value = left_side_length
+                    end # if
+
+                    return return_value
+                end # lower_shoulder_height
+                #------------------------------------------------------
+                def upper_shoulder_height
+
+                    points = front_corners_ordered
+                    point_count = points.count
+                    left_start_point = points.first
+                    left_finish_point = points[1]
+                    right_start_point = points.last
+                    right_finish_point = points[point_count-2]
+
+
+                    left_side_length = left_start_point.distance(left_finish_point)
+                    right_side_length = right_start_point.distance(right_finish_point)
+                    
+                    if right_side_length > left_side_length
+                        return_value = right_side_length
+                    else
+                        return_value = left_side_length
+                    end # if
+
+                    return return_value
+                end # upper_shoulder_height
+                #------------------------------------------------------
+                def width
+                    points = front_corners_ordered
+                    bottom_start_point = points.first
+                    bottom_finish_point = points.last
+                    return_value = bottom_start_point.distance(bottom_finish_point)
 
                     return return_value
                 end # width
                 #------------------------------------------------------
                 def thickness
-                    cd = @object.definition
-                    db = cd.bounds
-
-                    front_LL = db.corner(0)
-                    back_LL = db.corner(2)
-
-                    return_value = front_LL.distance(back_LL)
+                    points = front_corners_ordered
+                    front_start_point = points.first
+                    points = back_corners_ordered
+                    back_start_point = points.first
+                    return_value = back_start_point.y - front_start_point.y
+                    puts("Thickness: #{return_value}")
 
                     return return_value
                 end # thickness
@@ -217,13 +268,44 @@ module Sketchup
                         count += 1
                     }
                     case @object.get_attribute("attributes","type")
-                    when "End Cap","Wall Spline","Side Bucks"
-                        return_value.rotate!
-                    when "Top Plate","Bottom Plate","SIP","Wall","Bucks","Eave Wall","Gable Wall"
+                        when "End Cap","Wall Spline","Side Bucks"
+                            return_value.rotate!
+                        when "Top Plate","Bottom Plate","SIP","Wall","Bucks","Eave Wall","Gable Wall"
                     else
                         UI.messagebox("ERROR MESSAGE:#{self}: UNKNOWN TYPE:#{@object.get_attribute("attributes","type")}")
                     end # case
+
+                    return return_value
+                end # front_corners_ordered
+                #------------------------------------------------------
+                def back_corners_ordered
+                    face = find_faces("interior").first
+    
+                    trans = @object.transformation
+                    new_loop = face.outer_loop
+                    edges = new_loop.edges
                     count = 1
+                    return_value = []
+                    previous_start = nil
+                    edges.each {|edge|
+                        start_pt = edge.start.position
+                        start_pt.transform! trans
+                        end_pt = edge.end.position
+                        end_pt.transform! trans
+                        if previous_start == start_pt
+                            return_value[count-1] = end_pt
+                        else
+                            return_value[count-1] = start_pt
+                        end # if
+                        count += 1
+                    }
+                    case @object.get_attribute("attributes","type")
+                        when "End Cap","Wall Spline","Side Bucks"
+                            return_value.rotate!
+                        when "Top Plate","Bottom Plate","SIP","Wall","Bucks","Eave Wall","Gable Wall"
+                    else
+                        UI.messagebox("ERROR MESSAGE:#{self}: UNKNOWN TYPE:#{@object.get_attribute("attributes","type")}")
+                    end # case
 
                     return return_value
                 end # front_corners_ordered

@@ -73,18 +73,23 @@ module Sketchup
                     SIP_tools.add_materials(face,"foam",false)
                 end # add_BS_faces
                 #------------------------------------------------------
-                def add_bs_faces_by_points(parent,pts,thickness)
+                def add_faces_with_points(pts,bs_thickness)
+                    puts("BS Thickness: #{bs_thickness}")
                     #add skin 1
-                    face = SIP_tools.add_face(parent,pts,"skin",false)
+                    face = entities_in_object.add_face pts
+                    face.set_attribute "attributes", "type", "exterior"
+                    SIP_tools.add_materials(face,"skin",true)
                     
                     #add skin 2
                     pt_count = 0
                     pts2 = []
-                    while pt_count < pts.count
-                        pts2[pt_count] = [pts[pt_count].x, pts[pt_count].y+thickness,pts[pt_count].z]
+                    pts.each {|point|
+                        pts2[pt_count] = [point[0],point[1]+bs_thickness,point[2]]
                         pt_count +=1
-                    end # while
-                    face = SIP_tools.add_face(parent,pts2,"skin",true)
+                    } # while
+                    face = entities_in_object.add_face pts2
+                    face.set_attribute "attributes", "type", "interior"
+                    SIP_tools.add_materials(face,"skin",true)
                     
                     #add sides
                     side_count = 0
@@ -99,9 +104,12 @@ module Sketchup
                             side_pts[2] = pts2[side_count+1]
                             side_pts[3] = pts[side_count+1]
                         end
-                        face = SIP_tools.add_face(parent,side_pts,"foam",false)
-                        side_count +=1
+                        face = entities_in_object.add_face side_pts
+                        face.set_attribute "attributes", "type", "side"
+                        SIP_tools.add_materials(face,"foam",true)
+                            side_count +=1
                     end # while
+                    
                     return face
                 end # add_bs_by_points
             end # SIP_bs

@@ -210,12 +210,12 @@ module Sketchup
                     SKETCHUP_CONSOLE.clear
                     model = Sketchup.active_model
                     selection = model.selection            
-                    corners = SIP_utilities.corners(selection)
-                    lower = SIP_utilities.min_points(corners)
-                    upper = SIP_utilities.max_points(corners)
-                    SIP_utilities.display_points_array(corners)
-                    SIP_utilities.display_points_array(lower)
-                    SIP_utilities.display_points_array(upper)
+                    corners = SIP_tools.corners(selection)
+                    lower = SIP_tools.min_points(corners)
+                    upper = SIP_tools.max_points(corners)
+                    SIP_tools.display_points_array(corners)
+                    SIP_tools.display_points_array(lower)
+                    SIP_tools.display_points_array(upper)
                     puts("Distance #{self.distance_2pts(lower[0],upper[0])}")
                 end # points_info
                 #------------------------------------------------------
@@ -370,13 +370,13 @@ module Sketchup
                #------------------------------------------------------
                 def self.pitch(eave,ridge)
                     pitch = nil
-                    pitch_line = SIP_utilities.gable_center_line(eave, ridge)
+                    pitch_line = SIP_tools.gable_center_line(eave, ridge)
                     
                     start = pitch_line.first
                     finish = pitch_line.last
-                    x_length = SIP_utilities.x_distance_2pts(start,finish)
-                    y_length = SIP_utilities.y_distance_2pts(start,finish)
-                    rise = SIP_utilities.z_distance_2pts(start,finish)
+                    x_length = SIP_tools.x_distance_2pts(start,finish)
+                    y_length = SIP_tools.y_distance_2pts(start,finish)
+                    rise = SIP_tools.z_distance_2pts(start,finish)
                     run = Math::hypot(x_length,y_length)
                     pitch = (rise/run)*12.0
                     return pitch.abs
@@ -687,7 +687,7 @@ module Sketchup
                             angle_in_radians = Math.atan(opposite/adjacent)
                             angle_in_degrees = (90 - angle_in_radians.radians)+270
                     end # case
-                    puts("Angle: #{angle_in_degrees}")
+                    puts("Angle to orient wall: #{angle_in_degrees}")
                     return angle_in_degrees
                 end #angle_to_orient_wall_to_house
                 #------------------------------------------------------
@@ -775,7 +775,23 @@ module Sketchup
                         height = nil
                     end # if
                     return height
-                end
+                end # find_selected_height
+                #------------------------------------------------------
+                def self.place_and_orient_wall(wall,wall_line,side_of_house)
+                    # place and rotate wall at insertion point
+                    wall_line = SIP_tools.points(side_of_house,wall_line)
+                    insertion_point = wall_line[0]
+                    wall_component = wall.object
+                    move_transformation = Geom::Transformation.new(insertion_point)
+                    wall_component.move! move_transformation
+
+                    vector = Geom::Vector3d.new(0, 0, 1)
+                    angle_in_degrees = SIP_tools.angle_to_orient_wall_to_house(side_of_house,wall_line)                        
+                    angle_in_radians = angle_in_degrees.degrees
+                    rotation_transformation = Geom::Transformation.rotation(insertion_point, vector, angle_in_radians)
+                    wall_component.transform! rotation_transformation
+                    return wall              
+                end # place_and_orient_wall
             end # SIP_tools
         end # SIP_structures
     end # Extensions

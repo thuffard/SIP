@@ -26,17 +26,7 @@ module Sketchup
                     wall.fill_with_panels!
 
                     # place and rotate wall at insertion point
-                    wall_line = SIP_tools.points(side_of_house,wall_line)
-                    insertion_point = wall_line[0]
-                    wall_component = wall.object
-                    move_transformation = Geom::Transformation.new(insertion_point)
-                    wall_component.move! move_transformation
-
-                    vector = Geom::Vector3d.new(0, 0, 1)
-                    angle_in_degrees = SIP_tools.angle_to_orient_wall_to_house(side_of_house,wall_line) #wall_edge)                        
-                    angle = angle_in_degrees.degrees
-                    rotation_transformation = Geom::Transformation.rotation(insertion_point, vector, angle)
-                    wall_component.transform! rotation_transformation
+                    wall = SIP_tools.place_and_orient_wall(wall,wall_line,side_of_house)
 
                     # end an undo-able session
                     SIP_tools.stop_undo
@@ -49,40 +39,29 @@ module Sketchup
                     SIP_tools.start_undo("Add Gable Wall",true)
 
                     # add wall
-                    wall = SIP_gable.new(type:"Gable Wall",definition:"Wall",layer:"2 - Building Element - Walls",rake:rake,pitch:pitch)
-                    wall.add_faces(wall_length,wall_height,wall_thickness)
+                    gable_wall = SIP_gable.new(type:"Gable Wall",definition:"Wall",layer:"2 - Building Element - Walls",rake:rake,pitch:pitch)
+                    gable_wall.add_faces(wall_length,wall_height,wall_thickness)
 
-
+                    gable_wall.add_bottom_plate!
+                    gable_wall.add_top_plate!
                     if post_right == "No"
-                        wall.add_end_cap_right!
+                        gable_wall.add_end_cap_right!
                     end # if
                     if post_left == "No"
-                        wall.add_end_cap_left!
+                        gable_wall.add_end_cap_left!
                     end # if
-                    #wall.fill_with_panels!
-                    wall.add_bottom_plate!
-                    wall.add_top_plate!
+                    gable_wall.fill_with_panels!
 
-                    # place and rotate wall at insertion point
-                    wall_line = SIP_tools.points(side_of_house,wall_line)
-                    insertion_point = wall_line[0]
-                    wall_component = wall.object
-                    move_transformation = Geom::Transformation.new(insertion_point)
-                    wall_component.move! move_transformation
 
-                    vector = Geom::Vector3d.new(0, 0, 1)
-                    angle_in_degrees = SIP_tools.angle_to_orient_wall_to_house(side_of_house,wall_line) #wall_edge)                        
-                    angle = angle_in_degrees.degrees
-                    rotation_transformation = Geom::Transformation.rotation(insertion_point, vector, angle)
-                    wall_component.transform! rotation_transformation
-
+                    # place and rotate wall at wall_line
+                    gable_wall = SIP_tools.place_and_orient_wall(gable_wall,wall_line,side_of_house)
 
                     # end an undo-able session
                     SIP_tools.stop_undo
 
                 end # draw_gable_wall
                 #------------------------------------------------------
-                def self.insert_object(class_type,type,length,width,thickness,x,y,z,degrees_cc,entities_in_object)
+                def self.insert_object(class_type,type,length,width,thickness,x,y,z,angle_in_degrees,entities_in_object)
 
                     new_object = class_type.new(parent: entities_in_object, type:type)
                     new_object.add_faces(length,width,thickness)
@@ -91,20 +70,20 @@ module Sketchup
                     move_transformation = Geom::Transformation.new(trans_pt)
                     new_object.object.move! move_transformation
 
-                    puts("Angle2: #{degrees_cc}")
+                    puts("Angle2: #{angle_in_degrees}")
                      
-                    new_object.rotate!(0,1,0,(degrees_cc.degrees),trans_pt)
+                    new_object.rotate!(0,1,0,angle_in_degrees.degrees,trans_pt)
                     return new_object
                 end #insert_object
                 #------------------------------------------------------
-                def self.insert_object_with_points(class_type,type,pts,thickness,x,y,z,degrees_cc,entities_in_object)
+                def self.insert_object_with_points(class_type,type,pts,thickness,x,y,z,angle_in_degrees,entities_in_object)
                     new_object = class_type.new(parent: entities_in_object, type:type)
                     new_object.add_faces_with_points(pts,thickness)
 
                     trans_pt = [x,y,z]
                     move_transformation = Geom::Transformation.new(trans_pt)
                     new_object.object.move! move_transformation
-                    new_object.rotate!(0,1,0,-degrees_cc.degrees,trans_pt)
+                    new_object.rotate!(0,1,0,angle_in_degrees.degrees,trans_pt)
 
                     return new_object                    
                 end # insert_object_with_points

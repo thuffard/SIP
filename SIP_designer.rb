@@ -49,7 +49,7 @@ module Sketchup
                 def self.gable_wall_prompt(wall_length_default,wall_height_default)
                     # setup dialog box
                     prompts = ["Wall Length (inches):","Short Shoulder Height (inches):","Roof Pitch (rise in inches):","Wall Thinckness:","Side of House:","Direction of Rake:","Post @ Left","Post @ Right"]
-                    defaults = [wall_length_default,wall_height_default,6.0,"6 1/2''","SouthEast","Right","No","No"]
+                    defaults = [wall_length_default,wall_height_default,6.0,"6 1/2''","Right","Right","No","No"]
                     list = ["", "","","4 1/2''|6 1/2''","Left|Right|Top|Bottom|NorthWest|NorthEast|SouthEast|SouthWest","Left|Right","No|Yes","No|Yes"]
                     input = UI.inputbox(prompts, defaults, list, "Insert SIP Gable Wall")
                     

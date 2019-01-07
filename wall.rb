@@ -127,7 +127,7 @@ module Sketchup
                         panel = SIP_builder.insert_object(SIP_panel,"SIP",vSIP_width,height,thickness,0,0,0,0,entities_in_object)
 
                         #add block splines
-                        lumber = SIP_builder.insert_object(SIP_bs,"Wall Spline",height-3,3,thickness-1,vSIP_spacing+1.4375,0.5,1.5,90,entities_in_object)
+                        lumber = SIP_builder.insert_object(SIP_bs,"Wall Spline",height-3,3,thickness-1,vSIP_spacing+1.4375,0.5,1.5,270,entities_in_object)
 
                     end # if
                     panel_number = 1
@@ -136,7 +136,7 @@ module Sketchup
                         new_panel = SIP_builder.add_panel_next_to_current(panel,"Right",vSIP_width)
                         panel = new_panel
                         #add block splines
-                        lumber = SIP_builder.insert_object(SIP_bs,"Wall Spline",height-3,3,thickness-1,((panel_number+1)*vSIP_spacing)+1.4375,0.5,1.5,90,entities_in_object)
+                        lumber = SIP_builder.insert_object(SIP_bs,"Wall Spline",height-3,3,thickness-1,((panel_number+1)*vSIP_spacing)+1.4375,0.5,1.5,270,entities_in_object)
 
                         panel_number +=1
                     end # while
@@ -157,11 +157,11 @@ module Sketchup
                 end # add_top_plate
                 #------------------------------------------------------
                 def add_end_cap_right!
-                    lumber = SIP_builder.insert_object(SIP_2x,"End Cap",height-3,1.5,thickness-1,width,0.5,1.5,90,entities_in_object)
+                    lumber = SIP_builder.insert_object(SIP_2x,"End Cap",height-3,1.5,thickness-1,width,0.5,1.5,270,entities_in_object)
                 end # add_end_cap_right
                 #------------------------------------------------------
                 def add_end_cap_left!
-                    lumber = SIP_builder.insert_object(SIP_2x,"End Cap",height-3,1.5,thickness-1,1.5,0.5,1.5,90,entities_in_object)
+                    lumber = SIP_builder.insert_object(SIP_2x,"End Cap",height-3,1.5,thickness-1,1.5,0.5,1.5,270,entities_in_object)
                 end # add_end_cap_left
             end # SIP_wall
         end # SIP_structures
