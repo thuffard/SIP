@@ -78,30 +78,29 @@ module Sketchup
                 end #add_2x_faces
                 #------------------------------------------------------
                 def add_faces_with_points(exterior_pts, thickness)
-                    interior_pts = []
                     # add exterior face
-                    puts("Exterior Points1:")
-                    exterior_pts.each {|point| puts point.to_s}
-
                     face = entities_in_object.add_face exterior_pts
                     face.set_attribute "attributes", "type", "exterior"
                     SIP_tools.add_materials(face,"2x_wood",false)
 
-                    interior_array_points = SIP_tools.array_of_point_to_array_of_array_points(exterior_pts)
-                    interior_pts = SIP_tools.array_of_array_points_to_array_of_point(interior_array_points)
+                    status = face.pushpull(-thickness)
+=begin
+                    interior_pts = exterior_pts
 
                     puts("Exterior Points2:")
-                    exterior_pts.each {|point| puts point.to_s}
+                    exterior_pts.each {|point| puts point}
                     puts("Interior Points1:")
-                    interior_pts.each {|point| puts point.to_s}
+                    interior_pts.each {|int_point| puts int_point}
 
-                    # add interior face
-                    interior_pts.each {|int_point| int_point.y = thickness}
+                    # add interior face                   
+                    interior_pts.each {|int_point| int_point[1] = thickness}
                     face = entities_in_object.add_face interior_pts
                     face.set_attribute "attributes", "type", "interior"
                     SIP_tools.add_materials(face,"2x_wood",false)
                     puts("Interior Points2:")
-                    interior_pts.each {|point| puts point.to_s}
+                    interior_pts.each {|int_point| puts int_point}
+                    puts("Exterior Points3:")
+                    exterior_pts.each {|point| puts point}
 
 
                     # add side faces
@@ -109,15 +108,28 @@ module Sketchup
                     face_count = 0
                     point_count = 0
                     side_points = []
-                    while point_count < (interior_pts.count)
-                        side_points[point_count] = exterior_pts[point_count]
-                        side_points[point_count+1] = interior_pts[point_count]
+                    first = []
+                    second = []
+                    third = []
+                    fourth = []
+                    while point_count < (exterior_pts.count)
+                        first = exterior_pts[point_count]
+                        puts("First: #{first}")
+                        first[1] = 0
+                        puts("First: #{first}")
+                        second = exterior_pts[point_count]
+                        puts("First: #{first}")
+                        puts("Second: #{second}")
+                        
+
                         point_count += 1
-                        side_points[point_count+1] = interior_pts[point_count]
-                        side_points[point_count+2] = exterior_pts[point_count]
+                        third = exterior_pts[point_count]
+                        fourth = exterior_pts[point_count]
+                        fourth[1] = 0
                         point_count -= 1
+                        side_points = [first,second,third,fourth]
                         puts("Side Points:")
-                        side_points.each {|point| puts point.to_s}
+                        side_points.each {|side_point| puts side_point}
 
                         face = entities_in_object.add_face side_points
                         face.set_attribute "attributes", "type", face_types[face_count]
@@ -125,7 +137,7 @@ module Sketchup
                         side_points = []
                         face_count += 1
                     end # while
-
+=end
                     return face
                 end # add_2x_by_points                
             end # SIP_2x

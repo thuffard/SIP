@@ -50,10 +50,8 @@ module Sketchup
 
                     # add wall
                     wall = SIP_gable.new(type:"Gable Wall",definition:"Wall",layer:"2 - Building Element - Walls",rake:rake,pitch:pitch)
-                    wall.add_faces(wall_length,wall_height,wall_thickness)#,pitch,rake)
+                    wall.add_faces(wall_length,wall_height,wall_thickness)
 
-                    wall.add_bottom_plate!
-                    wall.add_top_plate!
 
                     if post_right == "No"
                         wall.add_end_cap_right!
@@ -62,6 +60,8 @@ module Sketchup
                         wall.add_end_cap_left!
                     end # if
                     #wall.fill_with_panels!
+                    wall.add_bottom_plate!
+                    wall.add_top_plate!
 
                     # place and rotate wall at insertion point
                     wall_line = SIP_tools.points(side_of_house,wall_line)

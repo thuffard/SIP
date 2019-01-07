@@ -213,13 +213,40 @@ module Sketchup
                 end # fill_with_panels
                 #------------------------------------------------------
                 def add_bottom_plate!
+                    puts("Length: #{width}")
+                    componentdefinition = entities_in_object.parent
+                    puts("Definition: #{componentdefinition.name}")
+                    componentdefinition.invalidate_bounds
+
+                     # lumber uses length vs width
+                     length = width
+                     puts("Length: #{length}")
+                     puts("Height: #{height}")
+ 
+                     rise = length*pitch/12
+                     
+                     tan_angle = pitch/12.0
+                     radians =  Math.atan(tan_angle)
+                     angle_in_degrees = radians.radians
+                     puts("Angle: #{angle_in_degrees}")       
+                     hypot_length = Math.hypot(length,rise)
+                     shift = Math.tan(radians)*1.5
+                     shift_hypot = Math.hypot(1.5,shift)
+                     puts("Shift: #{shift}")
+                     puts("Shift hypo: #{shift_hypot}")
+ 
                     lumber = SIP_builder.insert_object(SIP_2x,"Bottom Plate",width,1.5,thickness-1,0,0.5,0,0,entities_in_object)
                 end # add_bottom_plate
                 #------------------------------------------------------
                 def add_top_plate!
-                    
+                    componentdefinition = entities_in_object.parent
+                    puts("Definition: #{componentdefinition.name}")
+                    componentdefinition.invalidate_bounds
+                   
                     # lumber uses length vs width
                     length = width
+                    puts("Length: #{length}")
+                    puts("Height: #{height}")
 
                     rise = length*pitch/12
                     
@@ -230,6 +257,9 @@ module Sketchup
                     hypot_length = Math.hypot(length,rise)
                     shift = Math.tan(radians)*1.5
                     shift_hypot = Math.hypot(1.5,shift)
+                    puts("Shift: #{shift}")
+                    puts("Shift hypo: #{shift_hypot}")
+
 
                     # add top plate
                     if rake == "Left"
@@ -250,11 +280,68 @@ module Sketchup
                 end # add_top_plate
                 #------------------------------------------------------
                 def add_end_cap_right!
-                    lumber = SIP_builder.insert_object(SIP_2x,"End Cap",height-3,1.5,thickness-1,width,0.5,1.5,90,entities_in_object)
+                    # lumber uses length vs width
+
+                    componentdefinition = entities_in_object.parent
+                    puts("Definition: #{componentdefinition.name}")
+                    componentdefinition.invalidate_bounds
+
+                    length = width
+                    puts("Length: #{length}")
+                    puts("Height: #{height}")
+                    rise = length*pitch/12
+                    
+                    tan_angle = pitch/12.0
+                    radians =  Math.atan(tan_angle)
+                    angle_in_degrees = radians.radians
+                    puts("Angle: #{angle_in_degrees}")       
+                    hypot_length = Math.hypot(length,rise)
+                    shift = Math.tan(radians)*1.5
+                    shift_hypot = Math.hypot(1.5,shift)
+                    puts("Shift: #{shift}")
+                    puts("Shift hypo: #{shift_hypot}")
+
+                    if rake == "Right"
+                        lumber_pts = []
+                        lumber_pts[0] = [0,0,0]
+                        lumber_pts[1] = [height-shift_hypot-1.5,0,0]
+                        lumber_pts[2] = [height-shift_hypot-shift-1.5,0,1.5]
+                        lumber_pts[3] = [0,0,1.5]
+                        lumber = SIP_builder.insert_object_with_points(SIP_2x,"End Cap",lumber_pts,thickness-1,length,0.5,1.5,90,entities_in_object)
+                    end # if
                 end # add_end_cap_right
                 #------------------------------------------------------
                 def add_end_cap_left!
-                    lumber = SIP_builder.insert_object(SIP_2x,"End Cap",height-3,1.5,thickness-1,1.5,0.5,1.5,90,entities_in_object)
+                    # lumber uses length vs width
+
+                    componentdefinition = entities_in_object.parent
+                    puts("Definition: #{componentdefinition.name}")
+                    componentdefinition.invalidate_bounds
+
+                    length = width
+                    puts("Length: #{length}")
+                    puts("Height: #{height}")
+                    rise = length*pitch/12
+                    puts("Rise: #{rise}")
+                    
+                    tan_angle = pitch/12.0
+                    radians =  Math.atan(tan_angle)
+                    angle_in_degrees = radians.radians
+                    puts("Angle: #{angle_in_degrees}")     
+                    hypot_length = Math.hypot(length,rise)
+                    shift = Math.tan(radians)*1.5
+                    shift_hypot = Math.hypot(1.5,0.75)
+                    puts("Shift: #{shift}")
+                    puts("Shift hypo: #{shift_hypot}")
+
+                    if rake == "Right"
+                        lumber_pts = []
+                        lumber_pts[0] = [0,0,0]
+                        lumber_pts[1] = [height-rise-1.5,0,0]
+                        lumber_pts[2] = [height-rise-shift-1.5,0,1.5]
+                        lumber_pts[3] = [0,0,1.5]
+                        lumber = SIP_builder.insert_object_with_points(SIP_2x,"End Cap",lumber_pts,thickness-1,1.5,0.5,1.5,90,entities_in_object)
+                    end # if
                 end # add_end_cap_left!
             end # SIP_2x
         end # SIP_structures

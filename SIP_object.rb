@@ -28,7 +28,7 @@ module Sketchup
                         @object.name = type
                         @object.set_attribute "attributes", "type", type
                         @object.set_attribute "attributes", "definition", definition
-                        #puts("Adding #{@object.get_attribute("attributes","definition")}:type:#{@object.get_attribute("attributes","type")}")
+                        puts("Adding #{@object.get_attribute("attributes","definition")}:type:#{@object.get_attribute("attributes","type")}")
                     end # if
                     
                 end # initialize

@@ -57,7 +57,7 @@ module Sketchup
                     count = 0
                     array_of_points = []
                     array_of_array_points.each {|point|
-                        array_of_points[count] = point.to_a
+                        array_of_points[count] = self.array_to_point(point)
                         count +=1
                     } # each
                     return array_of_points
