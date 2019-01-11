@@ -1,15 +1,17 @@
-# SIP_2x class used framing lumber
+# SIP_gable class
 module Sketchup
     module Extensions
         module SIP_structures
             class SIP_gable < SIP_object
                 attr_reader :exterior_layer,:interior_layer,:rake,:pitch
                 def post_initialize(**opts)
+                    puts("Got here: #{self}")
                     @exterior_layer = opts[:exterior_layer] || default_exterior_layer
                     @interior_layer = opts[:interior_layer] || default_interior_layer
                     @definition = opts[:definition] || default_definition
-                    @rake = opts[:rake]
-                    @pitch = opts[:pitch]
+                    @type = opts[:type] || default_type
+                    @rake = opts[:rake] || default_rake
+                    @pitch = opts[:pitch] || default_pitch
                 end # post_initialize
                 #------------------------------------------------------
                 def default_layer
@@ -17,8 +19,21 @@ module Sketchup
                 end # default_layer
                 #------------------------------------------------------
                 def default_definition
+                    "Wall"
+                end # default_definition
+                #------------------------------------------------------
+                def default_type
                     "Gable Wall"
                 end # default_definition
+                #------------------------------------------------------
+                def default_rake
+                    raise NotImplementedError
+                end # default_rake
+                #------------------------------------------------------
+                def default_pitch
+                    raise NotImplementedError
+                end # default_pitch
+                #------------------------------------------------------
                 def default_exterior_layer
                     @exterior_layer = "1 - Walls - Exterior"
                 end # default_exterior_layer

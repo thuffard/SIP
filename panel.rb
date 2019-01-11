@@ -1,4 +1,4 @@
-# SIP_wall class used to walls
+# SIP_panel class represents the SIPs
 module Sketchup
     module Extensions
         module SIP_structures

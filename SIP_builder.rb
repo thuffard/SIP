@@ -1,14 +1,7 @@
-=begin
-require 'SIPnew/SIP_object.rb'
-require 'SIPnew/wall.rb'
-require 'SIPnew/panel.rb'
-require 'SIPnew/2x.rb'
-require 'SIPnew/bs.rb'
-=end
 module Sketchup
     module Extensions
         module SIP_structures
-            # object drawing methods
+            # builder role
             module SIP_builder
                 #------------------------------------------------------
                 def self.draw_eave_wall(side_of_house,wall_length,wall_height,wall_thickness,wall_line)
@@ -70,7 +63,7 @@ module Sketchup
                     move_transformation = Geom::Transformation.new(trans_pt)
                     new_object.object.move! move_transformation
 
-                    puts("Angle2: #{angle_in_degrees}")
+                    puts("Angle to orient lumber: #{angle_in_degrees}")
                      
                     new_object.rotate!(0,1,0,angle_in_degrees.degrees,trans_pt)
                     return new_object
@@ -105,9 +98,10 @@ module Sketchup
                 #------------------------------------------------------
                 def self.flip_all_in_wall
                     entity = SIP_tools.get_first_selection
-                    type = entity.get_attribute("attributes", "type")
-                    if type == "Wall"
-                        wall =SIP_object.new(type:"Wall",object:entity)                            
+                    definition = entity.get_attribute("attributes", "definition")
+                    if definition == "Wall"
+                        type = entity.get_attribute("attributes", "type")
+                        wall =SIP_object.new(type:type,object:entity,definition:"Wall")                            
                         found_array = wall.entities_in_object.select {|entity| entity.is_a?(Sketchup::ComponentInstance)}
                         point = Geom::Point3d.new(wall.width/2,0,0)
                         tr = Geom::Transformation.scaling(point,-1.0,1.0,1.0)

@@ -8,6 +8,7 @@ module Sketchup
                     @exterior_layer = opts[:exterior_layer] || default_exterior_layer
                     @interior_layer = opts[:interior_layer] || default_interior_layer
                     @definition = opts[:definition] || default_definition
+                    @type = opts[:type] || default_type
                 end # post_initialize
                 #------------------------------------------------------
                 def default_layer
@@ -15,6 +16,10 @@ module Sketchup
                 end # default_layer
                 #------------------------------------------------------
                 def default_definition
+                    "Wall"
+                end # default_definition
+                #------------------------------------------------------
+                def default_type
                     "Eave Wall"
                 end # default_definition
                 #------------------------------------------------------
@@ -107,7 +112,7 @@ module Sketchup
                 #------------------------------------------------------
                 def fill_with_panels!
                     #add SIP panels
-                    if height < 96.0
+                    if height <= 96.0
                         vSIP_width = 288.0
                         vSIP_spacing = 288.125
                     elsif
@@ -141,8 +146,11 @@ module Sketchup
                         panel_number +=1
                     end # while
                     if fractional_panel >= 0.25
-                        panel = SIP_builder.add_panel_next_to_current(panel,"Right",fractional_panel*12)
-                        #panel = SIP_builder.insert_object(SIP_panel,"SIP",fractional_panel*12,height,thickness,vSIP_spacing*whole_panels,0,0,0,entities_in_object)
+                        if whole_panels > 0
+                            panel = SIP_builder.add_panel_next_to_current(panel,"Right",fractional_panel*12)
+                        elsif whole_panels == 0
+                            panel = SIP_builder.insert_object(SIP_panel,"SIP",fractional_panel*12,height,thickness,0,0,0,0,entities_in_object)
+                        end # if
                     elsif # ERROR MESSAGE
                         UI.messagebox("ERROR MESSAGE: A panel smaller than 4'' was needed.  It was not added.  Please take note and address manually.")
                     end #if

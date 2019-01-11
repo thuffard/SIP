@@ -1,33 +1,27 @@
-#require 'sketchup.rb'
-#require 'SIP/SIP_utilities.rb'
-#require 'SIP/SIP_wall.rb'
-#require 'SIP/SIP_panel.rb'
-#require 'SIP/SIP_2x.rb'
-#require 'SIP/SIP_BS.rb'
-#require 'SIP/SIP_insulbeam.rb'
-
 module Sketchup
     module Extensions
         module SIP_structures
             # window installer role
-            module SIP_window
+            module SIP_window_installer
                 def self.new_window_dialog
                     model = Sketchup.active_model
                     selections = model.selection
                     if (selections.count == 1) 
-                        wall = selections.first
-                        if(wall.is_a?(Sketchup::ComponentInstance))
+                        wall_object = selections.first
+
+                        if(wall_object.is_a?(Sketchup::ComponentInstance))
+                            # get a new SIP_wall class instance
+                            type = wall_object.get_attribute("attributes","type")
+                            definition = wall_object.get_attribute("attributes","definition")
+                            wall = SIP_wall.new(type:type,definition:definition,object:wall_object)
+
                             prompts = ["Window Height (inches):","Centerline from Edge (inches):","Which Edge","Rough Opening Width (inches):","Rough Opening Height:","Framing Type:"]
                             defaults = [96.0, 43.5,"Right",36.0,60.0, "Just Bucks"]
                             list = ["","","Right|Left","","","Just Bucks|Panel Header|Beam Header"]
                             if (input = UI.inputbox(prompts, defaults, list, "Insert Window in Wall"))
-                                entities_in_wall = wall.definition.entities
-                                entity_count = 0
-                                not_found = true
-
-                                # if measuring from the left of wall
-                                if input[2] == "Left"
-                                    input[1] = SIP_wall.width(wall)-input[1]
+                                # if measuring from the right of wall
+                                if input[2] == "Right"
+                                    input[1] = wall.width-input[1]
                                 end # if
 
                                 # Create points for the rough opening
@@ -41,17 +35,20 @@ module Sketchup
                                 model.start_operation('Add Window', true)
 
                                 # add window to wall face
-                                window = SIP_utilities.add_face(entities_in_wall,pts,"foam",false)
-                                window.layer = SIP_utilities.add_layer("1 - Windows & Doors")
-                                
+                                window = wall.entities_in_object.add_face pts
+                                SIP_tools.add_materials(window,"foam",false)
+                                window.layer = SIP_tools.add_layer("1 - Windows & Doors")
+                                window_faces = wall.entities_in_object.select {|entity|entity.layer == "1 - Windows & Doors"}
+                                window_faces.each {|entity| entity.set_attribute("attributes","window sides")}
                                 # add structure               
                                 case input[5]
                                     when "Just Bucks"
-                                        self.add_just_bucks(wall,entities_in_wall,window)
+                                        puts("Just Bucks")
+                                        self.add_just_bucks(wall,window)
                                     when "Panel Header"
-                                        self.add_panel_header(wall,entities_in_wall,window)
+                                        self.add_panel_header(wall,window)
                                     when "Beam Header"
-                                        self.add_beam_header(wall,entities_in_wall,window)
+                                        self.add_beam_header(wall,window)
                                     else
                                         #future framing options
                                 end # case
@@ -64,7 +61,7 @@ module Sketchup
                     end # if
                 end # new_window_dialog
                 #-----------------------------------------------------
-                def self.add_just_bucks(wall,entities_in_wall,window)
+                def self.add_just_bucks(wall,window)
                     outline = window.edges
                     edge_count = 0
                     point_count = 0
@@ -94,44 +91,22 @@ module Sketchup
                     sill_end = [x_pts.last,y_pts.first,z_pts.first]
 
                     # insert header plate
-                    lumber_component = SIP_builder.insert_object(SIP_2x,"Buck",header_start.distance(header_end)+3,1.5,thickness-1,header_start.x-1.5,0.5,header_start.z,0,entities_in_object)
-
-                    #lumber_component = SIP_2x.add_2x(entities_in_wall, "SC2x", "Buck", header_start.distance(header_end)+3, 1.5, SIP_wall.depth(wall)-1, header_start.x-1.5,header_start.y-(SIP_wall.depth(wall)-0.5),header_start.z)
+                    lumber_component = SIP_builder.insert_object(SIP_2x,"Buck",header_start.distance(header_end)+3,1.5,wall.thickness-1,header_start.x-1.5,0.5,header_start.z,0,wall.entities_in_object)
 
                     # insert sill plate
-                    lumber_component = SIP_builder.insert_object(SIP_2x,"Buck",sill_start.distance(sill_end)+3,1.5,thickness-1,sill_start.x-1.5,0.5,sill_start.z-1.5,0,entities_in_object)
-
-                    #lumber_component = SIP_2x.add_2x(entities_in_wall, "SC2x", "Buck", sill_start.distance(sill_end)+3, 1.5, SIP_wall.depth(wall)-1, sill_start.x-1.5,sill_start.y-(SIP_wall.depth(wall)-0.5),sill_start.z-1.5)
+                    lumber_component = SIP_builder.insert_object(SIP_2x,"Buck",sill_start.distance(sill_end)+3,1.5,wall.thickness-1,sill_start.x-1.5,0.5,sill_start.z-1.5,0,wall.entities_in_object)
 
                     # insert side bucks
-                    pts = []
-                    pts[0] = [sill_start.x,sill_start.y-0.5,sill_start.z]
-                    pts[1] = [sill_start.x+header_start.z-sill_start.z,sill_start.y-0.5,sill_start.z]
-                    pts[2] = [sill_start.x+header_start.z-sill_start.z,sill_start.y-0.5,sill_start.z+1.5]
-                    pts[3] = [sill_start.x,sill_start.y-0.5,sill_start.z+1.5]
-                    
-                    lumber_component = SIP_builder.insert_object(SIP_2x,"Buck",sill_start.distance(header_start),1.5,thickness-1,sill_start.x-1.5,0.5,sill_start.z,270,entities_in_object)
+                    lumber_component = SIP_builder.insert_object(SIP_2x,"Buck",sill_start.distance(header_start),1.5,wall.thickness-1,sill_start.x,0.5,sill_start.z,270,wall.entities_in_object)
 
-                    #lumber_component = SIP_2x.add_2x_by_points(entities_in_wall, "SC2x", "Buck",pts, SIP_wall.depth(wall)-1)
-                    #lumber_component = SIP_2x.rotate(lumber_component,0,1,0,-90.degrees,pts[0])
-
-                    lumber_component = SIP_builder.insert_object(SIP_2x,"Buck",sill_end.distance(header_end),1.5,thickness-1,sill_end.x+1.5,0.5,sill_end.z,270,entities_in_object)
+                    lumber_component = SIP_builder.insert_object(SIP_2x,"Buck",sill_end.distance(header_end),1.5,wall.thickness-1,sill_end.x+1.5,0.5,sill_end.z,270,wall.entities_in_object)
                     
-                    
-                    #lumber_component = lumber_component.copy
-                    #lumber_component.layer = SIP_utilities.add_layer("5 - PanFraming")
-                
-                    #move_by = [sill_end.x-sill_start.x+1.5,0,0]
-                    #rotate_pt = [sill_end.x+1.5,sill_end.y-0.5,sill_end.z]
-                    #move_transformation = Geom::Transformation.new(move_by)
-                    #lumber_component.move! move_transformation
-                    lumber_component = SIP_2x.rotate(lumber_component,0,1,0,-90.degrees,rotate_pt)
-
                     # pushpull window in wall
-                    window.pushpull(thickness)
+                    window.set_attribute("attributes","type","window side")
+                    window.pushpull(wall.thickness)
                 end # add_just_bucks
                 #------------------------------------------------------
-                def self.add_panel_header(wall,entities_in_wall,window)
+                def self.add_panel_header(wall,window)
                     outline = window.edges
                     edge_count = 0
                     point_count = 0
@@ -159,76 +134,36 @@ module Sketchup
                     sill_end = [x_pts.last,y_pts.first,z_pts.first]
 
                     # insert header plate
-                    lumber_component = SIP_2x.add_2x(entities_in_wall, "SC2x", "Buck", header_start.distance(header_end)+3, 1.5, SIP_wall.depth(wall)-1, header_start.x-1.5,header_start.y-(SIP_wall.depth(wall)-0.5),header_start.z)
+                    lumber_component = SIP_builder.insert_object(SIP_2x,"Buck",header_start.distance(header_end)+3,1.5,wall.thickness-1,header_start.x-1.5,0.5,header_start.z,0,wall.entities_in_object)
 
-                    # insert header panels below Insulbeam
-                    SIP_panel.add_sip_panel(entities_in_wall, "SIP","Panel",SIP_wall.height(wall)-header_start.z,header_start.distance(header_end)+2.75,-SIP_wall.depth(wall),header_start.x-1.375,header_start.y,header_start.z)
-
+                    # insert header panel above window
+                    panel = SIP_builder.insert_object(SIP_panel,"Header Panel",header_start.distance(header_end)+2.75,wall.height-header_end.z,wall.thickness,header_start.x-1.375,0.0,header_start.z,0,wall.entities_in_object)
+ 
                     # insert sill plate
-                    lumber_component = SIP_2x.add_2x(entities_in_wall, "SC2x", "Buck", sill_start.distance(sill_end), 1.5, SIP_wall.depth(wall)-1, sill_start.x,sill_start.y-(SIP_wall.depth(wall)-0.5),sill_start.z-1.5)
+                    lumber_component = SIP_builder.insert_object(SIP_2x,"Buck",sill_start.distance(sill_end),1.5,wall.thickness-1,sill_start.x,0.5,sill_start.z-1.5,0,wall.entities_in_object)
 
                     # insert sill panels below window
-                    SIP_panel.add_sip_panel(entities_in_wall, "SIP","Panel",sill_start.z,sill_start.distance(sill_end)+2.75,-SIP_wall.depth(wall),header_start.x-1.375,sill_start.y,0)
+                    panel = SIP_builder.insert_object(SIP_panel,"Sill Panel",sill_start.distance(sill_end)+2.75,sill_start.z,wall.thickness,sill_start.x-1.375,0.0,0,0,wall.entities_in_object)
 
                     # insert jack studs
-                    pts = []
-                    pts[0] = [sill_start.x,sill_start.y-0.5,1.5]
-                    pts[1] = [sill_start.x+header_start.z-1.5,sill_start.y-0.5,1.5]
-                    pts[2] = [sill_start.x+header_start.z-1.5,sill_start.y-0.5,3]
-                    pts[3] = [sill_start.x,sill_start.y-0.5,3]
-                    
-                    lumber_component = SIP_2x.add_2x_by_points(entities_in_wall, "SC2x", "Jack",pts, SIP_wall.depth(wall)-1)
-                    lumber_component = SIP_2x.rotate(lumber_component,0,1,0,-90.degrees,pts[0])
-                    lumber_component = lumber_component.copy
-                    lumber_component.layer = SIP_utilities.add_layer("5 - PanFraming")
-                
-                    move_by = [header_end.x-sill_start.x+1.5,0,0]
-                    rotate_pt = [header_end.x+1.5,header_end.y-0.5,1.5]
-                    move_transformation = Geom::Transformation.new(move_by)
-                    lumber_component.move! move_transformation
-                    lumber_component = SIP_2x.rotate(lumber_component,0,1,0,-90.degrees,rotate_pt)
+                    lumber_component = SIP_builder.insert_object(SIP_2x,"Jack",header_start.z-1.5,1.5,wall.thickness-1,sill_start.x,0.5,1.5,270,wall.entities_in_object)
+                    lumber_component = SIP_builder.insert_object(SIP_2x,"Jack",header_end.z-1.5,1.5,wall.thickness-1,header_end.x+1.5,0.5,1.5,270,wall.entities_in_object)
+
 
                     # insert cripples studs
-                    pts = []
-                    pts[0] = [sill_start.x,sill_start.y-0.5,header_start.z+1.5]
-                    pts[1] = [sill_start.x+SIP_wall.height(wall)-header_start.z-3,sill_start.y-0.5,header_start.z+1.5]
-                    pts[2] = [sill_start.x+SIP_wall.height(wall)-header_start.z-3,sill_start.y-0.5,header_start.z+3]
-                    pts[3] = [sill_start.x,sill_start.y-0.5,header_start.z+3]
-                    
-                    lumber_component = SIP_2x.add_2x_by_points(entities_in_wall, "SC2x", "Cripples",pts, SIP_wall.depth(wall)-1)
-                    lumber_component = SIP_2x.rotate(lumber_component,0,1,0,-90.degrees,pts[0])
-                    lumber_component = lumber_component.copy
-                    lumber_component.layer = SIP_utilities.add_layer("5 - PanFraming")
-                
-                    move_by = [header_end.x-sill_start.x+1.5,0,0]
-                    rotate_pt = [header_end.x+1.5,header_end.y-0.5,header_end.z+1.5]
-                    move_transformation = Geom::Transformation.new(move_by)
-                    lumber_component.move! move_transformation
-                    lumber_component = SIP_2x.rotate(lumber_component,0,1,0,-90.degrees,rotate_pt)
+                    lumber_component = SIP_builder.insert_object(SIP_2x,"Cripple",wall.height-header_start.z-3,1.5,wall.thickness-1,header_start.x,0.5,header_start.z+1.5,270,wall.entities_in_object)
+                    lumber_component = SIP_builder.insert_object(SIP_2x,"Cripple",wall.height-header_end.z-3,1.5,wall.thickness-1,header_end.x+1.5,0.5,header_start.z+1.5,270,wall.entities_in_object)
 
                     # insert king studs
-                    pts = []
-                    pts[0] = [sill_start.x-1.5,sill_start.y-0.5,1.5]
-                    pts[1] = [sill_start.x-1.5+SIP_wall.height(wall)-3,sill_start.y-0.5,1.5]
-                    pts[2] = [sill_start.x-1.5+SIP_wall.height(wall)-3,sill_start.y-0.5,3]
-                    pts[3] = [sill_start.x-1.5,sill_start.y-0.5,3]
-                    
-                    lumber_component = SIP_2x.add_2x_by_points(entities_in_wall, "SC2x", "King",pts, SIP_wall.depth(wall)-1)
-                    lumber_component = SIP_2x.rotate(lumber_component,0,1,0,-90.degrees,pts[0])
-                    lumber_component = lumber_component.copy
-                    lumber_component.layer = SIP_utilities.add_layer("5 - PanFraming")
-                
-                    move_by = [header_end.x-sill_start.x+4.5,0,0]
-                    rotate_pt = [header_end.x+3,header_end.y-0.5,1.5]
-                    move_transformation = Geom::Transformation.new(move_by)
-                    lumber_component.move! move_transformation
-                    lumber_component = SIP_2x.rotate(lumber_component,0,1,0,-90.degrees,rotate_pt)
+                    lumber_component = SIP_builder.insert_object(SIP_2x,"King",wall.height-3,1.5,wall.thickness-1,sill_start.x-1.5,0.5,1.5,270,wall.entities_in_object)
+                    lumber_component = SIP_builder.insert_object(SIP_2x,"King",wall.height-3,1.5,wall.thickness-1,sill_end.x+3.0,0.5,1.5,270,wall.entities_in_object)
 
                     # pushpull window in wall
-                    window.pushpull(-SIP_wall.depth(wall))
+                    window.set_attribute("attributes","type","window side")
+                    window.pushpull(wall.thickness)
                 end # add_panel_header
                 #------------------------------------------------------
-                def self.add_beam_header(wall,entities_in_wall,window)
+                def self.add_beam_header(wall,window)
                     outline = window.edges
                     edge_count = 0
                     point_count = 0
@@ -256,75 +191,32 @@ module Sketchup
                     sill_end = [x_pts.last,y_pts.first,z_pts.first]
 
                     # insert header beam
-                    lumber_component = SIP_insulbeam.add_insulbeam(entities_in_wall, "I-Beam", "Header", header_start.distance(header_end)+3,-11.25, SIP_wall.depth(wall)-1, header_start.x-1.5,header_start.y-(SIP_wall.depth(wall)-0.5),SIP_wall.height(wall))
-
-                    # insert header panels below Insulbeam
-                    SIP_panel.add_sip_panel(entities_in_wall, "SIP","Panel",SIP_wall.height(wall)-11.25+1.5-header_start.z,header_start.distance(header_end)+2.75,-SIP_wall.depth(wall),header_start.x-1.375,header_start.y,header_start.z)
+                    beam_component = SIP_builder.insert_object(SIP_insulbeam,"Header",header_start.distance(header_end)+3,11.25,wall.thickness-1,header_start.x-1.5,0.5,wall.height-11.25,0,wall.entities_in_object)
 
                     # insert header plate
-                    lumber_component = SIP_2x.add_2x(entities_in_wall, "SC2x", "Buck", header_start.distance(header_end), 1.5, SIP_wall.depth(wall)-1, header_start.x,header_start.y-(SIP_wall.depth(wall)-0.5),header_start.z)
+                    lumber_component = SIP_builder.insert_object(SIP_2x,"Buck",header_start.distance(header_end),1.5,wall.thickness-1,header_start.x,0.5,header_start.z,0,wall.entities_in_object)
 
+                    # insert header panel above window
+                    panel = SIP_builder.insert_object(SIP_panel,"Header Panel",header_start.distance(header_end)+2.75,wall.height-header_end.z-9.75,wall.thickness,header_start.x-1.375,0.0,header_start.z,0,wall.entities_in_object)
+ 
                     # insert sill plate
-                    lumber_component = SIP_2x.add_2x(entities_in_wall, "SC2x", "Buck", sill_start.distance(sill_end), 1.5, SIP_wall.depth(wall)-1, sill_start.x,sill_start.y-(SIP_wall.depth(wall)-0.5),sill_start.z-1.5)
+                    lumber_component = SIP_builder.insert_object(SIP_2x,"Buck",sill_start.distance(sill_end),1.5,wall.thickness-1,sill_start.x,0.5,sill_start.z-1.5,0,wall.entities_in_object)
 
                     # insert sill panels below window
-                    SIP_panel.add_sip_panel(entities_in_wall, "SIP","Panel",sill_start.z,sill_start.distance(sill_end)+2.75,-SIP_wall.depth(wall),header_start.x-1.375,sill_start.y,0)
+                    panel = SIP_builder.insert_object(SIP_panel,"Sill Panel",sill_start.distance(sill_end)+2.75,sill_start.z,wall.thickness,sill_start.x-1.375,0.0,0,0,wall.entities_in_object)
 
                     # insert jack studs
-                    pts = []
-                    pts[0] = [sill_start.x,sill_start.y-0.5,1.5]
-                    pts[1] = [sill_start.x+SIP_wall.height(wall)-11.25-1.5,sill_start.y-0.5,1.5]
-                    pts[2] = [sill_start.x+SIP_wall.height(wall)-11.25-1.5,sill_start.y-0.5,3]
-                    pts[3] = [sill_start.x,sill_start.y-0.5,3]
-                    
-                    lumber_component = SIP_2x.add_2x_by_points(entities_in_wall, "SC2x", "Jack",pts, SIP_wall.depth(wall)-1)
-                    lumber_component = SIP_2x.rotate(lumber_component,0,1,0,-90.degrees,pts[0])
-                    lumber_component = lumber_component.copy
-                    lumber_component.layer = SIP_utilities.add_layer("5 - PanFraming")
-                
-                    move_by = [header_end.x-sill_start.x+1.5,0,0]
-                    rotate_pt = [header_end.x+1.5,header_end.y-0.5,1.5]
-                    move_transformation = Geom::Transformation.new(move_by)
-                    lumber_component.move! move_transformation
-                    lumber_component = SIP_2x.rotate(lumber_component,0,1,0,-90.degrees,rotate_pt)
+                    lumber_component = SIP_builder.insert_object(SIP_2x,"Jack",wall.height-11.25-1.5,1.5,wall.thickness-1,sill_start.x,0.5,1.5,270,wall.entities_in_object)
+                    lumber_component = SIP_builder.insert_object(SIP_2x,"Jack",wall.height-11.25-1.5,1.5,wall.thickness-1,header_end.x+1.5,0.5,1.5,270,wall.entities_in_object)
 
                     # insert king studs
-                    pts = []
-                    pts[0] = [sill_start.x-1.5,sill_start.y-0.5,1.5]
-                    pts[1] = [sill_start.x-1.5+SIP_wall.height(wall)-3,sill_start.y-0.5,1.5]
-                    pts[2] = [sill_start.x-1.5+SIP_wall.height(wall)-3,sill_start.y-0.5,3]
-                    pts[3] = [sill_start.x-1.5,sill_start.y-0.5,3]
-                    
-                    lumber_component = SIP_2x.add_2x_by_points(entities_in_wall, "SC2x", "King",pts, SIP_wall.depth(wall)-1)
-                    lumber_component = SIP_2x.rotate(lumber_component,0,1,0,-90.degrees,pts[0])
-                    lumber_component = lumber_component.copy
-                    lumber_component.layer = SIP_utilities.add_layer("5 - PanFraming")
-                
-                    move_by = [header_end.x-sill_start.x+4.5,0,0]
-                    rotate_pt = [header_end.x+3,header_end.y-0.5,1.5]
-                    move_transformation = Geom::Transformation.new(move_by)
-                    lumber_component.move! move_transformation
-                    lumber_component = SIP_2x.rotate(lumber_component,0,1,0,-90.degrees,rotate_pt)
+                    lumber_component = SIP_builder.insert_object(SIP_2x,"King",wall.height-3,1.5,wall.thickness-1,sill_start.x-1.5,0.5,1.5,270,wall.entities_in_object)
+                    lumber_component = SIP_builder.insert_object(SIP_2x,"King",wall.height-3,1.5,wall.thickness-1,sill_end.x+3.0,0.5,1.5,270,wall.entities_in_object)
 
                     # pushpull window in wall
-                    window.pushpull(-SIP_wall.depth(wall))
+                    window.set_attribute("attributes","type","window side")
+                    window.pushpull(wall.thickness)
                 end # add_panel_header
-                #------------------------------------------------------
-                # Reload extension by running this method from the Ruby Console:
-                # Example::SIP_window.reload
-                def self.reload
-                    original_verbose = $VERBOSE
-                    $VERBOSE = nil
-                    pattern = File.join(__dir__, '**/*.rb')
-                    UI.messagebox("Pattern:#{pattern}")
-                    Dir.glob(pattern).each { |file|
-                        #UI.messagebox("File: #{file}")
-                        load file
-                    }.size
-                    ensure
-                        $VERBOSE = original_verbose
-                end # reload
-
             end # SIP_window
         end # SIP_structures
     end # Extensions

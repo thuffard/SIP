@@ -1,4 +1,4 @@
-# SIP_insulbeam class used framing lumber
+# SIP_insulbeam class
 module Sketchup
     module Extensions
         module SIP_structures
@@ -12,7 +12,7 @@ module Sketchup
                 #------------------------------------------------------
                 def default_layer
                     "5 - Engineered Lumber"
-                end
+                end #default_layer
                 #------------------------------------------------------
                 def default_definition
                     "InsulBeam"
@@ -75,7 +75,7 @@ module Sketchup
                     SIP_tools.add_materials(face,"lvl",false)
 
                     return face                    
-                end #add_2x_faces
+                end #add_faces
                 #------------------------------------------------------
                 def add_faces_with_points(pts, lumber_thickness)
                     # add exterior face
@@ -116,8 +116,8 @@ module Sketchup
                     end # while
 
                     return face
-                end # add_2x_by_points                
-            end # SIP_2x
+                end # add_faces_with_points                
+            end # SIP_insulbeam
         end # SIP_structures
     end # Extensions
 end # Sketchup

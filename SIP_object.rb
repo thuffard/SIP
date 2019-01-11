@@ -80,8 +80,8 @@ module Sketchup
                     @object
                 end # object
                 #------------------------------------------------------
-                def definition
-                    @definition
+                def definition_name
+                    @object.definition.name
                 end # object
                 #------------------------------------------------------
                 def display_dictionaries
@@ -214,7 +214,7 @@ module Sketchup
                     front_start_point = points.first
                     points = back_corners_ordered
                     back_start_point = points.first
-                    return_value = back_start_point.y - front_start_point.y
+                    return_value = front_start_point.distance(back_start_point)#back_start_point.y - front_start_point.y
                     puts("Thickness: #{return_value}")
 
                     return return_value
@@ -268,9 +268,9 @@ module Sketchup
                         count += 1
                     }
                     case @object.get_attribute("attributes","type")
-                        when "End Cap","Wall Spline","Side Bucks"
+                        when "End Cap","Wall Spline","Side Bucks","Jack","King","Cripple"
                             return_value.rotate!
-                        when "Top Plate","Bottom Plate","SIP","Wall","Bucks","Eave Wall","Gable Wall"
+                        when "Top Plate","Bottom Plate","SIP","Wall","Bucks","Eave Wall","Gable Wall","Header Panel","Sill Panel"
                     else
                         UI.messagebox("ERROR MESSAGE:#{self}: UNKNOWN TYPE:#{@object.get_attribute("attributes","type")}")
                     end # case
@@ -300,15 +300,39 @@ module Sketchup
                         count += 1
                     }
                     case @object.get_attribute("attributes","type")
-                        when "End Cap","Wall Spline","Side Bucks"
+                        when "End Cap","Wall Spline","Side Bucks","Jack","King","Cripple"
                             return_value.rotate!
-                        when "Top Plate","Bottom Plate","SIP","Wall","Bucks","Eave Wall","Gable Wall"
-                    else
+                        when "Top Plate","Bottom Plate","SIP","Wall","Bucks","Eave Wall","Gable Wall","Header Panel","Sill Panel"
+                else
                         UI.messagebox("ERROR MESSAGE:#{self}: UNKNOWN TYPE:#{@object.get_attribute("attributes","type")}")
                     end # case
 
                     return return_value
                 end # front_corners_ordered
+                #------------------------------------------------------
+                def left_most
+                    points = front_corners_ordered
+                    left_pt = points.first
+                    distance = @object.parent.insertion_point.distance(left_pt)
+                    points.each {|point|
+                        if @object.parent.insertion_point.distance(point) < distance
+                            left_pt = point
+                        end # if
+                    }
+                    return left_pt
+                end
+                #------------------------------------------------------
+                def right_most
+                    points = front_corners_ordered
+                    right_pt = points.first
+                    distance = @object.parent.insertion_point.distance(right_pt)
+                    points.each {|point|
+                        if @object.parent.insertion_point.distance(point) > distance
+                            right_pt = point
+                        end # if
+                    }
+                    return right_pt
+                end
                 #------------------------------------------------------
                 def display_information
                     puts("Attribute Type: #{@object.get_attribute("attributes","type")}")
@@ -316,7 +340,9 @@ module Sketchup
                     puts("Definition: #{@definition}")
                     puts("Type: #{@type}")
                     puts("Parent: #{@parent}")
-                    puts("Corners #{front_corners_ordered}")
+                    puts("Corners ")
+                    front_corners_ordered.each {|point|puts point.to_s}
+                    puts("Exists in: #{@object.parent.name}:#{@object.parent.insertion_point}")
                     cd = @object.definition
                     db = cd.bounds
 

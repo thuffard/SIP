@@ -5,6 +5,8 @@ require 'sketchup.rb'
 require 'SIPnew/SIP_designer.rb'
 require 'SIPnew/SIP_builder.rb'
 require 'SIPnew/SIP_tools.rb'
+require 'SIPnew/SIP_window_installer.rb'
+require 'SIPnew/SIP_door_installer.rb'
 
 #--------------------------------------
 #--------------------------------------
@@ -43,11 +45,26 @@ module Sketchup
                 menu.add_item("Add SIP Gable Wall") {
                     SIP_designer.new_gable_wall_dialog
                 }
+                menu.add_item("Add Window") {
+                    SIP_window_installer.new_window_dialog
+                }
+                menu.add_item("Add Door") {
+                    SIP_door_installer.new_door_dialog
+                }
                 menu.add_item("Flip Objects in Wall") {
                     SIP_builder.flip_all_in_wall
                 }
-                menu.add_item("Draw a Wall") {
-                    SIP_designer.draw_rectangle_dialog
+                menu.add_item("Test") {
+                    SIP_designer.test_dialog
+                }
+                menu.add_item("Adjust Next Panel") {
+                    SIP_designer.adjust_next_panel
+                }
+                menu.add_item("Take Off") {
+                    SIP_designer.take_off
+                }
+                menu.add_item("Change Attributes") {
+                    SIP_designer.change_attributes
                 }
                 menu.add_item("Display Object Information") {
                     SIP_tools.display_object_information(nil)

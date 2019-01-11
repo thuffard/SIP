@@ -572,7 +572,7 @@ module Sketchup
                     else
                         return false #leave default color
                     end
-                end # add_face
+                end # add_materials
                 #------------------------------------------------------
                 def self.add_layer(layer)
                     model = Sketchup.active_model
@@ -695,8 +695,18 @@ module Sketchup
                     # manage possible multiple edge selections
                     horizontal_edges = []
                     edge_count = 0
+                    floor_level = 1000.0
+                    selections.each {|edge|
+                        if edge.start.position.z < floor_level
+                            floor_level = edge.start.position.z
+                        end # if
+                        if edge.end.position.z < floor_level
+                            floor_level = edge.end.position.z
+                        end # if
+                    }
+                    puts("Floor level: #{floor_level}")
                     selections.each {|edge| 
-                        if((edge.start.position.z == 0.0) && (edge.end.position.z == 0.0))
+                        if((edge.start.position.z == floor_level) && (edge.end.position.z == floor_level))
                             horizontal_edges[edge_count] = edge
                             edge_count += 1
                         end # if
@@ -792,6 +802,99 @@ module Sketchup
                     wall_component.transform! rotation_transformation
                     return wall              
                 end # place_and_orient_wall
+                #------------------------------------------------------
+                def self.closets_two_points(face1,face2)
+                    face1_edges = face1.outer_loop.edges
+                    face1_point_count = 0
+                    face1_start_points = []
+                    face1_edges.each {|edge| 
+                        face1_start_points[face1_point_count] = edge.start.position
+                        face1_point_count += 1
+                    } # each
+                    face2_edges = face2.outer_loop.edges
+                    face2_point_count = 0
+                    face2_start_points = []
+                    face2_edges.each {|edge| 
+                        face2_start_points[face2_point_count] = edge.start.position
+                        face2_point_count += 1
+                    } # each
+                    face_count = 0
+                    find_count = 0
+                    first_pair = []
+                    second_pair = []
+                    distance1 = 9999999999
+                    face1_start_points.each {|face1_point|
+                        face2_start_points.each {|face2_point|
+                            if distance1 > face1_point.distance(face2_point)
+                                distance1 = face1_point.distance(face2_point)
+                                first_pair = [face_count,find_count]
+                            end # if
+                            find_count += 1
+                        } # each
+                        find_count = 0
+                        face_count += 1
+                    } # each
+                    distance2 = 9999999999
+                    face_count = 0
+                    find_count = 0
+                    face1_start_points.each {|face1_point|
+                        face2_start_points.each {|face2_point|
+                            if !((face_count == first_pair[0]) && (find_count == first_pair[1]))
+                                if distance2 > face1_point.distance(face2_point)
+                                    distance2 = face1_point.distance(face2_point)
+                                    second_pair = [face_count,find_count]
+                                end # if
+                            end # if
+                            find_count += 1
+                        } # each
+                        find_count = 0
+                        face_count += 1
+                    } # each
+
+                    puts("First Pair found #{first_pair[0]},#{first_pair[1]}")
+                    puts("Second Pair found #{second_pair[0]},#{second_pair[1]}")
+                    return [first_pair,second_pair]
+
+                end #closets_two_points
+                #------------------------------------------------------
+                def self.connection_face(closest,face1,face2)
+                    first_pair = closest[0]
+                    second_pair = closest[1]
+                    face1_edges = face1.outer_loop.edges
+                    face1_point_count = 0
+                    face1_start_points = []
+                    face1_edges.each {|edge| 
+                        face1_start_points[face1_point_count] = edge.start.position
+                        face1_point_count += 1
+                    } # each
+                    face2_edges = face2.outer_loop.edges
+                    face2_point_count = 0
+                    face2_start_points = []
+                    face2_edges.each {|edge| 
+                        face2_start_points[face2_point_count] = edge.start.position
+                        face2_point_count += 1
+                    } # each
+                    union_points = [face1_start_points[first_pair[0]],face2_start_points[first_pair[1]],face1_start_points[second_pair[0]],face2_start_points[second_pair[1]]]
+                    union_points.uniq!
+                    puts("Number of connection points: #{union_points.count}")
+                    puts("Connection Outline:")
+                    union_points.each {|point|puts("      Adding a point to the mesh: #{point}")}
+
+                    return union_points
+                end # connection_face
+                #------------------------------------------------------
+                def self.is_a_window_or_door_face?(entity)
+                    if entity.is_a?(Sketchup::Face)
+                        if (entity.get_attribute("attributes","type")=="window side") ||  (entity.get_attribute("attributes","type")=="door side")
+                            puts("Found a window or door side")
+                            return true
+                        else
+                            return false
+                        end # if
+                    else
+                        return false
+                    end # if
+                end # is_a_window_or_door_face?
             end # SIP_tools
         end # SIP_structures
     end # Extensions
