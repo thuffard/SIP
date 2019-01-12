@@ -109,22 +109,22 @@ module Sketchup
                     return center_line
                 end # gable_center
                 #------------------------------------------------------
-                def self.quadrant(eave, ridge)
+                def self.roof_quadrant(eave, ridge)
                     center_line = self.gable_center_line(eave,ridge)
                     mid_eave = center_line.first
                     mid_ridge = center_line.last
-                    if (mid_ridge[0]<mid_eave[0]) && (mid_ridge[1]>mid_eave[1])
-                        puts("Found Q1")
-                        return_value = "Q1"
-                    elsif (mid_ridge[0]<mid_eave[0]) && (mid_ridge[1]<mid_eave[1])
-                        puts("Found Q2")
-                        return_value = "Q2"
-                    elsif (mid_ridge[0]>mid_eave[0]) && (mid_ridge[1]<mid_eave[1])
-                        puts("Found Q3")
-                        return_value = "Q3"
-                    elsif (mid_ridge[0]>mid_eave[0]) && (mid_ridge[1]>mid_eave[1])
-                        puts("Found Q4")
-                        return_value = "Q4"
+                    if (mid_ridge[0]<mid_eave[0]) && (mid_ridge[1]<mid_eave[1])#
+                        puts("Found NorthEast")
+                        return_value = "NorthEast"
+                    elsif (mid_ridge[0]>mid_eave[0]) && (mid_ridge[1]<mid_eave[1])#
+                        puts("Found NorthWest")
+                        return_value = "NorthWest"
+                    elsif (mid_ridge[0]>mid_eave[0]) && (mid_ridge[1]>mid_eave[1])#
+                        puts("Found SouthWest")
+                        return_value = "SouthWest"
+                    elsif (mid_ridge[0]<mid_eave[0]) && (mid_ridge[1]>mid_eave[1])
+                        puts("Found SouthEast")
+                        return_value = "SouthEast"
                     elsif (mid_ridge[0]<mid_eave[0]) && (mid_ridge[1]==mid_eave[1])
                         puts("Right")
                         return_value = "Right"
@@ -139,23 +139,21 @@ module Sketchup
                         return_value = "Top"
                     end # if
                     return return_value
-                end # quadrant
+                end # roof_quadrant
                 #------------------------------------------------------
-                def self.insertion_point(eave, ridge)
+                def self.roof_insertion_point(eave, ridge)
                     eave_pt1 = eave.first
                     eave_pt2 = eave.last
-                    ridge_pt1 = ridge.first
-                    self.quadrant(eave,ridge)
 
-                    case self.quadrant(eave,ridge)
-                        when "Q1"
-                            point = eave_pt1
-                        when "Q2"
-                            point = eave_pt1
-                        when "Q3"
+                    case self.roof_quadrant(eave,ridge)
+                        when "NorthEast"
                             point = eave_pt2
-                        when "Q4"
+                        when "NorthWest"
                             point = eave_pt2
+                        when "SouthWest"
+                            point = eave_pt1
+                        when "SouthEast"
+                            point = eave_pt1
                         when "Right"
                             point = eave_pt1
                         when "Left"
@@ -167,9 +165,9 @@ module Sketchup
                     end # case
                     #puts("Insertion Point:(#{point[0].inch},#{point[1].inch},#{point[2].inch})")
                     return point
-                end # insertion_point
+                end # roof_insertion_point
                 #------------------------------------------------------
-                def self.rotate_angle(eave, ridge)
+                def self.roof_rotate_angle(eave, ridge)
                     eave_pt1 = eave.first
                     eave_pt2 = eave.last
                     ridge_pt1 = ridge.first
@@ -177,17 +175,17 @@ module Sketchup
                     opposite = self.y_distance_2pts(eave_pt1,eave_pt2)
                     angle_in_radians = Math::atan(opposite/adjacent)
                     angle_in_degrees = angle_in_radians.radians
-
-                    case self.quadrant(eave,ridge)
-                        when "Q1"
-                            
-                        when "Q2"
+                    case self.roof_quadrant(eave,ridge)
+                        when "NorthEast"
+                            angle_in_degrees = 180 - angle_in_degrees
+                            angle_in_radians = angle_in_degrees*(Math::PI/180)                            
+                        when "NorthWest"
                             angle_in_degrees = 180 + angle_in_degrees
                             angle_in_radians = angle_in_degrees*(Math::PI/180)
-                        when "Q3"
-                            angle_in_degrees = angle_in_degrees + 180
+                        when "SouthWest"
+                            angle_in_degrees = 360 - angle_in_degrees
                             angle_in_radians = angle_in_degrees*(Math::PI/180)
-                        when "Q4"
+                        when "SouthEast"
 
                         when "Right"
                             
@@ -218,6 +216,14 @@ module Sketchup
                     SIP_tools.display_points_array(upper)
                     puts("Distance #{self.distance_2pts(lower[0],upper[0])}")
                 end # points_info
+                #------------------------------------------------------
+                def self.center_2pts(point1,point2)
+                    point1 = Geom::Point3d.new(point1)
+                    point2 = Geom::Point3d.new(point2)
+                    center = Geom.linear_combination(0.5,point1,0.5,point2)
+                
+                    return center.to_a
+                end # center_2pts
                 #------------------------------------------------------
                 def self.distance_2pts(point1,point2)
                     point1 = Geom::Point3d.new(point1)
@@ -284,6 +290,11 @@ module Sketchup
                     return corners
                 end # corners
                 #------------------------------------------------------
+                def self.display_point_array(point)
+                    puts("(#{point[0].inch},#{point[1].inch},#{point[2].inch})")
+                    puts("#--------------------\n")
+                end # display_points_array
+                #------------------------------------------------------
                 def self.display_points_array(points)
                     point_count = 1
                     points.each {|point|
@@ -317,24 +328,24 @@ module Sketchup
                     min_z_pt = points.first
                     points = points.select {|point| point[2] == min_z_pt[2]}
                     case quadrant
-                        when "Q1"
-                            points = self.sort_by_index(points,false,0)
-                        when "Q2"
-                            points = self.sort_by_index(points,true,0)
-                        when "Q3"
-                            points = self.sort_by_index(points,true,0)
-                        when "Q4"
-                            points = self.sort_by_index(points,false,0)
+                        when "NorthEast"
+                            points = self.sort_by_index(points,false,0)#
+                        when "NorthWest"
+                            points = self.sort_by_index(points,false,0)#
+                        when "SouthWest"
+                            points = self.sort_by_index(points,false,0)#
+                        when "SouthEast"
+                            points = self.sort_by_index(points,false,0)#
                         when "Right"
-                            points = self.sort_by_index(points,true,0)
+                            points = self.sort_by_index(points,false,0)#
                         when "Left"
-                            points = self.sort_by_index(points,true,0)
+                            points = self.sort_by_index(points,true,0)#
                         when "Bottom"
-                            points = self.sort_by_index(points,false,0)
+                            points = self.sort_by_index(points,false,0)#
                         when "Top"
-                            points = self.sort_by_index(points,true,0)
+                            points = self.sort_by_index(points,false,0)#
                         else
-                            points = self.sort_by_index(points,false,0)
+                            points = self.sort_by_index(points,false,0)#
                     end
                     return points
                 end # min_points
@@ -346,22 +357,22 @@ module Sketchup
                     max_z_pt = points.last
                     points = points.select {|point| point[2] == max_z_pt[2]}
                     case quadrant
-                        when "Q1"
-                            points = self.sort_by_index(points,false,0)
-                        when "Q2"
-                            points = self.sort_by_index(points,true,0)
-                        when "Q3"
-                            points = self.sort_by_index(points,true,0)
-                        when "Q4"
-                            points = self.sort_by_index(points,false,0)
+                        when "NorthEast"
+                            points = self.sort_by_index(points,false,0)#
+                        when "NorthWest"
+                            points = self.sort_by_index(points,false,0)#
+                        when "SouthWest"
+                            points = self.sort_by_index(points,false,0)#
+                        when "SouthEast"
+                            points = self.sort_by_index(points,false,0)#
                         when "Right"
-                            points = self.sort_by_index(points,true,0)
+                            points = self.sort_by_index(points,false,0)#
                         when "Left"
-                            points = self.sort_by_index(points,true,0)
+                            points = self.sort_by_index(points,true,0)#
                         when "Bottom"
-                            points = self.sort_by_index(points,false,0)
+                            points = self.sort_by_index(points,false,0)#
                         when "Top"
-                            points = self.sort_by_index(points,true,0)
+                            points = self.sort_by_index(points,false,0)
                         else
                             points = self.sort_by_index(points,false,0)
                     end
@@ -787,14 +798,41 @@ module Sketchup
                     return height
                 end # find_selected_height
                 #------------------------------------------------------
+                def self.place_tilt_and_orient_roof(roof,eave,ridge)
+                    # place, tilt and rotate roof at insertion point
+                    roof_component = roof.object
+                    pitch_in_radians = SIP_tools.radians_from_pitch(roof.pitch)
+
+                    # place roof
+                    insertion_point = Geom::Point3d.new(SIP_tools.roof_insertion_point(eave,ridge))
+                    puts("Insertion point: #{insertion_point}")
+                    move_transformation = Geom::Transformation.new(insertion_point)
+                    roof_component.move! move_transformation
+
+                    # adjust for pitch
+                    vector = Geom::Vector3d.new(1,0,0)
+                    rotation_transformation = Geom::Transformation.rotation(insertion_point, vector, pitch_in_radians)
+                    roof_component.transform! rotation_transformation
+
+                    # align with wall
+                    vector = Geom::Vector3d.new(0,0,1)
+                    angle_in_radians = SIP_tools.roof_rotate_angle(eave,ridge)
+                    puts("Rotation angle: #{angle_in_radians.radians}")
+                    rotation_transformation = Geom::Transformation.rotation(insertion_point, vector,angle_in_radians) 
+                    roof_component.transform! rotation_transformation
+                end # place_tilt_and_orient_roof
+                #------------------------------------------------------
                 def self.place_and_orient_wall(wall,wall_line,side_of_house)
                     # place and rotate wall at insertion point
+                    wall_component = wall.object
+
+                    # place wall 
                     wall_line = SIP_tools.points(side_of_house,wall_line)
                     insertion_point = wall_line[0]
-                    wall_component = wall.object
                     move_transformation = Geom::Transformation.new(insertion_point)
                     wall_component.move! move_transformation
 
+                    # align with house
                     vector = Geom::Vector3d.new(0, 0, 1)
                     angle_in_degrees = SIP_tools.angle_to_orient_wall_to_house(side_of_house,wall_line)                        
                     angle_in_radians = angle_in_degrees.degrees
@@ -803,19 +841,19 @@ module Sketchup
                     return wall              
                 end # place_and_orient_wall
                 #------------------------------------------------------
-                def self.closets_two_points(face1,face2)
-                    face1_edges = face1.outer_loop.edges
+                def self.closets_two_points(face1,face2)#,trans)
+                    face1_points = face1.outer_loop.vertices
                     face1_point_count = 0
                     face1_start_points = []
-                    face1_edges.each {|edge| 
-                        face1_start_points[face1_point_count] = edge.start.position
+                    face1_points.each {|point| 
+                        face1_start_points[face1_point_count] = point.position#.transform trans
                         face1_point_count += 1
                     } # each
-                    face2_edges = face2.outer_loop.edges
+                    face2_points = face2.outer_loop.vertices
                     face2_point_count = 0
                     face2_start_points = []
-                    face2_edges.each {|edge| 
-                        face2_start_points[face2_point_count] = edge.start.position
+                    face2_points.each {|point| 
+                        face2_start_points[face2_point_count] = point.position#.transform trans
                         face2_point_count += 1
                     } # each
                     face_count = 0
@@ -826,6 +864,7 @@ module Sketchup
                     face1_start_points.each {|face1_point|
                         face2_start_points.each {|face2_point|
                             if distance1 > face1_point.distance(face2_point)
+                                #puts("NEW MIN @ [#{face_count},#{find_count}]##############################")
                                 distance1 = face1_point.distance(face2_point)
                                 first_pair = [face_count,find_count]
                             end # if
@@ -841,6 +880,7 @@ module Sketchup
                         face2_start_points.each {|face2_point|
                             if !((face_count == first_pair[0]) && (find_count == first_pair[1]))
                                 if distance2 > face1_point.distance(face2_point)
+                                    #puts("NEW MIN @ [#{face_count},#{find_count}]##############################")
                                     distance2 = face1_point.distance(face2_point)
                                     second_pair = [face_count,find_count]
                                 end # if
@@ -857,24 +897,35 @@ module Sketchup
 
                 end #closets_two_points
                 #------------------------------------------------------
-                def self.connection_face(closest,face1,face2)
+                def self.highest_x?(face)
+                    points = face.outer_loop.vertices
+                    max = 0.0
+                    points.each {|point|
+                        if point.position.x > max
+                            max = point.position.x
+                        end # if
+                    }
+                    return max
+                end # highest_x?
+                #------------------------------------------------------
+                def self.connection_face(closest,face1,face2)#,trans)
                     first_pair = closest[0]
                     second_pair = closest[1]
-                    face1_edges = face1.outer_loop.edges
+                    face1_points = face1.outer_loop.vertices
                     face1_point_count = 0
                     face1_start_points = []
-                    face1_edges.each {|edge| 
-                        face1_start_points[face1_point_count] = edge.start.position
+                    face1_points.each {|point| 
+                        face1_start_points[face1_point_count] = point.position#.transform trans
                         face1_point_count += 1
                     } # each
-                    face2_edges = face2.outer_loop.edges
+                    face2_points = face2.outer_loop.vertices
                     face2_point_count = 0
                     face2_start_points = []
-                    face2_edges.each {|edge| 
-                        face2_start_points[face2_point_count] = edge.start.position
+                    face2_points.each {|point| 
+                        face2_start_points[face2_point_count] = point.position#.transform trans
                         face2_point_count += 1
                     } # each
-                    union_points = [face1_start_points[first_pair[0]],face2_start_points[first_pair[1]],face1_start_points[second_pair[0]],face2_start_points[second_pair[1]]]
+                    union_points = [face1_start_points[first_pair[0]],face2_start_points[first_pair[1]],face2_start_points[second_pair[1]],face1_start_points[second_pair[0]]]
                     union_points.uniq!
                     puts("Number of connection points: #{union_points.count}")
                     puts("Connection Outline:")
@@ -895,6 +946,75 @@ module Sketchup
                         return false
                     end # if
                 end # is_a_window_or_door_face?
+                #------------------------------------------------------
+                def self.eave_overhang_hypot(pitch,eave_overhang)
+                    #radians = SIP_tools.radians_from_pitch(pitch)
+                    eave_overhang_hypot = (Math::hypot(12,pitch)/12) * eave_overhang
+
+                    return eave_overhang_hypot                    
+                end # eave_overhang_hypot
+                #------------------------------------------------------
+                def self.eave_rake_extention(point1,point2,pitch,eave_overhang)
+                    hypot_length = SIP_tools.distance_2pts(point1,point2)
+                    adjacent_length = SIP_tools.distance_2pts(point1,point2)
+                    overhang_angle_in_radians = Math.acos(adjacent_length/hypot_length)
+                    overhang_angle_in_degrees = 90-overhang_angle_in_radians.radians
+                    opposite_length = Math.tan(overhang_angle_in_degrees.degrees)*self.eave_overhang_hypot(pitch,eave_overhang)
+
+                    return opposite_length
+                end # eave_rake_extention
+
+
+
+
+
+
+                #------------------------------------------------------
+                def self.group_by_walls(faces)
+                    result = []
+                    queue = faces
+                    
+                    # Uses a queue to remove utilized faces
+                    until queue.empty?
+                        curr = queue.pop
+                        same = get_connected_faces_on_plane(curr)
+                        result << Wall.new(same)
+                        queue -= same
+                    end
+                    result
+                end # group_by_walls
+                
+                #------------------------------------------------------
+                # Return list of connected faces that have the same plane
+                def self.get_connected_faces_on_plane(face)
+                    result = {}
+                    queue = [face]
+                    until queue.empty?
+                        curr = queue.pop
+                        next if result.key? curr
+                        result[curr] = curr
+                        same = get_connected_faces(curr).select { |x| same_plane?(curr, x) }
+                        same.each do |f|
+                        queue << f
+                        end
+                    end
+                    result.keys
+                end # get_connected_faces_on_plane
+                
+                #------------------------------------------------------
+                # Return list of faces that share the same edges
+                def self.get_connected_faces(face)
+                    edges = face.loops.map(&:edges).flatten.uniq
+                    edges.map(&:faces).flatten.uniq - [face]
+                end # get_connected_faces
+                
+                #------------------------------------------------------
+                # True if a and b share the same plane
+                def self.same_plane?(a, b)
+                    a.plane[1..-1].zip(b.plane[1..-1]).select do |x, y|
+                    (x - y).abs > 0.001
+                    end.empty?
+                end # same_plane                
             end # SIP_tools
         end # SIP_structures
     end # Extensions

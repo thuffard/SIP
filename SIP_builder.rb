@@ -4,6 +4,30 @@ module Sketchup
             # builder role
             module SIP_builder
                 #------------------------------------------------------
+                def self.draw_gable_roof(thickness,eave_overhang,right_rake_overhang,left_rake_overhang,eave,ridge,pitch)
+                    puts("Eave first1: #{eave.first}")
+
+                    # start an undo-able session
+                    SIP_tools.start_undo("Add Roof",true)
+
+                    # add roof
+                    roof = SIP_roof.new(type:"Gable Roof",definition:"Roof",layer:"2 - Building Element - Roofs",pitch:pitch,eave_overhang:eave_overhang,right_rake_overhang:right_rake_overhang,left_rake_overhang:left_rake_overhang,eave_style:"Not Yet Implmented")
+
+                    roof.add_faces(eave,ridge)
+                    #roof.add_bottom_plate!
+                    #roof.add_top_plate!roof
+                    #roof.add_end_cap_right!
+                    #roof.add_end_cap_left!
+                    #roof.fill_with_panels!
+
+                    # place and rotate wall at insertion point
+                    roof = SIP_tools.place_tilt_and_orient_roof(roof,eave,ridge)
+
+                    # end an undo-able session
+                    SIP_tools.stop_undo
+
+                end # draw_gable_roof
+                #------------------------------------------------------
                 def self.draw_eave_wall(side_of_house,wall_length,wall_height,wall_thickness,wall_line)
                     
                     # start an undo-able session

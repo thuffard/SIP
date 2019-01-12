@@ -2,6 +2,7 @@ require 'sketchup.rb'
 require 'SIPnew/SIP_object.rb'
 require 'SIPnew/wall.rb'
 require 'SIPnew/gable.rb'
+require 'SIPnew/roof.rb'
 require 'SIPnew/panel.rb'
 require 'SIPnew/2x.rb'
 require 'SIPnew/bs.rb'
@@ -79,7 +80,7 @@ module Sketchup
                         end # if
                     end # if
                     return input
-                end # if
+                end # gable_wall_prompt
                 #------------------------------------------------------
                 def self.what_type_of_wall_prompt
                     prompts = ["What type of wall:"]
@@ -92,91 +93,80 @@ module Sketchup
                         return input = []
                     end # if
                 end # what_type_of_wall_prompt
+                #------------------------------------------------------
+                def self.gable_roof_prompt
+                    prompts = ["Roof Thickness:","Eave Overhang (inches):","Right Rake Overhang (inches)","Left Rake Overhang (inches)"]
+                    defaults = ["10 1/4''",12.0,12.0,12.0]
+                    list = ["6 1/2''|8 1/4''|10 1/4''|12 1/4''","","",""]
+                    input = UI.inputbox(prompts, defaults, list, "Insert SIP roof")
+                    
+                    case input[0]
+                        when "4 1/2''"
+                            input[0] = 4.5
+                        when "6 1/2''"
+                            input[0] = 6.5
+                        when "8 1/4''"
+                            input[0] = 8.25
+                        when "10 1/4''"
+                            input[0] = 10.25
+                        else
+                            input[0] = 12.25
+                    end # case
 
-                #------------------------------------------------------
-                def group_by_walls(faces)
-                    result = []
-                    queue = faces
-                  
-                    # Uses a queue to remove utilized faces
-                    until queue.empty?
-                      curr = queue.pop
-                      same = get_connected_faces_on_plane(curr)
-                      result << Wall.new(same)
-                      queue -= same
-                    end
-                    result
-                  end
-                  
-                #------------------------------------------------------
-                # Return list of connected faces that have the same plane
-                def get_connected_faces_on_plane(face)
-                    result = {}
-                    queue = [face]
-                    until queue.empty?
-                        curr = queue.pop
-                        next if result.key? curr
-                        result[curr] = curr
-                        same = get_connected_faces(curr).select { |x| same_plane?(curr, x) }
-                        same.each do |f|
-                        queue << f
-                        end
-                    end
-                    result.keys
-                end
-                
-                # Return list of faces that share the same edges
-                def get_connected_faces(face)
-                    edges = face.loops.map(&:edges).flatten.uniq
-                    edges.map(&:faces).flatten.uniq - [face]
-                end
-                
-                # True if a and b share the same plane
-                def same_plane?(a, b)
-                    a.plane[1..-1].zip(b.plane[1..-1]).select do |x, y|
-                    (x - y).abs > 0.001
-                    end.empty?
-                end
-                  
-                  
+                    return input
+                end # gable_roof_prompt
                 #------------------------------------------------------
                 def self.test_dialog
-                    self.temp
-=begin                
-                    mesh = Geom::PolygonMesh.new
-                    points = []
-                    points[0] = Geom::Point3d.new(0, 1, 2)
-                    points[1] = Geom::Point3d.new(1, 0, 2)
-                    points[2] = Geom::Point3d.new(2, 0, 1)
-                    polygon_index = mesh.add_polygon(points)
+                    model = Sketchup.active_model
+                    entities = model.active_entities
+                    selections = SIP_tools.get_selection
+                    # If a face is selected, draw a roof 
+                    if selections.single_object? && (selections[0].is_a?(Sketchup::Face))
+                        roof_face = selections[0]
+                        roof_corners = SIP_tools.corners(selections)
+                        puts("Roof Face Corners:")
+                        SIP_tools.display_points_array(roof_corners)
+                        eave = SIP_tools.min_points(roof_corners,nil)
+                        ridge = SIP_tools.max_points(roof_corners,nil)
 
-                    points = []
-                    points[0] = Geom::Point3d.new(5, 1, 2)
-                    points[1] = Geom::Point3d.new(3, 0, 2)
-                    points[2] = Geom::Point3d.new(8, 0, 1)
-                    polygon_index = mesh.add_polygon(points)
+                        eave = SIP_tools.min_points(roof_corners,SIP_tools.roof_quadrant(eave,ridge))
+                        ridge = SIP_tools.max_points(roof_corners,SIP_tools.roof_quadrant(eave,ridge))
+                        puts("Eave:")
+                        SIP_tools.display_points_array(eave)
+                        puts("Ridge:")
+                        SIP_tools.display_points_array(ridge)
+                        pitch = SIP_tools.pitch(eave,ridge)
+                        puts("Roof pitch: #{pitch.inch}:12''")
 
-                    # Create a new group that we will populate with the mesh.
-                    group = Sketchup.active_model.entities.add_group
-                    material = Sketchup.active_model.materials.add('green')
-                    smooth_flags = Geom::PolygonMesh::NO_SMOOTH_OR_HIDE
-                    face_count = group.entities.add_faces_from_mesh(mesh, smooth_flags)
-                    puts("#{face_count} faces added")
-=end
-                end
-                #------------------------------------------------------
-                def self.temp
+                        input = self.gable_roof_prompt
+
+                        if input == false
+                            puts("Process canceled by user!")
+                        else
+                        
+                            thickness = input[0]
+                            eave_overhang = input[1]
+                            right_rake_overhang = input[2]
+                            left_rake_overhang = input[3]
+                            
+                            # add roof
+                            SIP_builder.draw_gable_roof(thickness,eave_overhang,right_rake_overhang,left_rake_overhang,eave,ridge,pitch) 
+                        end # if
+                    end # if
+                end # test_dialog
+               #------------------------------------------------------
+                def self.combine_wall_faces
                     model = Sketchup.active_model
                     entities = model.active_entities
                     selections = SIP_tools.get_selection
                     SIP_tools.start_undo("Adding Components to a New Wall",true)
                     wall_elements = entities.add_group(selections)
                     wall_component = wall_elements.to_component
-                    wall_component.name = "Complex Wall"#prompt[0]
+                    wall_component.name = "Complex Wall"
                     wall_component.definition.name = "Wall"
-                    wall_component.set_attribute("attributes","type","Complex Wall")#prompt[0])
+                    wall_component.set_attribute("attributes","type","Complex Wall")
                     wall_component.set_attribute("attributes","definition","Wall")
-                        puts("Creating Complex Wall") #{prompt[0]}")
+                        puts("Creating Complex Wall")
                         new_wall = SIP_wall.new(type:"Complex Wall",object:wall_component)
                     new_wall.entities_in_object.each {|entity|
                         if entity.get_attribute("attributes","definition") == "Wall"
@@ -187,19 +177,34 @@ module Sketchup
                         entity.get_attribute("attributes","type") == "exterior"
                     } # each
                     puts("Found #{exterior_faces.count} exterior faces")
-                    closest = SIP_tools.closets_two_points(exterior_faces[0],exterior_faces[1])
-                    connection = SIP_tools.combine_wall_faces(closest,exterior_faces[0],exterior_faces[1])
+
+                    exterior_faces.sort! {|faceA,faceB|
+                        if SIP_tools.highest_x?(faceA) > SIP_tools.highest_x?(faceB)
+                            puts("return 1")
+                            1
+                        else
+                            puts("return 1")
+                            -1
+                        end # if
+                    }
+
                     mesh = Geom::PolygonMesh.new
-                    polygon_index = mesh.add_polygon(connection)
-                    puts("Connection Polygon: #{polygon_index}")
+                    face_count = 1
+                    while face_count < exterior_faces.count
+                        closest = SIP_tools.closets_two_points(exterior_faces[face_count-1],exterior_faces[face_count])
+                        connection = SIP_tools.connection_face(closest,exterior_faces[face_count-1],exterior_faces[face_count])
+                        polygon_index = mesh.add_polygon(connection)
+                        puts("Connection Polygon: #{polygon_index}")
+                        face_count += 1
+                    end # while
                     
                     points = []
                     point_count = 0
                     exterior_faces.each {|face|
-                        edges = face.outer_loop.edges
-                        edges.each {|edge| 
-                            points[point_count] = edge.start.position
-                            puts("          Adding a point to mesh: #{edge.start.position}")
+                        vertices = face.outer_loop.vertices
+                        vertices.each {|point| 
+                            points[point_count] = point.position
+                            puts("          Adding a point to mesh: #{point.position}")
                             point_count += 1
                         } # each
                         polygon_index = mesh.add_polygon(points)
@@ -209,16 +214,28 @@ module Sketchup
                     } # each
                     # Create a new group that we will populate with the mesh.
                     
-                    #polygon_index = mesh.add_polygon(points) 
-                    group = Sketchup.active_model.entities.add_group
-                    #material = Sketchup.active_model.materials.add('green')
+                    new_face = new_wall.entities_in_object.add_group#Sketchup.active_model.active_entities.add_group 
                     smooth_flags = Geom::PolygonMesh::NO_SMOOTH_OR_HIDE
-                    face_count = group.entities.add_faces_from_mesh(mesh, smooth_flags)
-                    puts("#{face_count} faces added")
+                    new_face.entities.add_faces_from_mesh(mesh, smooth_flags)
+                    puts("Found #{new_face.entities.count} faces in New_Face")
+                    faces = new_face.entities.select {|entity|entity.is_a?(Sketchup::Face)}
+                    edges = []
+                    edge_count = 0
+                    faces.each {|face|
+                        face.edges.each {|edge|
+                            if edge.faces.count > 1
+                                puts("Face edges: #{edge.faces.count}")
+                                edges[edge_count] = edge
+                                edge_count += 1
+                            end #if
+                        }
+                    }
+                    edges.uniq!
+                    edges.each {|edge| edge.erase!}
 
                     #wall.add_faces(width,height,thickness)
                     SIP_tools.stop_undo
-            end #test_dialog
+                end # combine_wall_faces
                 #------------------------------------------------------
                 def self.adjust_next_panel
                     selections = SIP_tools.get_selection
