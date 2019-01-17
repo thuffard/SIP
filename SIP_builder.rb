@@ -1,27 +1,28 @@
 module Sketchup
     module Extensions
         module SIP_structures
-            # builder role
+            # SIP_builder plays the role of builder
             module SIP_builder
                 #------------------------------------------------------
-                def self.draw_gable_roof(thickness,eave_overhang,right_rake_overhang,left_rake_overhang,eave,ridge,pitch)
-                    puts("Eave first1: #{eave.first}")
+                def self.draw_gable_roof(selection,thickness,eave_overhang,right_rake_overhang,left_rake_overhang,eave_style,orientation)
 
                     # start an undo-able session
                     SIP_tools.start_undo("Add Roof",true)
 
                     # add roof
-                    roof = SIP_roof.new(type:"Gable Roof",definition:"Roof",layer:"2 - Building Element - Roofs",pitch:pitch,eave_overhang:eave_overhang,right_rake_overhang:right_rake_overhang,left_rake_overhang:left_rake_overhang,eave_style:"Not Yet Implmented")
+                    roof = SIP_roof.new(type:"Gable Roof",definition:"Roof",layer:"2 - Building Element - Roofs",ceiling:selection,eave_overhang:eave_overhang,right_rake_overhang:right_rake_overhang,left_rake_overhang:left_rake_overhang,eave_style:eave_style,thickness:thickness)
 
-                    roof.add_faces(eave,ridge)
-                    #roof.add_bottom_plate!
-                    #roof.add_top_plate!roof
-                    #roof.add_end_cap_right!
-                    #roof.add_end_cap_left!
-                    #roof.fill_with_panels!
+                    roof.add_faces
+                    if ((roof.left_type == FLUSH) && (roof.right_type == FLUSH))
+                        roof.add_fascia_end_cap!
+                        #roof.add_top_plate!roof
+                        roof.add_end_cap_right!
+                        roof.add_end_cap_left!
+                        roof.fill_with_panels!(orientation)
+                    end # if
 
                     # place and rotate wall at insertion point
-                    roof = SIP_tools.place_tilt_and_orient_roof(roof,eave,ridge)
+                    roof = SIP_tools.place_tilt_and_orient_roof(roof)
 
                     # end an undo-able session
                     SIP_tools.stop_undo
@@ -105,14 +106,55 @@ module Sketchup
                     return new_object                    
                 end # insert_object_with_points
                 #------------------------------------------------------
+                def self.insert_roof_object(class_type,type,length,width,thickness,x,y,z,plumb_angle_in_degrees,angle_in_degrees,entities_in_object)
+
+                    new_object = class_type.new(parent: entities_in_object, type:type)
+                    new_object.add_faces(length,width,thickness)
+
+                    trans_pt = [x,y,z]
+                    move_transformation = Geom::Transformation.new(trans_pt)
+                    new_object.object.move! move_transformation
+
+                    new_object.rotate!(1,0,0,plumb_angle_in_degrees.degrees,trans_pt)
+                    new_object.rotate!(0,0,1,angle_in_degrees.degrees,trans_pt)
+                    return new_object
+                end #insert_object
+                #------------------------------------------------------
+                def self.insert_roof_object_with_points(class_type,type,pts,thickness,x,y,z,plumb_angle_in_degrees,angle_in_degrees,entities_in_object)
+                    new_object = class_type.new(parent: entities_in_object, type:type)
+                    new_object.add_faces_with_points(pts,thickness)
+
+                    trans_pt = [x,y,z]
+                    move_transformation = Geom::Transformation.new(trans_pt)
+                    new_object.object.move! move_transformation
+
+                    new_object.rotate!(1,0,0,plumb_angle_in_degrees.degrees,trans_pt)
+                    new_object.rotate!(0,0,1,angle_in_degrees.degrees,trans_pt)
+
+                    return new_object                    
+                end # insert_object_with_points
+                #------------------------------------------------------
+                def self.add_roof_panel_next_to_current(panel,direction,new_panel_width)
+                    #add panel
+                    if direction == "Right"
+                        puts("Move by: #{(panel.width+GAP).inch}")
+                        move_by = [panel.current_location.x+panel.width+GAP,panel.current_location.y,panel.thickness]
+                    else
+                        move_by = [-(panel.current_location.x+new_panel.width+GAP),current_location.y,panel.thickness]
+                    end # if
+                    new_panel = self.insert_roof_object(SIP_panel,"SIP",new_panel_width,panel.height,panel.thickness,move_by[0],move_by[1],move_by[2],270,0,panel.object.parent.entities)
+
+                    return new_panel
+                end #add_panel_next_to_current
+                #------------------------------------------------------
                 def self.add_panel_next_to_current(panel,direction,new_panel_width)
                     #add panel
                     new_panel = self.insert_object(SIP_panel,"SIP",new_panel_width,panel.height,panel.thickness,0,0,0,0,panel.object.parent.entities)
 
                     if direction == "Right"
-                        move_by = [panel.current_location.x+panel.width+0.125,0,0]
+                        move_by = [panel.current_location.x+panel.width+GAP,0,0]
                     else
-                        move_by = [-(panel.current_location.x+new_panel.width+0.125),0,0]
+                        move_by = [-(panel.current_location.x+new_panel.width+GAP),0,0]
                     end # if
                     move_transformation = Geom::Transformation.new(move_by)
                     new_panel.object.move! move_transformation
@@ -122,9 +164,9 @@ module Sketchup
                 #------------------------------------------------------
                 def self.flip_all_in_wall
                     entity = SIP_tools.get_first_selection
-                    definition = entity.get_attribute("attributes", "definition")
+                    definition = entity.get_attribute("attributes", DEFINITION)
                     if definition == "Wall"
-                        type = entity.get_attribute("attributes", "type")
+                        type = entity.get_attribute("attributes", TYPE)
                         wall =SIP_object.new(type:type,object:entity,definition:"Wall")                            
                         found_array = wall.entities_in_object.select {|entity| entity.is_a?(Sketchup::ComponentInstance)}
                         point = Geom::Point3d.new(wall.width/2,0,0)

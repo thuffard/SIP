@@ -1,7 +1,7 @@
 module Sketchup
     module Extensions
         module SIP_structures
-            # door installer role
+            # SIP_door_installer plays the role of door installer
             module SIP_door_installer
                 def self.new_door_dialog
                     model = Sketchup.active_model
@@ -10,36 +10,35 @@ module Sketchup
                         wall_object = selections.first
                         if(wall_object.is_a?(Sketchup::ComponentInstance))
                             # get a new SIP_wall class instance
-                            type = wall_object.get_attribute("attributes","type")
-                            definition = wall_object.get_attribute("attributes","definition")
+                            type = wall_object.get_attribute(SIP_DICTIONARY,TYPE)
+                            definition = wall_object.get_attribute(SIP_DICTIONARY,DEFINITION)
                             wall = SIP_wall.new(type:type,definition:definition,object:wall_object)
 
                             prompts = ["Door Height (inches):","Centerline from Edge (inches):","Which Edge","Rough Opening Width (inches):","Rough Opening Height:","Framing Type:"]
-                            defaults = [96.0, 43.5,"Right",36.0,60.0, "Just Bucks"]
+                            defaults = [96.0, 43.5,"Right",36.0,96.0, "Just Bucks"]
                             list = ["","","Right|Left","","","Just Bucks|Panel Header|Beam Header"]
                             if (input = UI.inputbox(prompts, defaults, list, "Insert Door in Wall"))
-                                # if measuring from the right of wall
-                                if input[2] == "Right"
-                                    input[1] = wall.width-input[1]
-                                end # if
+                                header_height = input[0]
+                                center_line = input[1]
+                                measure_from = input[2]
+                                ro_width = input[3]
+                                ro_height = input[4]
+                                structure_type = input[5]
 
-                                # Create points for the rough opening
-                                pts = []
-                                pts[0] = [input[1]-input[3]/2,0,input[0]]
-                                pts[1] = [input[1]-input[3]/2,0,input[0]-input[4]]
-                                pts[2] = [input[1]+input[3]/2,0,input[0]-input[4]]
-                                pts[3] = [input[1]+input[3]/2,0,input[0]]
+                                # if measuring from the right of wall
+                                if measure_from == "Right"
+                                    center_line = wall.width-center_line
+                                end # if
 
                                 # start an undo-able session
                                 model.start_operation('Add Door', true)
 
                                 # add door opening to wall face
-                                door = wall.entities_in_object.add_face pts
-                                SIP_tools.add_materials(door,"foam",false)
-                                door.layer = SIP_tools.add_layer("1 - Windows & Doors")
+                                door = SIP_builder.insert_object(SIP_door,structure_type,ro_height,ro_width,wall.thickness,center_line+ro_width/2,0,header_height-ro_height,270,wall.entities_in_object)
+                                puts("Rough Opening #{door.ro}")
                                 
                                 # add structure               
-                                case input[5]
+                                case structure_type
                                     when "Just Bucks"
                                         puts("Just Bucks")
                                         self.add_just_bucks(wall,door)
@@ -61,33 +60,12 @@ module Sketchup
                 end # new_door_dialog
                 #-----------------------------------------------------
                 def self.add_just_bucks(wall,door)
-                    outline = door.edges
-                    edge_count = 0
-                    point_count = 0
-                    x_pts = []
-                    y_pts = []
-                    z_pts = []
+                    points = door.front_corners_ordered
 
-                    # find, sort edges of window to make header and sill points
-                    while edge_count < outline.count
-                        x_pts[point_count] = outline[edge_count].start.position.x
-                        y_pts[point_count] = outline[edge_count].start.position.y
-                        z_pts[point_count] = outline[edge_count].start.position.z
-                        point_count +=1
-                        x_pts[point_count] = outline[edge_count].end.position.x
-                        y_pts[point_count] = outline[edge_count].end.position.y
-                        z_pts[point_count] = outline[edge_count].end.position.z
-                        point_count +=1
-                        edge_count +=1
-                    end # while
-                    x_pts.sort!
-                    y_pts.sort!
-                    z_pts.sort!
-
-                    header_start = [x_pts.first,y_pts.first,z_pts.last]
-                    header_end = [x_pts.last,y_pts.first,z_pts.last]
-                    sill_start = [x_pts.first,y_pts.first,z_pts.first]
-                    sill_end = [x_pts.last,y_pts.first,z_pts.first]
+                    header_start = [points[1].x,points[1].y,points[1].z]
+                    header_end = [points[2].x,points[2].y,points[2].z]
+                    sill_start = [points[0].x,points[0].y,points[0].z]
+                    sill_end = [points[3].x,points[3].y,points[3].z]
 
                     # insert header plate
                     lumber_component = SIP_builder.insert_object(SIP_2x,"Buck",header_start.distance(header_end)+3,1.5,wall.thickness-1,header_start.x-1.5,0.5,header_start.z,0,wall.entities_in_object)
@@ -95,38 +73,15 @@ module Sketchup
                     # insert side bucks
                     lumber_component = SIP_builder.insert_object(SIP_2x,"Buck",header_start.z-1.5,1.5,wall.thickness-1,sill_start.x,0.5,1.5,270,wall.entities_in_object)
                     lumber_component = SIP_builder.insert_object(SIP_2x,"Buck",header_end.z-1.5,1.5,wall.thickness-1,sill_end.x+1.5,0.5,1.5,270,wall.entities_in_object)
-
-                    # pushpull window in wall
-                    window.set_attribute("attributes","type","door side")
-                    door.pushpull(wall.thickness)
                 end # add_just_bucks
                 #------------------------------------------------------
                 def self.add_panel_header(wall,door)
-                    outline = door.edges
-                    edge_count = 0
-                    point_count = 0
-                    x_pts = []
-                    y_pts = []
-                    z_pts = []
-                    while edge_count < outline.count
-                        x_pts[point_count] = outline[edge_count].start.position.x
-                        y_pts[point_count] = outline[edge_count].start.position.y
-                        z_pts[point_count] = outline[edge_count].start.position.z
-                        point_count +=1
-                        x_pts[point_count] = outline[edge_count].end.position.x
-                        y_pts[point_count] = outline[edge_count].end.position.y
-                        z_pts[point_count] = outline[edge_count].end.position.z
-                        point_count +=1
-                        edge_count +=1
-                    end # while
-                    x_pts.sort!
-                    y_pts.sort!
-                    z_pts.sort!
+                    points = door.front_corners_ordered
 
-                    header_start = [x_pts.first,y_pts.first,z_pts.last]
-                    header_end = [x_pts.last,y_pts.first,z_pts.last]
-                    sill_start = [x_pts.first,y_pts.first,z_pts.first]
-                    sill_end = [x_pts.last,y_pts.first,z_pts.first]
+                    header_start = [points[1].x,points[1].y,points[1].z]
+                    header_end = [points[2].x,points[2].y,points[2].z]
+                    sill_start = [points[0].x,points[0].y,points[0].z]
+                    sill_end = [points[3].x,points[3].y,points[3].z]
 
                     # insert header plate
                     lumber_component = SIP_builder.insert_object(SIP_2x,"Buck",header_start.distance(header_end)+3,1.5,wall.thickness-1,header_start.x-1.5,0.5,header_start.z,0,wall.entities_in_object)
@@ -154,38 +109,15 @@ module Sketchup
                     # insert king studs
                     lumber_component = SIP_builder.insert_object(SIP_2x,"King",wall.height-3,1.5,wall.thickness-1,sill_start.x-1.5,0.5,1.5,270,wall.entities_in_object)
                     lumber_component = SIP_builder.insert_object(SIP_2x,"King",wall.height-3,1.5,wall.thickness-1,sill_end.x+3.0,0.5,1.5,270,wall.entities_in_object)
-
-                    # pushpull window in wall
-                    window.set_attribute("attributes","type","door side")
-                    door.pushpull(wall.thickness)
                 end # add_panel_header
                 #------------------------------------------------------
                 def self.add_beam_header(wall,door)
-                    outline = door.edges
-                    edge_count = 0
-                    point_count = 0
-                    x_pts = []
-                    y_pts = []
-                    z_pts = []
-                    while edge_count < outline.count
-                        x_pts[point_count] = outline[edge_count].start.position.x
-                        y_pts[point_count] = outline[edge_count].start.position.y
-                        z_pts[point_count] = outline[edge_count].start.position.z
-                        point_count +=1
-                        x_pts[point_count] = outline[edge_count].end.position.x
-                        y_pts[point_count] = outline[edge_count].end.position.y
-                        z_pts[point_count] = outline[edge_count].end.position.z
-                        point_count +=1
-                        edge_count +=1
-                    end # while
-                    x_pts.sort!
-                    y_pts.sort!
-                    z_pts.sort!
+                    points = door.front_corners_ordered
 
-                    header_start = [x_pts.first,y_pts.first,z_pts.last]
-                    header_end = [x_pts.last,y_pts.first,z_pts.last]
-                    sill_start = [x_pts.first,y_pts.first,z_pts.first]
-                    sill_end = [x_pts.last,y_pts.first,z_pts.first]
+                    header_start = [points[1].x,points[1].y,points[1].z]
+                    header_end = [points[2].x,points[2].y,points[2].z]
+                    sill_start = [points[0].x,points[0].y,points[0].z]
+                    sill_end = [points[3].x,points[3].y,points[3].z]
 
                     # insert header beam
                     beam_component = SIP_builder.insert_object(SIP_insulbeam,"Header",header_start.distance(header_end)+3,11.25,wall.thickness-1,header_start.x-1.5,0.5,wall.height-11.25,0,wall.entities_in_object)
@@ -211,10 +143,6 @@ module Sketchup
                     # insert king studs
                     lumber_component = SIP_builder.insert_object(SIP_2x,"King",wall.height-3,1.5,wall.thickness-1,sill_start.x-1.5,0.5,1.5,270,wall.entities_in_object)
                     lumber_component = SIP_builder.insert_object(SIP_2x,"King",wall.height-3,1.5,wall.thickness-1,sill_end.x+3.0,0.5,1.5,270,wall.entities_in_object)
-
-                    # pushpull window in wall
-                    window.set_attribute("attributes","type","door side")
-                    door.pushpull(wall.thickness)
                 end # add_panel_header
             end # SIP_window
         end # SIP_structures

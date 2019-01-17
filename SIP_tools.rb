@@ -1,4 +1,4 @@
-require 'sketchup.rb'
+#require 'sketchup.rb'
 
 module Sketchup
     module Extensions
@@ -43,15 +43,15 @@ module Sketchup
                     end
                 end # where_is_point
                 #------------------------------------------------------
-                def self.array_of_point_to_array_of_array_points(array_of_points)
+                def self.array_of_vertexes_to_array_of_array_points(array_of_points)
                     count = 0
                     array_of_array_points = []
                     array_of_points.each {|point|
-                        array_of_array_points[count] = point.to_a
+                        array_of_array_points[count] = point.position.to_a
                         count +=1
                     } # each
                     return array_of_array_points
-                end #array_of_point_to_array_of_array_points
+                end #array_of_vertexes_to_array_of_array_points
                 #------------------------------------------------------
                 def self.array_of_array_points_to_array_of_point(array_of_array_points)
                     count = 0
@@ -93,8 +93,14 @@ module Sketchup
                 end # line
                 #------------------------------------------------------
                 def self.gable_center_line(eave,ridge)
-                    if self.distance_2pts(ridge.first,ridge.last) <= self.distance_2pts(eave.first,eave.last)
-                        # if ridge is less than or equal to eave
+                    if self.distance_2pts(ridge.first,ridge.last) == self.distance_2pts(eave.first,eave.last)
+                        #puts("EQUAL")
+                        mid_eave = Geom::Point3d.linear_combination(0.5, eave.first, 0.5, eave.last)
+                        mid_ridge = mid_eave.project_to_line(self.line(ridge.first,ridge.last))
+                        #puts("Mid_eave: #{mid_eave}")
+                        #puts("Mid_ridge: #{mid_ridge}")    
+                    elsif self.distance_2pts(ridge.first,ridge.last) < self.distance_2pts(eave.first,eave.last)
+                        # if ridge is less than eave
                         mid_ridge = Geom::Point3d.linear_combination(0.5, ridge.first, 0.5, ridge.last)
                         mid_eave = mid_ridge.project_to_line(self.line(eave.first,eave.last))
                     else
@@ -113,7 +119,19 @@ module Sketchup
                     center_line = self.gable_center_line(eave,ridge)
                     mid_eave = center_line.first
                     mid_ridge = center_line.last
-                    if (mid_ridge[0]<mid_eave[0]) && (mid_ridge[1]<mid_eave[1])#
+                    if (mid_ridge[0]<mid_eave[0]) && ((mid_ridge[1]-mid_eave[1]).abs < 0.001)
+                        puts("Found Right")
+                        return_value = "Right"
+                    elsif (mid_ridge[0]>mid_eave[0]) && ((mid_ridge[1]-mid_eave[1]).abs < 0.001)
+                        puts("Found Left")
+                        return_value = "Left"   
+                    elsif ((mid_ridge[0]-mid_eave[0]).abs < 0.001) && (mid_ridge[1]>mid_eave[1])
+                        puts("Found Bottom")
+                        return_value = "Bottom"    
+                    elsif ((mid_ridge[0]-mid_eave[0]).abs <0.001) && (mid_ridge[1]<mid_eave[1])
+                        puts("Found Top")
+                        return_value = "Top"
+                    elsif ((mid_ridge[0]<mid_eave[0]) && (mid_ridge[1]<mid_eave[1]))#
                         puts("Found NorthEast")
                         return_value = "NorthEast"
                     elsif (mid_ridge[0]>mid_eave[0]) && (mid_ridge[1]<mid_eave[1])#
@@ -125,47 +143,11 @@ module Sketchup
                     elsif (mid_ridge[0]<mid_eave[0]) && (mid_ridge[1]>mid_eave[1])
                         puts("Found SouthEast")
                         return_value = "SouthEast"
-                    elsif (mid_ridge[0]<mid_eave[0]) && (mid_ridge[1]==mid_eave[1])
-                        puts("Right")
-                        return_value = "Right"
-                    elsif (mid_ridge[0]>mid_eave[0]) && (mid_ridge[1]==mid_eave[1])
-                        puts("Left")
-                        return_value = "Left"   
-                    elsif (mid_ridge[0]==mid_eave[0]) && (mid_ridge[1]>mid_eave[1])
-                        puts("Bottom")
-                        return_value = "Bottom"    
-                    elsif (mid_ridge[0]==mid_eave[0]) && (mid_ridge[1]<mid_eave[1])
-                        puts("Top")
-                        return_value = "Top"
+                    else
+                        UI.message("ERROR MESSAGE#{self}:QUADRANT CALC DID NOT FIND A VALID QUADRANT")
                     end # if
                     return return_value
                 end # roof_quadrant
-                #------------------------------------------------------
-                def self.roof_insertion_point(eave, ridge)
-                    eave_pt1 = eave.first
-                    eave_pt2 = eave.last
-
-                    case self.roof_quadrant(eave,ridge)
-                        when "NorthEast"
-                            point = eave_pt2
-                        when "NorthWest"
-                            point = eave_pt2
-                        when "SouthWest"
-                            point = eave_pt1
-                        when "SouthEast"
-                            point = eave_pt1
-                        when "Right"
-                            point = eave_pt1
-                        when "Left"
-                            point = eave_pt2
-                        when "Bottom"
-                            point = eave_pt1
-                        when "Top"
-                            point = eave_pt2
-                    end # case
-                    #puts("Insertion Point:(#{point[0].inch},#{point[1].inch},#{point[2].inch})")
-                    return point
-                end # roof_insertion_point
                 #------------------------------------------------------
                 def self.roof_rotate_angle(eave, ridge)
                     eave_pt1 = eave.first
@@ -253,18 +235,38 @@ module Sketchup
                     return radians
                 end # radians_from_pitch
                 #------------------------------------------------------
+                def self.mid_point?(mid_point,point1,point2)
+                    mid_point = Geom::Point3d.new(mid_point)
+                    point1 = Geom::Point3d.new(point1)
+                    point2 = Geom::Point3d.new(point2)
+
+                    if mid_point.on_line?([point1,point2])
+                        distance1 = mid_point.distance(point1)
+                        distance2 = mid_point.distance(point2)
+                        distance3 = point1.distance(point2)
+                        if distance1 < distance3 && distance2 < distance3
+                            return true
+                        else
+                            return false
+                        end # if
+                    else
+                        return false
+                    end # if                    
+                end # mid_point?
+                #------------------------------------------------------
                 def self.corners(selection)
                     corners = []
                     point_count = 0
-                    selection.each {|entity|    
-                        if entity.is_a?(Sketchup::Face)
+#                    selection.each {|entity|    
+                        if selection.is_a?(Sketchup::Face)
                             #UI.messagebox("Found a Face")
-                            entity.edges.each {|edge|
-                                corners[point_count] = edge.start.position.to_a
+                            selection.outer_loop.vertices.each {|point|
+                                corners[point_count] = point.position.to_a
+                                #puts("Point[#{point_count}]: #{corners[point_count]}")
                                 point_count +=1
-                                corners[point_count] = edge.end.position.to_a
-                                point_count +=1
-                            }
+                            } # each
+                        end # if
+=begin
                         elsif entity.is_a?(Sketchup::ComponentInstance)
                             #UI.messagebox("Found a ComponentInstance")
                             entity.definition.entities.each {|entities_inside_wall|
@@ -285,9 +287,28 @@ module Sketchup
                             #UI.messagebox("Found something else: #{entity}")
                         end # if
                     } #each entity
-                    corners.uniq!
-                    corners.sort_by! {|point| point[2]} # each corner found
-                    return corners
+=end
+                    corner_count = 0
+                    return_count = 0
+                    return_value = []
+                    while corner_count < corners.count
+                        if corner_count == 0
+                            prior_count = (corners.count-1)
+                        else
+                            prior_count = corner_count - 1
+                        end # if
+                        if corner_count == (corners.count - 1)
+                            next_count = 0
+                        else
+                            next_count = (corner_count + 1)
+                        end # if
+                        if !(SIP_tools.mid_point?(corners[corner_count],corners[prior_count],corners[next_count]))
+                            return_value[return_count] = corners[corner_count]
+                            return_count += 1
+                        end # if
+                        corner_count += 1
+                    end # while
+                    return return_value
                 end # corners
                 #------------------------------------------------------
                 def self.display_point_array(point)
@@ -313,8 +334,9 @@ module Sketchup
                     }
                 end # precision
                 #------------------------------------------------------
-                def self.sort_by_index(arr, reverse, *idx_order)
-                    return_value = arr.sort_by { |a| a.values_at(*idx_order)}
+                # array is sorted by indexes at *indx_order in that order
+                def self.sort_by_index(array, reverse, *idx_order)
+                    return_value = array.sort_by { |a| a.values_at(*idx_order)}
                     if reverse
                         return_value.reverse!
                     end # if
@@ -546,11 +568,11 @@ module Sketchup
                         face.back_material.alpha = 0.75
                         return true
                     elsif type == "ex_roof"
-                        color_info = [254,222,173]
+                        color_info = [100,94,255]
                         face.material = self.get_material(color_info,type)
                         face.material.alpha = 0.5
                         face.back_material = self.get_material(color_info,type)
-                        face.back_material.alpha = 0.5
+                        face.back_material.alpha = 0.8
                         return true
                     elsif type == "in_roof"
                         color_info = [254,222,173]
@@ -579,6 +601,13 @@ module Sketchup
                         face.material.alpha = 0.1
                         face.back_material = self.get_material(color_info,type)
                         face.back_material.alpha = 0.1
+                        return true
+                    elsif type == "window or door"
+                        color_info = [187,187,187]
+                        face.material = self.get_material(color_info,type)
+                        face.material.alpha = 0.75
+                        face.back_material = self.get_material(color_info,type)
+                        face.back_material.alpha = 0.75
                         return true
                     else
                         return false #leave default color
@@ -657,8 +686,8 @@ module Sketchup
                     end # if
                     if entity.is_a?(Sketchup::ComponentInstance)
                         #self.display_insertion_point(entity)
-                        definition = entity.get_attribute("attributes","definition")
-                        type = entity.get_attribute("attributes","type")
+                        definition = entity.get_attribute(SIP_DICTIONARY,DEFINITION)
+                        type = entity.get_attribute(SIP_DICTIONARY,TYPE)
                         selected = SIP_object.new(type:type,definition:definition,object:entity)
                         selected.display_information
                     end # if 
@@ -798,13 +827,13 @@ module Sketchup
                     return height
                 end # find_selected_height
                 #------------------------------------------------------
-                def self.place_tilt_and_orient_roof(roof,eave,ridge)
+                def self.place_tilt_and_orient_roof(roof)
                     # place, tilt and rotate roof at insertion point
                     roof_component = roof.object
                     pitch_in_radians = SIP_tools.radians_from_pitch(roof.pitch)
 
                     # place roof
-                    insertion_point = Geom::Point3d.new(SIP_tools.roof_insertion_point(eave,ridge))
+                    insertion_point = Geom::Point3d.new(roof.eave.first)
                     puts("Insertion point: #{insertion_point}")
                     move_transformation = Geom::Transformation.new(insertion_point)
                     roof_component.move! move_transformation
@@ -816,7 +845,7 @@ module Sketchup
 
                     # align with wall
                     vector = Geom::Vector3d.new(0,0,1)
-                    angle_in_radians = SIP_tools.roof_rotate_angle(eave,ridge)
+                    angle_in_radians = SIP_tools.roof_rotate_angle(roof.eave,roof.ridge)
                     puts("Rotation angle: #{angle_in_radians.radians}")
                     rotation_transformation = Geom::Transformation.rotation(insertion_point, vector,angle_in_radians) 
                     roof_component.transform! rotation_transformation
@@ -936,7 +965,7 @@ module Sketchup
                 #------------------------------------------------------
                 def self.is_a_window_or_door_face?(entity)
                     if entity.is_a?(Sketchup::Face)
-                        if (entity.get_attribute("attributes","type")=="window side") ||  (entity.get_attribute("attributes","type")=="door side")
+                        if (entity.get_attribute(SIP_DICTIONARY,TYPE)=="window side") ||  (entity.get_attribute(SIP_DICTIONARY,TYPE)=="door side")
                             puts("Found a window or door side")
                             return true
                         else
@@ -947,28 +976,26 @@ module Sketchup
                     end # if
                 end # is_a_window_or_door_face?
                 #------------------------------------------------------
-                def self.eave_overhang_hypot(pitch,eave_overhang)
+                def self.pitch_hypot(pitch,length)
                     #radians = SIP_tools.radians_from_pitch(pitch)
-                    eave_overhang_hypot = (Math::hypot(12,pitch)/12) * eave_overhang
+                    pitch_hypot = (Math::hypot(12,pitch)/12) * length
 
-                    return eave_overhang_hypot                    
+                    return pitch_hypot                    
                 end # eave_overhang_hypot
                 #------------------------------------------------------
-                def self.eave_rake_extention(point1,point2,pitch,eave_overhang)
-                    hypot_length = SIP_tools.distance_2pts(point1,point2)
-                    adjacent_length = SIP_tools.distance_2pts(point1,point2)
+                def self.eave_rake_extention(angle_point,hypot_point,adj_point,pitch,eave_overhang)
+                    hypot_length = SIP_tools.distance_2pts(angle_point,hypot_point)
+                    adjacent_length = SIP_tools.distance_2pts(angle_point,adj_point)
                     overhang_angle_in_radians = Math.acos(adjacent_length/hypot_length)
                     overhang_angle_in_degrees = 90-overhang_angle_in_radians.radians
-                    opposite_length = Math.tan(overhang_angle_in_degrees.degrees)*self.eave_overhang_hypot(pitch,eave_overhang)
+                    #puts("Overhang Angle: #{overhang_angle_in_degrees}")
+                    opposite_length = Math.tan(overhang_angle_in_degrees.degrees)*self.pitch_hypot(pitch,eave_overhang)
 
                     return opposite_length
                 end # eave_rake_extention
 
-
-
-
-
-
+                #------------------------------------------------------
+                #------------------------------------------------------
                 #------------------------------------------------------
                 def self.group_by_walls(faces)
                     result = []

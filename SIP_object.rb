@@ -1,6 +1,6 @@
-# SIP_object base class
 module Sketchup
     module Extensions
+        # SIP_object base class
         module SIP_structures
             class SIP_object
                 attr_reader :type,:layer,:parent,:object,:definition
@@ -26,10 +26,10 @@ module Sketchup
                         @object.definition.name = definition
                         @object.layer = SIP_tools.add_layer(layer)
                         @object.name = type
-                        @object.set_attribute "attributes", "type", type
-                        @object.set_attribute "attributes", "definition", definition
+                        @object.set_attribute SIP_DICTIONARY, TYPE, type
+                        @object.set_attribute SIP_DICTIONARY, DEFINITION, definition
                         
-                        puts("Added:#{@object.get_attribute("attributes","definition")}:type:#{@object.get_attribute("attributes","type")}")
+                        puts("Added:#{@object.get_attribute(SIP_DICTIONARY,DEFINITION)}:type:#{@object.get_attribute(SIP_DICTIONARY,TYPE)}")
                         puts("***********************************************")
                     end # if
                     
@@ -98,122 +98,176 @@ module Sketchup
                     end # if
                 end # display_dictionaries
                 #------------------------------------------------------
+                # Returns an array of Point3Ds on the top of the object
                 def top
-                    exterior = find_faces("exterior").first
-                    exterior_pts = exterior.vertices
-                    array = SIP_tools.vertices_to_array_pts(exterior_pts)
-                    return_value = SIP_tools.max_points(array,"")
+                    # get Point3Ds on the front face
+                    points = front_corners_ordered
+
+                    # sort by Z values
+                    points.sort_by! {|point| point.z}
+
+                    # select Point3Ds with Z values equal to highest Z value
+                    max_z_pt = points.last
+                    return_value = points.select {|point| point.z == max_z_pt.z}
+
+                    # sort left to right
+                    return_value.sort_by! {|point| point.x}
+
+                    puts("Points on the Top:")
+                    count = 0
+                    return_value.each {|point| 
+                        puts("Point[#{count}] #{point}")
+                        count += 1
+                    } # each
+
                     return return_value
                 end # top
                 #------------------------------------------------------
+                # Returns an array of Point3Ds on the bottom of the object
                 def bottom
-                    exterior = find_faces("exterior").first
-                    exterior_pts = exterior.vertices
-                    array = SIP_tools.vertices_to_array_pts(exterior_pts)
-                    return_value = SIP_tools.min_points(array,"")
+                    
+                    # get Point3Ds on the front face
+                    points = front_corners_ordered
+                    # sort by Z values
+                    points.sort_by! {|point| point.z}
+
+                    # select Point3Ds with Z values equal to lowest Z value
+                    min_z_pt = points.first
+                    return_value = points.select {|point| point.z == min_z_pt.z}
+
+                    # sort left to right
+                    return_value.sort_by! {|point| point.x}
+
+                    puts("Points on the Bottom:")
+                    count = 0
+                    return_value.each {|point| 
+                        puts("Point[#{count}] #{point}")
+                        count += 1
+                    } # each
+
                     return return_value
                 end # bottom
                 #------------------------------------------------------
+                # Returns an array of Point3Ds on the right of the object
                 def right
-                    exterior = find_faces("exterior").first
-                    exterior_pts = exterior.vertices
-                    array = SIP_tools.vertices_to_array_pts(exterior_pts)
-                    return_value = SIP_tools.sort_by_index(array,false,0)
-                    max_pt = return_value.last
-                    return_value = return_value.select {|point| point[0] == max_pt[0]}
-                    return_value = SIP_tools.sort_by_index(return_value,false,2)
+                    # get Point3Ds on the front face
+                    points = front_corners_ordered
+
+                    # sort by X values
+                    points.sort_by! {|point| point.x}
+
+                    # select Point3Ds with X values equal to max X value
+                    max_x_pt = points.last
+                    return_value = points.select {|point| point.x == max_x_pt.x}
+
+                    # sort bottom to top
+                    return_value.sort_by! {|point| point.z}
+
+                    #puts("Points on the Right:")
+                    #count = 0
+                    #return_value.each {|point| 
+                    #    puts("Point[#{count}] #{point}")
+                    #    count += 1
+                    #} # each
+
                     return return_value
                 end # right
                 #------------------------------------------------------
+                # Returns an array of Point3Ds on the left of the object
                 def left
-                    exterior = find_faces("exterior").first
-                    exterior_pts = exterior.vertices
-                    array = SIP_tools.vertices_to_array_pts(exterior_pts)
-                    return_value = SIP_tools.sort_by_index(array,true,0)
-                    max_pt = return_value.last
-                    return_value = return_value.select {|point| point[0] == max_pt[0]}
-                    return_value = SIP_tools.sort_by_index(return_value,false,2)
+                    # get Point3Ds on the front face
+                    points = front_corners_ordered
+
+                    # sort by X values
+                    points.sort_by! {|point| point.x}
+
+                    # select Point3Ds with X values equal to max X value
+                    min_x_pt = points.first
+                    return_value = points.select {|point| point.x == min_x_pt.x}
+
+                    # sort bottom to top
+                    return_value.sort_by! {|point| point.z}
+
+                    #puts("Points on the Left:")
+                    #count = 0
+                    #return_value.each {|point| 
+                    #    puts("Point[#{count}] #{point}")
+                    #    count += 1
+                    #} # each
+
                     return return_value
                 end # left
                 #------------------------------------------------------
-                def height
+                # return the height of the right side
+                def right_height
+                    right_start_point = right.first
+                    right_finish_point = right.last
 
-                    points = front_corners_ordered
-                    point_count = points.count
-                    left_start_point = points.first
-                    left_finish_point = points[1]
-                    right_start_point = points.last
-                    right_finish_point = points[point_count-2]
+                    right_side_length = right_start_point.distance(right_finish_point)
+                    puts("Right Height: #{right_side_length}")
+
+                    return right_side_length
+                end # left_height
+                #------------------------------------------------------
+                # return the height of the left side
+                def left_height
+                    left_start_point = left.first
+                    left_finish_point = left.last
 
                     left_side_length = left_start_point.distance(left_finish_point)
-                    right_side_length = right_start_point.distance(right_finish_point)
-                    
-                    if right_side_length > left_side_length
-                        return_value = right_side_length
+                    puts("Left Height: #{left_side_length}")
+                    return left_side_length
+                end # left_height
+                #------------------------------------------------------
+                # returns the maximum length between the top and the bottom points
+                # of the left and right sides
+                def height                    
+                    if right_height > left_height
+                        return_value = right_height
                     else
-                        return_value = left_side_length
+                        return_value = left_height
                     end # if
+                    puts("Height: #{return_value}")
                     return return_value
                 end # height
                 #------------------------------------------------------
                 def lower_shoulder_height
-
-                    points = front_corners_ordered
-                    point_count = points.count
-                    left_start_point = points.first
-                    left_finish_point = points[1]
-                    right_start_point = points.last
-                    right_finish_point = points[point_count-2]
-
-
-                    left_side_length = left_start_point.distance(left_finish_point)
-                    right_side_length = right_start_point.distance(right_finish_point)
-                    
-                    if right_side_length < left_side_length
-                        return_value = right_side_length
+                    if right_height < left_height
+                        return_value = right_height
                     else
-                        return_value = left_side_length
+                        return_value = left_height
                     end # if
 
                     return return_value
                 end # lower_shoulder_height
                 #------------------------------------------------------
-                def upper_shoulder_height
-
-                    points = front_corners_ordered
-                    point_count = points.count
-                    left_start_point = points.first
-                    left_finish_point = points[1]
-                    right_start_point = points.last
-                    right_finish_point = points[point_count-2]
-
-
-                    left_side_length = left_start_point.distance(left_finish_point)
-                    right_side_length = right_start_point.distance(right_finish_point)
-                    
-                    if right_side_length > left_side_length
-                        return_value = right_side_length
+                def upper_shoulder_height                    
+                    if right_height > left_height
+                        return_value = right_height
                     else
-                        return_value = left_side_length
+                        return_value = left_height
                     end # if
 
                     return return_value
                 end # upper_shoulder_height
                 #------------------------------------------------------
+                # Returns a length from lower left to lower right
                 def width
-                    points = front_corners_ordered
-                    bottom_start_point = points.first
-                    bottom_finish_point = points.last
-                    return_value = bottom_start_point.distance(bottom_finish_point)
+                    return_value = left_most.distance(right_most)
+                    puts("Width: #{return_value}")
 
                     return return_value
                 end # width
                 #------------------------------------------------------
                 def thickness
                     points = front_corners_ordered
-                    front_start_point = points.first
-                    points = back_corners_ordered
-                    back_start_point = points.first
+                    #puts("Front Thickness Point Array:")
+                    #points.each {|point|
+                    #    puts(point)
+                    #}
+                    front_start_point = points.first 
+                    back_start_point = back_corners_ordered.first
+                    #puts("Thickness Points: #{front_start_point}-#{back_start_point}")
                     return_value = front_start_point.distance(back_start_point)#back_start_point.y - front_start_point.y
                     puts("Thickness: #{return_value}")
 
@@ -227,7 +281,7 @@ module Sketchup
                 end #rotate
                 #------------------------------------------------------
                 def find_faces(type)
-                    found = entities_in_object.select {|entity| entity.get_attribute("attributes","type") == type}
+                    found = entities_in_object.select {|entity| entity.get_attribute(SIP_DICTIONARY,TYPE) == type}
                     if found.nil?
                         UI.messagebox("ERROR MESSAGE: NO EXTERIOR FACE FOUND")
                     end # if
@@ -246,97 +300,118 @@ module Sketchup
                     return insert_point
                 end # current_location
                 #------------------------------------------------------
+                # returns an array of Point3ds for the exterior face
                 def front_corners_ordered
-                    face = find_faces("exterior").first
-    
-                    trans = @object.transformation
-                    new_loop = face.outer_loop
-                    edges = new_loop.edges
-                    count = 1
-                    return_value = []
-                    previous_start = nil
-                    edges.each {|edge|
-                        start_pt = edge.start.position
-                        start_pt.transform! trans
-                        end_pt = edge.end.position
-                        end_pt.transform! trans
-                        if previous_start == start_pt
-                            return_value[count-1] = end_pt
-                        else
-                            return_value[count-1] = start_pt
-                        end # if
-                        count += 1
-                    }
-                    case @object.get_attribute("attributes","type")
-                        when "End Cap","Wall Spline","Side Bucks","Jack","King","Cripple"
-                            return_value.rotate!
-                        when "Top Plate","Bottom Plate","SIP","Wall","Bucks","Eave Wall","Gable Wall","Header Panel","Sill Panel"
-                    else
-                        UI.messagebox("ERROR MESSAGE:#{self}: UNKNOWN TYPE:#{@object.get_attribute("attributes","type")}")
-                    end # case
-
-                    return return_value
+                    return corners_ordered("exterior")
                 end # front_corners_ordered
                 #------------------------------------------------------
+                # returns an array of Point3ds for the interior face
                 def back_corners_ordered
-                    face = find_faces("interior").first
-    
-                    trans = @object.transformation
-                    new_loop = face.outer_loop
-                    edges = new_loop.edges
-                    count = 1
-                    return_value = []
-                    previous_start = nil
-                    edges.each {|edge|
-                        start_pt = edge.start.position
-                        start_pt.transform! trans
-                        end_pt = edge.end.position
-                        end_pt.transform! trans
-                        if previous_start == start_pt
-                            return_value[count-1] = end_pt
-                        else
-                            return_value[count-1] = start_pt
-                        end # if
-                        count += 1
-                    }
-                    case @object.get_attribute("attributes","type")
-                        when "End Cap","Wall Spline","Side Bucks","Jack","King","Cripple"
-                            return_value.rotate!
-                        when "Top Plate","Bottom Plate","SIP","Wall","Bucks","Eave Wall","Gable Wall","Header Panel","Sill Panel"
-                else
-                        UI.messagebox("ERROR MESSAGE:#{self}: UNKNOWN TYPE:#{@object.get_attribute("attributes","type")}")
-                    end # case
-
-                    return return_value
+                    return corners_ordered("interior")
                 end # front_corners_ordered
                 #------------------------------------------------------
+                # Returns an array of Point3D ordered from lower left clockwise
+                # <type> is a dictionary entry describing the face to target
+                def corners_ordered(type)
+                    # get face
+                    face = find_faces(type).first
+
+                    # get transformation of object
+                    trans = @object.transformation
+
+                    # get outer loop of face
+                    new_loop = face.outer_loop.vertices
+                    return_value = []
+                    count = 0
+                    #puts("Raw Face Points:")
+                    # get an array of Point3Ds  transformed!
+                    new_loop.each {|point|
+                        return_value[count] = point.position#.transform! trans
+                        #puts("Face Points[#{count}] #{return_value[count]}")
+                        count += 1
+                    } # each
+                
+                    # find the Point3D with the minimum X value
+                    min_x = MAX_VALUE
+                    min_z = MAX_VALUE
+                    count = 0
+                    min_count = 0
+                    min_x = return_value.select {|point|
+                        if ((point.x <= min_x) && (point.z <= min_z))
+                            min_x = point.x
+                            min_z = point.z
+                            min_count = count
+                        end # if
+                        count += 1
+                    } # each
+
+                    # rotate so that Left Most is in position [0]
+                    return_value.rotate!(min_count)
+
+                    #count = 0
+                    #puts("Ordered Points on the #{type} - Left Most @ position [0]:")
+                    #return_value.each {|point|
+                    #    puts("Point[#{count}] #{point}")
+                    #    count += 1
+                    #} # each
+
+                    return return_value
+                end # corners_ordered
+                #------------------------------------------------------
+                # Returns the lowest z value of call corner points
+                def min_z(array)
+                    min_z = MAX_VALUE
+                    count = 0
+                    min_x = array.select {|point|
+                        if point.z < min_z
+                            min_z = point.z
+                        end # if
+                        count += 1
+                    } # each
+
+                    return min_z
+                end # min_z
+                #------------------------------------------------------
+                # Returns the Left Bottom Point3D
                 def left_most
-                    points = front_corners_ordered
+                    points = bottom
+
                     left_pt = points.first
-                    distance = @object.parent.insertion_point.distance(left_pt)
+                    
+                    distance = MAX_VALUE
                     points.each {|point|
-                        if @object.parent.insertion_point.distance(point) < distance
+                        if point.distance(left_pt) < distance
+                            distance = point.distance(left_pt)
                             left_pt = point
                         end # if
                     }
+
+                    puts("Lower Left: #{left_pt}")
                     return left_pt
-                end
+                end # left_most
                 #------------------------------------------------------
+                # Returns the Right Bottom Point3D
                 def right_most
                     points = front_corners_ordered
                     right_pt = points.first
-                    distance = @object.parent.insertion_point.distance(right_pt)
+                    lookup = min_z(points)
+                    points.select! {|point| point.z == lookup}
+                    
+                    distance = 0
                     points.each {|point|
-                        if @object.parent.insertion_point.distance(point) > distance
+                        if point.distance(right_pt) > distance
+                            distance = point.distance(right_pt)
                             right_pt = point
                         end # if
                     }
+
+                    puts("Lower Right: #{right_pt}")
                     return right_pt
-                end
+                end # left_most
                 #------------------------------------------------------
                 def display_information
-                    puts("Attribute Type: #{@object.get_attribute("attributes","type")}")
-                    puts("Attribute Definition: #{@object.get_attribute("attributes","definition")}")
+                    puts("Attribute Type: #{@object.get_attribute(SIP_DICTIONARY,TYPE)}")
+                    puts("Attribute Definition: #{@object.get_attribute(SIP_DICTIONARY,DEFINITION)}")
                     puts("Definition: #{@definition}")
                     puts("Type: #{@type}")
                     puts("Parent: #{@parent}")

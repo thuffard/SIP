@@ -1,6 +1,7 @@
 module Sketchup
     module Extensions
         module SIP_structures
+            #SIP_bs class represents all block splines in the model
             class SIP_bs < SIP_object
                 attr_reader #layer:
                 def post_initialize(**opts)
@@ -24,7 +25,7 @@ module Sketchup
                     pts[2] = [length,0,width]
                     pts[3] = [0,0,width]
                     face = entities_in_object.add_face pts
-                    face.set_attribute "attributes", "type", "exterior"
+                    face.set_attribute SIP_DICTIONARY, TYPE, LUMBER_SIDE_NAMES[5]
                     SIP_tools.add_materials(face,"skin",true)
                         
                     #add interior face
@@ -33,7 +34,7 @@ module Sketchup
                     pts[2] = [length,thickness,width]
                     pts[3] = [0,thickness,width]
                     face = entities_in_object.add_face pts
-                    face.set_attribute "attributes", "type", "interior"
+                    face.set_attribute SIP_DICTIONARY, TYPE, LUMBER_SIDE_NAMES[4]
                     SIP_tools.add_materials(face,"skin",false)
                     
                     #add side right
@@ -42,7 +43,7 @@ module Sketchup
                     pts[2] = [length,thickness,width]
                     pts[3] = [length,0,width]
                     face = entities_in_object.add_face pts
-                    face.set_attribute "attributes", "type", "right side"
+                    face.set_attribute SIP_DICTIONARY, TYPE, LUMBER_SIDE_NAMES[1]
                     SIP_tools.add_materials(face,"foam",false)
                     
                     #add side left
@@ -51,7 +52,7 @@ module Sketchup
                     pts[2] = [0,thickness,width]
                     pts[3] = [0,0,width]
                     face = entities_in_object.add_face pts
-                    face.set_attribute "attributes", "type", "left side"
+                    face.set_attribute SIP_DICTIONARY, TYPE, LUMBER_SIDE_NAMES[3]
                     SIP_tools.add_materials(face,"foam",false)
                     
                     #add side top
@@ -60,7 +61,7 @@ module Sketchup
                     pts[2] = [length,thickness,width]
                     pts[3] = [length,0,width]
                     face = entities_in_object.add_face pts
-                    face.set_attribute "attributes", "type", "top"
+                    face.set_attribute SIP_DICTIONARY, TYPE, LUMBER_SIDE_NAMES[2]
                     SIP_tools.add_materials(face,"foam",false)
                     
                     #add side bottom
@@ -69,15 +70,15 @@ module Sketchup
                     pts[2] = [length,thickness,0]
                     pts[3] = [length,0,0]
                     face = entities_in_object.add_face pts
-                    face.set_attribute "attributes", "type", "bottom"
+                    face.set_attribute SIP_DICTIONARY, TYPE, LUMBER_SIDE_NAMES[0]
                     SIP_tools.add_materials(face,"foam",false)
-                end # add_BS_faces
+                end # add_faces
                 #------------------------------------------------------
                 def add_faces_with_points(pts,bs_thickness)
                     puts("BS Thickness: #{bs_thickness}")
                     #add skin 1
                     face = entities_in_object.add_face pts
-                    face.set_attribute "attributes", "type", "exterior"
+                    face.set_attribute SIP_DICTIONARY, TYPE, LUMBER_SIDE_NAMES[5]
                     SIP_tools.add_materials(face,"skin",true)
                     
                     #add skin 2
@@ -88,7 +89,7 @@ module Sketchup
                         pt_count +=1
                     } # while
                     face = entities_in_object.add_face pts2
-                    face.set_attribute "attributes", "type", "interior"
+                    face.set_attribute SIP_DICTIONARY, TYPE, LUMBER_SIDE_NAMES[4]
                     SIP_tools.add_materials(face,"skin",true)
                     
                     #add sides
@@ -105,13 +106,13 @@ module Sketchup
                             side_pts[3] = pts[side_count+1]
                         end
                         face = entities_in_object.add_face side_pts
-                        face.set_attribute "attributes", "type", "side"
+                        face.set_attribute SIP_DICTIONARY, TYPE, LUMBER_SIDE_NAMES[side_count]
                         SIP_tools.add_materials(face,"foam",true)
                             side_count +=1
                     end # while
                     
                     return face
-                end # add_bs_by_points
+                end # add_faces_with_points
             end # SIP_bs
         end # SIP_structures
     end # Extensions

@@ -1,7 +1,7 @@
-# SIP_2x class used framing lumber
 module Sketchup
     module Extensions
         module SIP_structures
+            #SIP_2x class represents all 2x lumber in the model
             class SIP_2x < SIP_object
                 attr_reader #layer:
                 #------------------------------------------------------
@@ -26,7 +26,7 @@ module Sketchup
                     pts[2] = [length,0,thickness]
                     pts[3] = [0,0,thickness]
                     face = entities_in_object.add_face pts
-                    face.set_attribute "attributes", "type", "exterior"
+                    face.set_attribute SIP_DICTIONARY, TYPE, LUMBER_SIDE_NAMES[5]
                     SIP_tools.add_materials(face,"2x_wood",true)
                         
                     #add interior face
@@ -35,7 +35,7 @@ module Sketchup
                     pts[2] = [length,width,thickness]
                     pts[3] = [0,width,thickness]
                     face = entities_in_object.add_face pts
-                    face.set_attribute "attributes", "type", "interior"
+                    face.set_attribute SIP_DICTIONARY, TYPE, LUMBER_SIDE_NAMES[4]
                     SIP_tools.add_materials(face,"2x_wood",false)
                     
                     #add side right
@@ -44,7 +44,7 @@ module Sketchup
                     pts[2] = [length,width,thickness]
                     pts[3] = [length,0,thickness]
                     face = entities_in_object.add_face pts
-                    face.set_attribute "attributes", "type", "right side"
+                    face.set_attribute SIP_DICTIONARY, TYPE, LUMBER_SIDE_NAMES[1]
                     SIP_tools.add_materials(face,"2x_wood",false)
                     
                     #add side left
@@ -53,7 +53,7 @@ module Sketchup
                     pts[2] = [0,width,thickness]
                     pts[3] = [0,0,thickness]
                     face = entities_in_object.add_face pts
-                    face.set_attribute "attributes", "type", "left side"
+                    face.set_attribute SIP_DICTIONARY, TYPE, LUMBER_SIDE_NAMES[3]
                     SIP_tools.add_materials(face,"2x_wood",false)
                     
                     #add side top
@@ -62,7 +62,7 @@ module Sketchup
                     pts[2] = [length,width,thickness]
                     pts[3] = [length,0,thickness]
                     face = entities_in_object.add_face pts
-                    face.set_attribute "attributes", "type", "top"
+                    face.set_attribute SIP_DICTIONARY, TYPE, LUMBER_SIDE_NAMES[2]
                     SIP_tools.add_materials(face,"2x_wood",false)
                     
                     #add side bottom
@@ -71,18 +71,19 @@ module Sketchup
                     pts[2] = [length,width,0]
                     pts[3] = [length,0,0]
                     face = entities_in_object.add_face pts
-                    face.set_attribute "attributes", "type", "bottom"
+                    face.set_attribute SIP_DICTIONARY, TYPE, LUMBER_SIDE_NAMES[0]
                     SIP_tools.add_materials(face,"2x_wood",false)
 
                     return face                    
-                end #add_2x_faces
+                end #add_faces
                 #------------------------------------------------------
                 def add_faces_with_points(pts, lumber_thickness)
                     # add exterior face
-                    puts("BS Thickness: #{lumber_thickness}")
+                    puts("2x Thickness: #{lumber_thickness}")
                     #add skin 1
+                    SIP_tools.display_points_array(pts)
                     face = entities_in_object.add_face pts
-                    face.set_attribute "attributes", "type", "exterior"
+                    face.set_attribute SIP_DICTIONARY, TYPE, LUMBER_SIDE_NAMES[5]
                     SIP_tools.add_materials(face,"2x_wood",true)
                     
                     #add skin 2
@@ -93,12 +94,13 @@ module Sketchup
                         pt_count +=1
                     } # while
                     face = entities_in_object.add_face pts2
-                    face.set_attribute "attributes", "type", "interior"
+                    face.set_attribute SIP_DICTIONARY, TYPE, LUMBER_SIDE_NAMES[4]
                     SIP_tools.add_materials(face,"2x_wood",true)
                     
                     #add sides
                     side_count = 0
                     side_pts = []
+                    
                     while side_count < pts.count
                         side_pts[0] = pts[side_count]
                         side_pts[1] = pts2[side_count]
@@ -110,13 +112,21 @@ module Sketchup
                             side_pts[3] = pts[side_count+1]
                         end
                         face = entities_in_object.add_face side_pts
-                        face.set_attribute "attributes", "type", "side"
+                        face.set_attribute SIP_DICTIONARY, TYPE, LUMBER_SIDE_NAMES[side_count]
                         SIP_tools.add_materials(face,"2x_wood",true)
                             side_count +=1
                     end # while
 
                     return face
-                end # add_2x_by_points                
+                end # add_faces               
+                #------------------------------------------------------
+                def mitre_2x(which_end,length)
+                    case which_end
+                    when START
+                    when FINISH
+                    end # case
+                    
+                end
             end # SIP_2x
         end # SIP_structures
     end # Extensions

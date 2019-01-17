@@ -1,7 +1,7 @@
-# SIP_gable class
 module Sketchup
     module Extensions
         module SIP_structures
+            # SIP_gable class represent gable end walls
             class SIP_gable < SIP_object
                 attr_reader :exterior_layer,:interior_layer,:rake,:pitch
                 def post_initialize(**opts)
@@ -87,7 +87,7 @@ module Sketchup
                         end # if
                     end # if
                     face = entities_in_object.add_face pts
-                    face.set_attribute "attributes", "type", "exterior"
+                    face.set_attribute SIP_DICTIONARY, TYPE, "exterior"
                     face.layer = SIP_tools.add_layer("1 - Walls - Exterior")
                     SIP_tools.add_materials(face,"ex_wall",true)
                     
@@ -110,7 +110,7 @@ module Sketchup
                         end # if
                     end # if
                     face = entities_in_object.add_face pts
-                    face.set_attribute "attributes", "type", "interior"
+                    face.set_attribute SIP_DICTIONARY, TYPE, "interior"
                     face.layer = SIP_tools.add_layer("1 - Walls - Interior")
                     SIP_tools.add_materials(face,"in_wall",true)
                     
@@ -121,7 +121,7 @@ module Sketchup
                         pts[2] = [width,thickness,height+(width*pitch/12)]
                         pts[3] = [width,0,height+(width*pitch/12)]
                         face = entities_in_object.add_face pts
-                        face.set_attribute "attributes", "type", "right side"
+                        face.set_attribute SIP_DICTIONARY, TYPE, "right side"
                         face.layer = SIP_tools.add_layer("1 - Walls - Sides")
                         SIP_tools.add_materials(face,"side_wall",true)
                     elsif height > 0
@@ -130,7 +130,7 @@ module Sketchup
                         pts[2] = [width,thickness,height]
                         pts[3] = [width,0,height]
                         face = entities_in_object.add_face pts
-                        face.set_attribute "attributes", "type", "right side"
+                        face.set_attribute SIP_DICTIONARY, TYPE, "right side"
                         face.layer = SIP_tools.add_layer("1 - Walls - Sides")
                         SIP_tools.add_materials(face,"side_wall",true)
                     end # if
@@ -142,7 +142,7 @@ module Sketchup
                         pts[2] = [0,thickness,height+(width*pitch/12)]
                         pts[3] = [0,0,height+(width*pitch/12)]
                         face = entities_in_object.add_face pts
-                        face.set_attribute "attributes", "type", "left side"
+                        face.set_attribute SIP_DICTIONARY, TYPE, "left side"
                         face.layer = SIP_tools.add_layer("1 - Walls - Sides")
                         SIP_tools.add_materials(face,"side_wall",true)
                     elsif height > 0.0
@@ -151,7 +151,7 @@ module Sketchup
                         pts[2] = [0,thickness,height]
                         pts[3] = [0,0,height]
                         face = entities_in_object.add_face pts
-                        face.set_attribute "attributes", "type", "left side"
+                        face.set_attribute SIP_DICTIONARY, TYPE, "left side"
                         face.layer = SIP_tools.add_layer("1 - Walls - Sides")
                         SIP_tools.add_materials(face,"side_wall",true)
                     end # if
@@ -169,7 +169,7 @@ module Sketchup
                         pts[3] = [width,0,height]
                     end
                     face = entities_in_object.add_face pts
-                    face.set_attribute "attributes", "type", "top"
+                    face.set_attribute SIP_DICTIONARY, TYPE, "top"
                     face.layer = SIP_tools.add_layer("1 - Walls - Sides")
                     SIP_tools.add_materials(face,"side_wall",true)
                     
@@ -179,7 +179,7 @@ module Sketchup
                     pts[2] = [width,thickness,0]
                     pts[3] = [width,0,0]
                     face = entities_in_object.add_face pts
-                    face.set_attribute "attributes", "type", "bottom"
+                    face.set_attribute SIP_DICTIONARY, TYPE, "bottom"
                     face.layer = SIP_tools.add_layer("1 - Walls - Sides")
                     SIP_tools.add_materials(face,"side_wall",true)
                 end # add_faces

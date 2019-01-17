@@ -1,7 +1,7 @@
-# SIP_panel class represents the SIPs
 module Sketchup
     module Extensions
         module SIP_structures
+            # SIP_panel class represents the SIPs in the model
             class SIP_panel < SIP_object
                 attr_reader #layer:
                 def post_initialize(**opts)
@@ -24,6 +24,7 @@ module Sketchup
                 #------------------------------------------------------
                 def add_faces(width,height,thickness)
                     #add exterior face
+                    puts("Width: #{width} - Height: #{height} - Thickness: #{thickness}")
 
                     pts = []
                     pts[0] = [0,0,0]
@@ -31,7 +32,7 @@ module Sketchup
                     pts[2] = [width,0,height]
                     pts[3] = [0,0,height]
                     face = entities_in_object.add_face pts
-                    face.set_attribute "attributes", "type", "exterior"
+                    face.set_attribute SIP_DICTIONARY, TYPE, "exterior"
                     SIP_tools.add_materials(face,"skin",true)
                         
                     #add interior face
@@ -40,7 +41,7 @@ module Sketchup
                     pts[2] = [width,thickness,height]
                     pts[3] = [0,thickness,height]
                     face = entities_in_object.add_face pts
-                    face.set_attribute "attributes", "type", "interior"
+                    face.set_attribute SIP_DICTIONARY, TYPE, "interior"
                     SIP_tools.add_materials(face,"skin",false)
                     
                     #add side right
@@ -48,8 +49,10 @@ module Sketchup
                     pts[1] = [width,thickness,0]
                     pts[2] = [width,thickness,height]
                     pts[3] = [width,0,height]
+                    #puts("Right side:")
+                    #SIP_tools.display_points_array(pts)
                     face = entities_in_object.add_face pts
-                    face.set_attribute "attributes", "type", "right side"
+                    face.set_attribute SIP_DICTIONARY, TYPE, "right side"
                     SIP_tools.add_materials(face,"foam",false)
                     
                     #add side left
@@ -58,7 +61,7 @@ module Sketchup
                     pts[2] = [0,thickness,height]
                     pts[3] = [0,0,height]
                     face = entities_in_object.add_face pts
-                    face.set_attribute "attributes", "type", "left side"
+                    face.set_attribute SIP_DICTIONARY, TYPE, "left side"
                     SIP_tools.add_materials(face,"foam",false)
                     
                     #add side top
@@ -67,7 +70,7 @@ module Sketchup
                     pts[2] = [width,thickness,height]
                     pts[3] = [width,0,height]
                     face = entities_in_object.add_face pts
-                    face.set_attribute "attributes", "type", "top"
+                    face.set_attribute SIP_DICTIONARY, TYPE, "top"
                     SIP_tools.add_materials(face,"foam",false)
                     
                     #add side bottom
@@ -76,7 +79,7 @@ module Sketchup
                     pts[2] = [width,thickness,0]
                     pts[3] = [width,0,0]
                     face = entities_in_object.add_face pts
-                    face.set_attribute "attributes", "type", "bottom"
+                    face.set_attribute SIP_DICTIONARY, TYPE, "bottom"
                     SIP_tools.add_materials(face,"foam",false)
                 end # add_panel_faces
                 #------------------------------------------------------
@@ -84,7 +87,7 @@ module Sketchup
                     puts("Panel Thickness: #{panel_thickness}")
                     #add skin 1
                     face = entities_in_object.add_face pts
-                    face.set_attribute "attributes", "type", "exterior"
+                    face.set_attribute SIP_DICTIONARY, TYPE, "exterior"
                     SIP_tools.add_materials(face,"skin",true)
                     
                     #add skin 2
@@ -95,7 +98,7 @@ module Sketchup
                         pt_count +=1
                     } # while
                     face = entities_in_object.add_face pts2
-                    face.set_attribute "attributes", "type", "interior"
+                    face.set_attribute SIP_DICTIONARY, TYPE, "interior"
                     SIP_tools.add_materials(face,"skin",true)
                     
                    
@@ -113,7 +116,7 @@ module Sketchup
                             side_pts[3] = pts[side_count+1]
                         end
                         face = entities_in_object.add_face side_pts
-                        face.set_attribute "attributes", "type", "side"
+                        face.set_attribute SIP_DICTIONARY, TYPE, "side"
                         SIP_tools.add_materials(face,"foam",true)
                         side_count +=1
                     end # while

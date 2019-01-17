@@ -1,4 +1,6 @@
 require 'sketchup.rb'
+require 'enumerator'
+require 'SIPnew/SIP_constants.rb'
 require 'SIPnew/SIP_object.rb'
 require 'SIPnew/wall.rb'
 require 'SIPnew/gable.rb'
@@ -7,17 +9,18 @@ require 'SIPnew/panel.rb'
 require 'SIPnew/2x.rb'
 require 'SIPnew/bs.rb'
 require 'SIPnew/insulbeam.rb'
+require 'SIPnew/window.rb'
+require 'SIPnew/door.rb'
 require 'SIPnew/SIP_tools.rb'
 require 'SIPnew/SIP_builder.rb'
 require 'SIPnew/SIP_window_installer.rb'
 require 'SIPnew/SIP_door_installer.rb'
 require 'SIPnew/SIP_reload.rb'
 
-require 'enumerator'
-
 module Sketchup
     module Extensions
         module SIP_structures
+            #SIP_designer is responsible for interacting with the user
             module SIP_designer
                 #------------------------------------------------------
                 def self.eave_wall_prompt(wall_length_default,wall_height_default)
@@ -95,9 +98,9 @@ module Sketchup
                 end # what_type_of_wall_prompt
                 #------------------------------------------------------
                 def self.gable_roof_prompt
-                    prompts = ["Roof Thickness:","Eave Overhang (inches):","Right Rake Overhang (inches)","Left Rake Overhang (inches)"]
-                    defaults = ["10 1/4''",12.0,12.0,12.0]
-                    list = ["6 1/2''|8 1/4''|10 1/4''|12 1/4''","","",""]
+                    prompts = ["Roof Thickness:","Eave Overhang (inches):","Right Rake Overhang (inches)","Left Rake Overhang (inches)","Plumb Cut Overhang:","Orientation of Panels:"]
+                    defaults = ["10 1/4''",12.0,12.0,12.0,"No","Vertical"]
+                    list = ["6 1/2''|8 1/4''|10 1/4''|12 1/4''","","","","No|Yes","Vertical|Horizontal"]
                     input = UI.inputbox(prompts, defaults, list, "Insert SIP roof")
                     
                     case input[0]
@@ -116,42 +119,73 @@ module Sketchup
                     return input
                 end # gable_roof_prompt
                 #------------------------------------------------------
-                def self.test_dialog
+                def self.new_roof_dialog
                     model = Sketchup.active_model
                     entities = model.active_entities
                     selections = SIP_tools.get_selection
-                    # If a face is selected, draw a roof 
+                    # if a face is selected, draw a roof 
                     if selections.single_object? && (selections[0].is_a?(Sketchup::Face))
-                        roof_face = selections[0]
-                        roof_corners = SIP_tools.corners(selections)
-                        puts("Roof Face Corners:")
-                        SIP_tools.display_points_array(roof_corners)
-                        eave = SIP_tools.min_points(roof_corners,nil)
-                        ridge = SIP_tools.max_points(roof_corners,nil)
+                        selection = selections[0]
+                        normal = selection.normal
+                        if normal[2]<0
+                            selection.reverse!
+                            UI.messagebox("ERROR MESSAGE#{self}: EXPECTING FRONT FACING UP ROOF FACES.  REVERSING FACE")
+                        end # if
 
-                        eave = SIP_tools.min_points(roof_corners,SIP_tools.roof_quadrant(eave,ridge))
-                        ridge = SIP_tools.max_points(roof_corners,SIP_tools.roof_quadrant(eave,ridge))
-                        puts("Eave:")
-                        SIP_tools.display_points_array(eave)
-                        puts("Ridge:")
-                        SIP_tools.display_points_array(ridge)
-                        pitch = SIP_tools.pitch(eave,ridge)
-                        puts("Roof pitch: #{pitch.inch}:12''")
-
+                        # create a prompt to gather info from user about the new roof
                         input = self.gable_roof_prompt
 
                         if input == false
                             puts("Process canceled by user!")
-                        else
-                        
+                        else                       
                             thickness = input[0]
                             eave_overhang = input[1]
                             right_rake_overhang = input[2]
                             left_rake_overhang = input[3]
+                            if input[4] == "No"
+                                eave_style = SQUARE_CUT
+                            else
+                                eave_style = PLUMB_CUT
+                            end # if
+                            orientation = input[5]
                             
                             # add roof
-                            SIP_builder.draw_gable_roof(thickness,eave_overhang,right_rake_overhang,left_rake_overhang,eave,ridge,pitch) 
+                            SIP_builder.draw_gable_roof(selection,thickness,eave_overhang,right_rake_overhang,left_rake_overhang,eave_style,orientation) 
                         end # if
+                    else
+                        UI.messagebox("ERROR MESSAGE#{self}: PLEASE CHOOSE A SINGLE FACE TO CREATE A NEW ROOF")
+                    end # if
+                end # new_roof_dialog
+                #------------------------------------------------------
+                def self.test_dialog
+                    model = Sketchup.active_model
+                    entities = model.active_entities
+                    selections = SIP_tools.get_selection
+                    # if a ComponentInstance is selected, draw a roof 
+                    if selections.single_object? && (selections[0].is_a?(Sketchup::ComponentInstance))
+                        selection = selections[0]
+                        dict_def = selection.get_attribute(SIP_DICTIONARY,DEFINITION)
+                        case dict_def
+                        when "SIP"
+                            puts("Found SIP")
+                            primary = SIP_panel.new(object:selection)
+                            faces = primary.entities_in_object.select {|entity| entity.get_attribute(SIP_DICTIONARY,TYPE)=="exterior"}
+                            face = faces.first
+                            points = face.outer_loop.vertices
+                            outer_points = SIP_tools.array_of_vertexes_to_array_of_array_points(points)
+                            puts("Exterior skin:")
+                            SIP_tools.display_points_array(outer_points)
+
+
+                        when "Roof"
+                            puts("Found Roof")
+                        when "SC2x"
+                            puts("Found SC2x")
+                        when "BS"
+                            puts("Found BS")
+                        else
+                            puts("Unidentified Object")
+                        end # case
                     end # if
                 end # test_dialog
                #------------------------------------------------------
@@ -164,17 +198,17 @@ module Sketchup
                     wall_component = wall_elements.to_component
                     wall_component.name = "Complex Wall"
                     wall_component.definition.name = "Wall"
-                    wall_component.set_attribute("attributes","type","Complex Wall")
-                    wall_component.set_attribute("attributes","definition","Wall")
+                    wall_component.set_attribute(SIP_DICTIONARY,TYPE,"Complex Wall")
+                    wall_component.set_attribute(SIP_DICTIONARY,DEFINITION,"Wall")
                         puts("Creating Complex Wall")
                         new_wall = SIP_wall.new(type:"Complex Wall",object:wall_component)
                     new_wall.entities_in_object.each {|entity|
-                        if entity.get_attribute("attributes","definition") == "Wall"
+                        if entity.get_attribute(SIP_DICTIONARY,DEFINITION) == "Wall"
                             entity.explode
                         end # if
                     } # each
                     exterior_faces = new_wall.entities_in_object.select {|entity|
-                        entity.get_attribute("attributes","type") == "exterior"
+                        entity.get_attribute(SIP_DICTIONARY,TYPE) == "exterior"
                     } # each
                     puts("Found #{exterior_faces.count} exterior faces")
 
@@ -239,7 +273,7 @@ module Sketchup
                 #------------------------------------------------------
                 def self.adjust_next_panel
                     selections = SIP_tools.get_selection
-                    selections = selections.select {|entity| entity.get_attribute("attributes","definition")=="SIP"}
+                    selections = selections.select {|entity| entity.get_attribute(SIP_DICTIONARY,DEFINITION)=="SIP"}
                     if selections.count == 2
                         #UI.messagebox("Found two")
                         
@@ -256,7 +290,7 @@ module Sketchup
                             target_pt = target.left_most.to_a
                             primary_pt = primary.right_most.to_a
                             push = Math.hypot(SIP_tools.x_distance_2pts(target_pt,primary_pt),SIP_tools.y_distance_2pts(target_pt,primary_pt)) + 0.125
-                            faces = target.entities_in_object.select {|entity| entity.get_attribute("attributes","type") == "left side"}
+                            faces = target.entities_in_object.select {|entity| entity.get_attribute(SIP_DICTIONARY,TYPE) == "left side"}
                             face = faces[0]
                             SIP_tools.start_undo("Shrink Panel",true)
                             face.pushpull(push)
@@ -265,7 +299,7 @@ module Sketchup
                             target_pt = target.right_most.to_a
                             primary_pt = primary.left_most.to_a
                             push = Math.hypot(SIP_tools.x_distance_2pts(target_pt,primary_pt),SIP_tools.y_distance_2pts(target_pt,primary_pt)) + 0.125
-                            faces = target.entities_in_object.select {|entity| entity.get_attribute("attributes","type") == "right side"}
+                            faces = target.entities_in_object.select {|entity| entity.get_attribute(SIP_DICTIONARY,TYPE) == "right side"}
                             face = faces[0]
                             SIP_tools.start_undo("Shrink Panel",true)
                             face.pushpull(push)
@@ -278,11 +312,11 @@ module Sketchup
                 end #test_dialog
                 #------------------------------------------------------
                 def self.set_attribute_prompt(selection)
-                    type = selection.get_attribute("attributes","type","not set")
-                    definition = selection.get_attribute("attributes","definition","not set")
+                    type = selection.get_attribute(SIP_DICTIONARY,TYPE,"not set")
+                    definition = selection.get_attribute(SIP_DICTIONARY,DEFINITION,"not set")
                     prompts = ["Dictionary Name:",  "Type Attribute:","Definition Attribute:","Apply to:"]
-                    defaults = ["attributes",type,definition,"All"]
-                    list = ["attributes", "", "","All|One-by-One"]
+                    defaults = [SIP_DICTIONARY,type,definition,"All"]
+                    list = [SIP_DICTIONARY, "", "","All|One-by-One"]
                     input = UI.inputbox(prompts, defaults, list, "Set Attributes")
                     if not(input == false)
                         return input
@@ -299,28 +333,28 @@ module Sketchup
                             prompt = self.set_attribute_prompt(selection)
                             if prompt[1] == "not set"
                                 puts("Delete type: #{prompt[1]}")
-                                selection.delete_attribute(prompt[0],"type")
+                                selection.delete_attribute(prompt[0],TYPE)
                             else
-                                selection.set_attribute(prompt[0],"type",prompt[1])
+                                selection.set_attribute(prompt[0],TYPE,prompt[1])
                             end #if
                             if prompt[2] == "not set"
                                 puts("Delete definition: #{prompt[2]}")
-                                selection.delete_attribute(prompt[0],"definition")
+                                selection.delete_attribute(prompt[0],DEFINITION)
                             else
-                                selection.set_attribute(prompt[0],"definition",prompt[2])
+                                selection.set_attribute(prompt[0],DEFINITION,prompt[2])
                             end #if
                         elsif prompt[3] = "All"
                             if prompt[1] == "not set"
                                 puts("Delete type: #{prompt[1]}")
-                                selection.delete_attribute(prompt[0],"type")
+                                selection.delete_attribute(prompt[0],TYPE)
                             else
-                                selection.set_attribute(prompt[0],"type",prompt[1])
+                                selection.set_attribute(prompt[0],TYPE,prompt[1])
                             end #if
                             if prompt[2] == "not set"
                                 puts("Delete definition: #{prompt[2]}")
-                                selection.delete_attribute(prompt[0],"definition")
+                                selection.delete_attribute(prompt[0],DEFINITION)
                             else
-                                selection.set_attribute(prompt[0],"definition",prompt[2])
+                                selection.set_attribute(prompt[0],DEFINITION,prompt[2])
                             end #if
                                 
                         end # if

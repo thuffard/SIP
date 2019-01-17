@@ -26,7 +26,7 @@ module Sketchup
                     pts[2] = [length,0,thickness]
                     pts[3] = [0,0,thickness]
                     face = entities_in_object.add_face pts
-                    face.set_attribute "attributes", "type", "exterior"
+                    face.set_attribute SIP_DICTIONARY, TYPE, "exterior"
                     SIP_tools.add_materials(face,"lvl",true)
                         
                     #add interior face
@@ -35,7 +35,7 @@ module Sketchup
                     pts[2] = [length,width,thickness]
                     pts[3] = [0,width,thickness]
                     face = entities_in_object.add_face pts
-                    face.set_attribute "attributes", "type", "interior"
+                    face.set_attribute SIP_DICTIONARY, TYPE, "interior"
                     SIP_tools.add_materials(face,"lvl",false)
                     
                     #add side right
@@ -44,7 +44,7 @@ module Sketchup
                     pts[2] = [length,width,thickness]
                     pts[3] = [length,0,thickness]
                     face = entities_in_object.add_face pts
-                    face.set_attribute "attributes", "type", "right side"
+                    face.set_attribute SIP_DICTIONARY, TYPE, "right side"
                     SIP_tools.add_materials(face,"lvl",false)
                     
                     #add side left
@@ -53,7 +53,7 @@ module Sketchup
                     pts[2] = [0,width,thickness]
                     pts[3] = [0,0,thickness]
                     face = entities_in_object.add_face pts
-                    face.set_attribute "attributes", "type", "left side"
+                    face.set_attribute SIP_DICTIONARY, TYPE, "left side"
                     SIP_tools.add_materials(face,"lvl",false)
                     
                     #add side top
@@ -62,7 +62,7 @@ module Sketchup
                     pts[2] = [length,width,thickness]
                     pts[3] = [length,0,thickness]
                     face = entities_in_object.add_face pts
-                    face.set_attribute "attributes", "type", "top"
+                    face.set_attribute SIP_DICTIONARY, TYPE, "top"
                     SIP_tools.add_materials(face,"lvl",false)
                     
                     #add side bottom
@@ -71,7 +71,7 @@ module Sketchup
                     pts[2] = [length,width,0]
                     pts[3] = [length,0,0]
                     face = entities_in_object.add_face pts
-                    face.set_attribute "attributes", "type", "bottom"
+                    face.set_attribute SIP_DICTIONARY, TYPE, "bottom"
                     SIP_tools.add_materials(face,"lvl",false)
 
                     return face                    
@@ -82,7 +82,7 @@ module Sketchup
                     puts("BS Thickness: #{lumber_thickness}")
                     #add skin 1
                     face = entities_in_object.add_face pts
-                    face.set_attribute "attributes", "type", "exterior"
+                    face.set_attribute SIP_DICTIONARY, TYPE, "exterior"
                     SIP_tools.add_materials(face,"lvl",true)
                     
                     #add skin 2
@@ -93,7 +93,7 @@ module Sketchup
                         pt_count +=1
                     } # while
                     face = entities_in_object.add_face pts2
-                    face.set_attribute "attributes", "type", "interior"
+                    face.set_attribute SIP_DICTIONARY, TYPE, "interior"
                     SIP_tools.add_materials(face,"lvl",true)
                     
                     #add sides
@@ -110,7 +110,7 @@ module Sketchup
                             side_pts[3] = pts[side_count+1]
                         end
                         face = entities_in_object.add_face side_pts
-                        face.set_attribute "attributes", "type", "side"
+                        face.set_attribute SIP_DICTIONARY, TYPE, "side"
                         SIP_tools.add_materials(face,"lvl",true)
                             side_count +=1
                     end # while

@@ -45,6 +45,9 @@ module Sketchup
                 menu.add_item("Add SIP Gable Wall") {
                     SIP_designer.new_gable_wall_dialog
                 }
+                menu.add_item("Add SIP Roof") {
+                    SIP_designer.new_roof_dialog
+                }
                 menu.add_item("Add Window") {
                     SIP_window_installer.new_window_dialog
                 }
