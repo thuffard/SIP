@@ -1,26 +1,7 @@
-require 'sketchup.rb'
-require 'enumerator'
-require 'SIPnew/SIP_constants.rb'
-require 'SIPnew/SIP_object.rb'
-require 'SIPnew/wall.rb'
-require 'SIPnew/gable.rb'
-require 'SIPnew/roof.rb'
-require 'SIPnew/panel.rb'
-require 'SIPnew/2x.rb'
-require 'SIPnew/bs.rb'
-require 'SIPnew/insulbeam.rb'
-require 'SIPnew/window.rb'
-require 'SIPnew/door.rb'
-require 'SIPnew/SIP_tools.rb'
-require 'SIPnew/SIP_builder.rb'
-require 'SIPnew/SIP_window_installer.rb'
-require 'SIPnew/SIP_door_installer.rb'
-require 'SIPnew/SIP_reload.rb'
-
 module Sketchup
     module Extensions
         module SIP_structures
-            #SIP_designer is responsible for interacting with the user
+            #SIP_designer is responsible for interacting with the user and coordinating with the SIP_builder module
             module SIP_designer
                 #------------------------------------------------------
                 def self.eave_wall_prompt(wall_length_default,wall_height_default)
@@ -99,7 +80,7 @@ module Sketchup
                 #------------------------------------------------------
                 def self.gable_roof_prompt
                     prompts = ["Roof Thickness:","Eave Overhang (inches):","Right Rake Overhang (inches)","Left Rake Overhang (inches)","Plumb Cut Overhang:","Orientation of Panels:"]
-                    defaults = ["10 1/4''",12.0,12.0,12.0,"No","Vertical"]
+                    defaults = ["8 1/4''",0.0,0.0,0.0,"No","Vertical"]
                     list = ["6 1/2''|8 1/4''|10 1/4''|12 1/4''","","","","No|Yes","Vertical|Horizontal"]
                     input = UI.inputbox(prompts, defaults, list, "Insert SIP roof")
                     
@@ -157,319 +138,110 @@ module Sketchup
                     end # if
                 end # new_roof_dialog
                 #------------------------------------------------------
-                def self.test_dialog
-                    model = Sketchup.active_model
-                    entities = model.active_entities
-                    selections = SIP_tools.get_selection
-                    # if a ComponentInstance is selected, draw a roof 
-                    if selections.single_object? && (selections[0].is_a?(Sketchup::ComponentInstance))
-                        selection = selections[0]
-                        dict_def = selection.get_attribute(SIP_DICTIONARY,DEFINITION)
-                        case dict_def
-                        when "SIP"
-                            puts("Found SIP")
-                            primary = SIP_panel.new(object:selection)
-                            faces = primary.entities_in_object.select {|entity| entity.get_attribute(SIP_DICTIONARY,TYPE)=="exterior"}
-                            face = faces.first
-                            points = face.outer_loop.vertices
-                            outer_points = SIP_tools.array_of_vertexes_to_array_of_array_points(points)
-                            puts("Exterior skin:")
-                            SIP_tools.display_points_array(outer_points)
-
-
-                        when "Roof"
-                            puts("Found Roof")
-                        when "SC2x"
-                            puts("Found SC2x")
-                        when "BS"
-                            puts("Found BS")
-                        else
-                            puts("Unidentified Object")
-                        end # case
-                    end # if
-                end # test_dialog
-               #------------------------------------------------------
-                def self.combine_wall_faces
-                    model = Sketchup.active_model
-                    entities = model.active_entities
-                    selections = SIP_tools.get_selection
-                    SIP_tools.start_undo("Adding Components to a New Wall",true)
-                    wall_elements = entities.add_group(selections)
-                    wall_component = wall_elements.to_component
-                    wall_component.name = "Complex Wall"
-                    wall_component.definition.name = "Wall"
-                    wall_component.set_attribute(SIP_DICTIONARY,TYPE,"Complex Wall")
-                    wall_component.set_attribute(SIP_DICTIONARY,DEFINITION,"Wall")
-                        puts("Creating Complex Wall")
-                        new_wall = SIP_wall.new(type:"Complex Wall",object:wall_component)
-                    new_wall.entities_in_object.each {|entity|
-                        if entity.get_attribute(SIP_DICTIONARY,DEFINITION) == "Wall"
-                            entity.explode
-                        end # if
-                    } # each
-                    exterior_faces = new_wall.entities_in_object.select {|entity|
-                        entity.get_attribute(SIP_DICTIONARY,TYPE) == "exterior"
-                    } # each
-                    puts("Found #{exterior_faces.count} exterior faces")
-
-                    exterior_faces.sort! {|faceA,faceB|
-                        if SIP_tools.highest_x?(faceA) > SIP_tools.highest_x?(faceB)
-                            puts("return 1")
-                            1
-                        else
-                            puts("return 1")
-                            -1
-                        end # if
-                    }
-
-                    mesh = Geom::PolygonMesh.new
-                    face_count = 1
-                    while face_count < exterior_faces.count
-                        closest = SIP_tools.closets_two_points(exterior_faces[face_count-1],exterior_faces[face_count])
-                        connection = SIP_tools.connection_face(closest,exterior_faces[face_count-1],exterior_faces[face_count])
-                        polygon_index = mesh.add_polygon(connection)
-                        puts("Connection Polygon: #{polygon_index}")
-                        face_count += 1
-                    end # while
-                    
-                    points = []
-                    point_count = 0
-                    exterior_faces.each {|face|
-                        vertices = face.outer_loop.vertices
-                        vertices.each {|point| 
-                            points[point_count] = point.position
-                            puts("          Adding a point to mesh: #{point.position}")
-                            point_count += 1
-                        } # each
-                        polygon_index = mesh.add_polygon(points)
-                        puts("Adding Polygon: #{polygon_index}")
-                        points = []
-                        point_count = 0
-                    } # each
-                    # Create a new group that we will populate with the mesh.
-                    
-                    new_face = new_wall.entities_in_object.add_group#Sketchup.active_model.active_entities.add_group 
-                    smooth_flags = Geom::PolygonMesh::NO_SMOOTH_OR_HIDE
-                    new_face.entities.add_faces_from_mesh(mesh, smooth_flags)
-                    puts("Found #{new_face.entities.count} faces in New_Face")
-                    faces = new_face.entities.select {|entity|entity.is_a?(Sketchup::Face)}
-                    edges = []
-                    edge_count = 0
-                    faces.each {|face|
-                        face.edges.each {|edge|
-                            if edge.faces.count > 1
-                                puts("Face edges: #{edge.faces.count}")
-                                edges[edge_count] = edge
-                                edge_count += 1
-                            end #if
-                        }
-                    }
-                    edges.uniq!
-                    edges.each {|edge| edge.erase!}
-
-                    #wall.add_faces(width,height,thickness)
-                    SIP_tools.stop_undo
-                end # combine_wall_faces
-                #------------------------------------------------------
-                def self.adjust_next_panel
-                    selections = SIP_tools.get_selection
-                    selections = selections.select {|entity| entity.get_attribute(SIP_DICTIONARY,DEFINITION)=="SIP"}
-                    if selections.count == 2
-                        #UI.messagebox("Found two")
+                def self.new_beam_prompt(beam_length_default)
+                    if not(beam_length_default.nil?)
+                        beam_length_default = beam_length_default.to_f
+                        prompts = ["Beam Width (inches):","Beam Depth (inches):","Post @ Right:","Post @ Left:","Beam Length (inches):"]
+                        defaults = ["5 1/2''","24''","Yes","Yes",beam_length_default.inch]
+                        list = ["3 1/2''|5 1/2''","11 7/8''|14''|15''|16''|18''|21''|22 1/2''|24''","Yes|No","No|Yes",""]
+                        input = UI.inputbox(prompts, defaults, list, "Insert Glulam Beam")
                         
-                        primary = SIP_panel.new(object:selections[0])
-                        target = SIP_panel.new(object:selections[1])
-                        origin_pt = target.object.parent.insertion_point
-                    
-                        #puts("Left most for Primary: #{primary.left_most}")
-                        puts("Right most for Primary: #{primary.right_most}")
-
-                        puts("Left most for Target: #{target.left_most}")
-                        #puts("Right most for Target: #{target.right_most}")
-                        if target.left_most.distance(origin_pt) > primary.left_most.distance(origin_pt)
-                            target_pt = target.left_most.to_a
-                            primary_pt = primary.right_most.to_a
-                            push = Math.hypot(SIP_tools.x_distance_2pts(target_pt,primary_pt),SIP_tools.y_distance_2pts(target_pt,primary_pt)) + 0.125
-                            faces = target.entities_in_object.select {|entity| entity.get_attribute(SIP_DICTIONARY,TYPE) == "left side"}
-                            face = faces[0]
-                            SIP_tools.start_undo("Shrink Panel",true)
-                            face.pushpull(push)
-                            SIP_tools.stop_undo
-                        elsif target.right_most.distance(origin_pt) > primary.left_most.distance(origin_pt)
-                            target_pt = target.right_most.to_a
-                            primary_pt = primary.left_most.to_a
-                            push = Math.hypot(SIP_tools.x_distance_2pts(target_pt,primary_pt),SIP_tools.y_distance_2pts(target_pt,primary_pt)) + 0.125
-                            faces = target.entities_in_object.select {|entity| entity.get_attribute(SIP_DICTIONARY,TYPE) == "right side"}
-                            face = faces[0]
-                            SIP_tools.start_undo("Shrink Panel",true)
-                            face.pushpull(push)
-                            SIP_tools.stop_undo
-                        end #if
-                    else 
-                        UI.messagebox("ERROR MESSAGE: PLEASE SELECT 2 PANELS.  THE SECOND PANEL SELECTED WILL BE TRUNCATED AT THE END OF THE FIRST.  DIRECTION WILL BE IMPLIED, IF POSSIBLE")
-                    end #if
-
-                end #test_dialog
-                #------------------------------------------------------
-                def self.set_attribute_prompt(selection)
-                    type = selection.get_attribute(SIP_DICTIONARY,TYPE,"not set")
-                    definition = selection.get_attribute(SIP_DICTIONARY,DEFINITION,"not set")
-                    prompts = ["Dictionary Name:",  "Type Attribute:","Definition Attribute:","Apply to:"]
-                    defaults = [SIP_DICTIONARY,type,definition,"All"]
-                    list = [SIP_DICTIONARY, "", "","All|One-by-One"]
-                    input = UI.inputbox(prompts, defaults, list, "Set Attributes")
-                    if not(input == false)
+                        case input[0]
+                            when "3 1/2''"
+                                input[0] = 3.5
+                            when "5 1/2''"
+                                input[0] = 5.5
+                            else
+                                input[0] = nil
+                        end # case
+                        case input[1]
+                            when "11 7/8''"
+                                input[1] = 11.875
+                            when "14''"
+                                input[1] = 14.0
+                            when "15''"
+                                input[1] = 15.0
+                            when "16''"
+                                input[1] = 16.0
+                            when "18''"
+                                input[1] = 18.0
+                            when "21''"
+                                input[1] = 21.0
+                            when "22 1/2''"
+                                input[1] = 22.5
+                            else
+                                input[1] = 24.0
+                        end # case
                         return input
                     else
-                        return input = []
-                    end # if
-                end # set_attribute_prompt
-                #-----------------------------------------------------
-                def self.change_attributes
-                    selections = SIP_tools.get_selection
-                    prompt = []
-                    selections.each {|selection|
-                        if (prompt.count == 0) || (prompt[3] == "One-by-One")
-                            prompt = self.set_attribute_prompt(selection)
-                            if prompt[1] == "not set"
-                                puts("Delete type: #{prompt[1]}")
-                                selection.delete_attribute(prompt[0],TYPE)
-                            else
-                                selection.set_attribute(prompt[0],TYPE,prompt[1])
-                            end #if
-                            if prompt[2] == "not set"
-                                puts("Delete definition: #{prompt[2]}")
-                                selection.delete_attribute(prompt[0],DEFINITION)
-                            else
-                                selection.set_attribute(prompt[0],DEFINITION,prompt[2])
-                            end #if
-                        elsif prompt[3] = "All"
-                            if prompt[1] == "not set"
-                                puts("Delete type: #{prompt[1]}")
-                                selection.delete_attribute(prompt[0],TYPE)
-                            else
-                                selection.set_attribute(prompt[0],TYPE,prompt[1])
-                            end #if
-                            if prompt[2] == "not set"
-                                puts("Delete definition: #{prompt[2]}")
-                                selection.delete_attribute(prompt[0],DEFINITION)
-                            else
-                                selection.set_attribute(prompt[0],DEFINITION,prompt[2])
-                            end #if
-                                
-                        end # if
-                        if prompt.count == 0
-                            UI.messagebox("You canceled the processes.  Setting attributes will be interrupted")
-                            break
-                        end # if
-                    }
-                end # change_attributes
+                        return nil
+                    end #if     
+                end # new_beam_prompt
                 #------------------------------------------------------
-                def self.take_off
+                def self.new_beam_dialog
                     model = Sketchup.active_model
-                
-                    selections = model.active_entities
-                    
-                    roof_area = 0
-                    roof_panels = 0
-                    roof_count = 0
-                    floor_area = 0
-                    floor_panels = 0
-                    floor_count = 0
-                    wall_area = 0
-                    wall_panels = 0
-                    walls_count = 0
-                    twobysix_lf = 0
-                    twobyten_lf = 0
-                    spline55_lf = 0
-                    spline925_lf = 0
-                    insulbeam_lf = 0
-                    selections.each {|entity|
-                        if entity.is_a?(Sketchup::ComponentInstance)
-                            case entity.name 
-                            when "Wall MOS","Eave Wall","Gable Wall"
-                                walls_count += 1
-                                walls = entity.definition.entities
-                                walls.each {|new_object|
-                                    if new_object.is_a?(Sketchup::ComponentInstance)
-                                        case new_object.name
-                                            when "SIP", "Panel","Sill Panel","Header Panel"
-                                                wall_panels +=1
-                                                #puts("#{new_object.definition.name}-Volume: #{new_object.volume/144/12}")
-                                                wall_area = wall_area + (new_object.volume/6.5/144)
-                                            when "End Cap","Bottom_Plate","Top_Plate","Buck","Cripple","Jack","King",
-                                                #puts("#{new_object.definition.name} length: #{new_object.volume/(5.5*1.5)/12}")
-                                                twobysix_lf = twobysix_lf + new_object.volume/(5.5*1.5)/12
-                                            when "Wall Spline","Floor Spline"
-                                                spline55_lf = spline55_lf + new_object.volume/(5.5*3)/12
-                                            when "Header"
-                                                insulbeam_lf = insulbeam_lf +1
-                                        end # case
-                                    end # if
-                                } # each
-                            when "Roof"
-                                roof_count += 1
-                                roofs = entity.definition.entities
-                                roofs.each {|new_object|
-                                    if new_object.is_a?(Sketchup::ComponentInstance)
-                                        case new_object.name
-                                            when "Roof"
-                                                roof_panels +=1
-                                                #puts("#{new_object.definition.name}-Volume: #{new_object.volume/144/12}")
-                                                roof_area = roof_area + (new_object.volume/10.25/144)
-                                            when "End Cap","Bottom_Plate","Top_Plate","Buck"
-                                                #puts("#{new_object.definition.name} length: #{new_object.volume/(9.25*1.5)/12}")
-                                                twobyten_lf = twobyten_lf + new_object.volume/(9.25*1.5)/12
-                                            when "Roof Spline"
-                                                spline925_lf = spline925_lf + new_object.volume/(9.25*3)/12
-                                        end # case
-                                    end # if
-                                } # each
-                            when "Floor MOS"
-                                floor_count += 1
-                                floors = entity.definition.entities
-                                floors.each {|new_object|
-                                    if new_object.is_a?(Sketchup::ComponentInstance)
-                                        case new_object.name 
-                                            when "Floor"
-                                                floor_panels +=1
-                                                #puts("#{new_object.definition.name}-Volume: #{new_object.volume/144/12}")
-                                                floor_area = floor_area + (new_object.volume/6.5/144)
-                                            when "End Cap","Bottom_Plate","Top_Plate","Buck"
-                                                #puts("#{new_object.definition.name} length: #{new_object.volume/(5.5*1.5)/12}")
-                                                twobysix_lf = twobysix_lf + new_object.volume/(5.5*1.5)/12
-                                            when "Wall Spline","Floor Spline"
-                                                spline55_lf = spline55_lf + new_object.volume/(5.5*3)/12
-                                       end # case
-                                    end # if
-                                } # each
+                    entities = model.active_entities
+                    selections = SIP_tools.get_selection
+                    beam_line = SIP_tools.beam_line_selection(selections)
+                    rake_point = SIP_tools.lowest_selected_point(selections)
+                    # If beam line and a rake point are selecetd, draw a beam with optional posts 
+                    if (not(beam_line.nil?) && not(rake_point.nil?))
+                        beam_length = SIP_tools.distance_2pts(beam_line[0],beam_line[1])
+                        pitch = SIP_tools.find_selected_pitch(selections,beam_line)
+                        beam_height = beam_line[0].z
+                        
+                        input = self.new_beam_prompt(beam_length)
+                        if input == false
+                            puts("Process canceled by user!")
+                        else
+                            beam_width = input[0]
+                            beam_depth = input[1]
+                            post_on_right = input[2]
+                            post_on_left = input[3]
+                            beam_length = input[4]
+
+                            closest_end_of_beam_line = rake_point.project_to_line(beam_line)
+
+                            #create offset eave based on rake_point parallel to ridge
+                            new_line_x_offset = closest_end_of_beam_line.x - rake_point.x
+                            new_line_y_offset = closest_end_of_beam_line.y - rake_point.y
+
+                            angle_in_radians = Math::atan(new_line_x_offset/new_line_y_offset)
+                            angle_in_degrees = angle_in_radians.radians
+                            puts("First angle: #{angle_in_degrees}")
+              
+                            new_line = []                   
+                            new_line[0] = Geom::Point3d.new([rake_point.x,rake_point.y,rake_point.z])
+                            new_line[1] = Geom::Point3d.new([rake_point.x+new_line_x_offset,rake_point.y+new_line_y_offset,rake_point.z])
+        
+                            quadrant = SIP_tools.roof_quadrant(new_line,beam_line)
+                            rotation_angle_in_degrees = SIP_tools.beam_rotate_angle(quadrant,angle_in_degrees)
+
+                            insert_point = SIP_tools.beam_insert_point(beam_line,rake_point,pitch,beam_depth,beam_width,beam_height,quadrant)
+
+                            post_height = beam_height-beam_depth-(beam_height-(insert_point.z+beam_depth))
+
+                            SIP_tools.start_undo("Add Glulam Beam",true)
+                            SIP_builder.insert_roof_object(SIP_glulam,"ridge beam",beam_length,beam_depth,beam_width,insert_point.x,insert_point.y,insert_point.z,0,0,rotation_angle_in_degrees,model.active_entities)
+
+                            move_length_closet_post = beam_width+SKIN_THICKNESS # hypot
+                            offset_closet_post = SIP_tools.post_offset_on_beam(quadrant,move_length_closet_post,angle_in_degrees)
+
+                            move_length_furthest_post = beam_length-SKIN_THICKNESS # hypot
+                            offset_furthest_post = SIP_tools.post_offset_on_beam(quadrant,move_length_furthest_post,angle_in_degrees)
+
+                            if post_on_right == "Yes"
+                                SIP_builder.insert_roof_object(SIP_post,"Beam Post",post_height,beam_width,beam_width,insert_point.x+offset_closet_post[0],insert_point.y+offset_closet_post[1],insert_point.z-post_height,0,270,rotation_angle_in_degrees,model.active_entities)
                             end # if
-                        end # case
-                    } # each
-                    if wall_panels > 0 
-                        puts("Wall Area = #{wall_area} in #{wall_panels} panels in #{walls_count} walls.  Average SF: #{wall_area/wall_panels}") 
-                    end
-                    if roof_panels > 0 
-                        puts("Roof Area = #{roof_area} in #{roof_panels} panels in #{roof_count} roofs.  Average SF: #{roof_area/roof_panels}") 
-                    end
-                    if floor_panels > 0 
-                        puts("Floor Area = #{floor_area} in #{floor_panels} panels in #{floor_count} floors.  Average SF: #{floor_area/floor_panels}") 
-                    end
-                    
-                    puts("#{self.commify(twobysix_lf)} of 2x6.")
-                    puts("#{self.commify(twobyten_lf)} of 2x10.")
-                    puts("#{self.commify(spline55_lf)} of 5 1/2'' BS.")
-                    puts("#{self.commify(spline925_lf)} of 9 1/4'' BS.")
-                    puts("#{self.commify(insulbeam_lf)} of 11 1/4'' insulbeam.")
-                end # take_off
-                #------------------------------------------------------
-                def self.commify(num)
-                    str = "%.1f" % num
-                    if str.length > 6
-                        str = str.insert(-7,',')
-                    end #if
-                    return str
-                end #commify
+                            if post_on_left == "Yes"
+                                SIP_builder.insert_roof_object(SIP_post,"Beam Post",post_height,beam_width,beam_width,insert_point.x+offset_furthest_post[0],insert_point.y+offset_furthest_post[1],insert_point.z-post_height,0,270,rotation_angle_in_degrees,model.active_entities)
+                            end #if
+                            SIP_tools.stop_undo
+                        end # if    
+                    else
+                        UI.messagebox("ERROR MESSAGE#{self}: Please choose a beam line and an edge on the rake below the beam line.")         
+                    end #if                
+                end # new_beam_dialog
                 #------------------------------------------------------
                 def self.new_eave_wall_dialog
                     selections = SIP_tools.get_selection
@@ -538,6 +310,11 @@ module Sketchup
                         end # if             
                     end # if                    
                 end # draw_rectangle_dialog
+                #------------------------------------------------------
+                def self.test_dialog
+                    test = SIP_carpenter.bevel_object
+
+                end # test_dialog
             end # SIP_designer
         end # SIP_structures
     end # Extensions

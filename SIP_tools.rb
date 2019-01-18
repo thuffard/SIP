@@ -1,47 +1,8 @@
-#require 'sketchup.rb'
-
 module Sketchup
     module Extensions
         module SIP_structures
-            # information methods
+            # General methods
             module SIP_tools
-                #------------------------------------------------------
-                def where_is_point(face,pt)
-                    # Check a point that should be outside the face.
-                    pt = Geom::Point3d.new(50, 50, 0)
-                    result = face.classify_point(pt)
-                    if result == Sketchup::Face::PointOutside
-                    puts "#{pt.to_s} is outside the face"
-                    end
-
-                    # Check a point that should be outside inside the face.
-                    pt = Geom::Point3d.new(1, 1, 0)
-                    result = face.classify_point(pt)
-                    if result == Sketchup::Face::PointInside
-                    puts "#{pt.to_s} is inside the face"
-                    end
-
-                    # Check a point that should be on the vertex of the face.
-                    pt = Geom::Point3d.new(0, 0, 0)
-                    result = face.classify_point(pt)
-                    if result == Sketchup::Face::PointOnVertex
-                    puts "#{pt.to_s} is on a vertex"
-                    end
-
-                    # Check a point that should be on the edge of the face.
-                    pt = Geom::Point3d.new(0, 1, 0)
-                    result = face.classify_point(pt)
-                    if result == Sketchup::Face::PointOnEdge
-                    puts "#{pt.to_s} is on an edge of the face"
-                    end
-
-                    # Check a point that should be off the plane of the face.
-                    pt = Geom::Point3d.new(1, 1, 10)
-                    result = face.classify_point(pt)
-                    if result == Sketchup::Face::PointNotOnPlane
-                    puts "#{pt.to_s} is not on the same plane as the face"
-                    end
-                end # where_is_point
                 #------------------------------------------------------
                 def self.array_of_vertexes_to_array_of_array_points(array_of_points)
                     count = 0
@@ -115,6 +76,7 @@ module Sketchup
                     return center_line
                 end # gable_center
                 #------------------------------------------------------
+                # eave & ridge are two deep arrays 
                 def self.roof_quadrant(eave, ridge)
                     center_line = self.gable_center_line(eave,ridge)
                     mid_eave = center_line.first
@@ -146,13 +108,156 @@ module Sketchup
                     else
                         UI.message("ERROR MESSAGE#{self}:QUADRANT CALC DID NOT FIND A VALID QUADRANT")
                     end # if
+
                     return return_value
                 end # roof_quadrant
                 #------------------------------------------------------
+                # returns the rotation angle to orient object parallel to ridge from vector [1,0,0]
+                # based on quadrant of roof selected and relative angle to quadrant normal
+                def self.beam_rotate_angle(quadrant,angle_in_degrees)
+
+                    angle_in_radians = angle_in_degrees.degrees
+                    case quadrant
+                        when "NorthEast","SouthWest"
+                            angle_in_degrees = 180-angle_in_degrees
+                            angle_in_radians = angle_in_degrees*(Math::PI/180)                            
+                        when "NorthWest","SouthEast"
+                            angle_in_degrees = -angle_in_degrees
+                            angle_in_radians = angle_in_degrees*(Math::PI/180)
+                        when "Right","Left"
+                            angle_in_degrees = 180+angle_in_degrees
+                            angle_in_radians = angle_in_degrees*(Math::PI/180)                            
+                        when "Bottom","Top"
+                            angle_in_degrees = 180+angle_in_degrees
+                            angle_in_radians = angle_in_degrees*(Math::PI/180)                            
+                    end # case
+
+                    puts("Beam Rotation Angle: #{angle_in_degrees} - Radians:#{angle_in_radians}")
+                    return angle_in_degrees
+                end # beam_rotate_angle
+                #------------------------------------------------------
+                # returns the insertion point (Point3D) for the beam @ bottom left of new beam 
+                # based on beam line, rake point, pitch, beam depth, beam width, beam height and
+                # roof quadrant
+                def self.beam_insert_point(beam_line,rake_point,pitch,beam_depth,beam_width,beam_height,quadrant)
+
+                    closest_end_of_beam_line = rake_point.project_to_line(beam_line)
+                    change_in_x = closest_end_of_beam_line.x - rake_point.x
+                    change_in_y = closest_end_of_beam_line.y - rake_point.y
+                    angle_in_radians = Math::atan(change_in_x/change_in_y)
+                    angle_in_degrees = angle_in_radians.radians
+                    puts("Second angle: #{angle_in_degrees}")
+
+                    x_offset = Math.sin(angle_in_radians)*(beam_width/2) # opposite
+                    y_offset = Math.cos(angle_in_radians)*(beam_width/2) # adjacent
+                    z_offset = SIP_tools.pitch_opposite(pitch,(beam_width/2))
+
+                    closest_end_of_beam_line = rake_point.project_to_line(beam_line)
+                    furthest_end_of_beam = beam_line.first
+                    if furthest_end_of_beam == closest_end_of_beam_line
+                        furthest_end_of_beam = beam_line.last
+                    end #if
+
+                    if closest_end_of_beam_line.x > furthest_end_of_beam.x
+                        side = "Rake_Selected_Higher_X"
+                    elsif
+                        closest_end_of_beam_line.x < furthest_end_of_beam.x
+                        side = "Rake_Selected_Lower_X"
+                    else
+                        if closest_end_of_beam_line.y > furthest_end_of_beam.y
+                            side = "Rake_Selected_Higher_Y"
+                        else
+                            side = "Rake_Selected_Lower_Y"
+                        end #if
+                    end # if
+                    #puts("Found side: #{side}")
+
+                    case quadrant
+                        when "Bottom","Top"
+                            case side
+                                when "Rake_Selected_Higher_X"
+                                    insert_point = closest_end_of_beam_line#furthest_end_of_beam
+                                    x_offset = x_offset
+                                    y_offset = y_offset
+                                when "Rake_Selected_Lower_X"
+                                    insert_point = furthest_end_of_beam#closest_end_of_beam_line
+                                    x_offset = x_offset
+                                    y_offset = y_offset
+                            end # case
+                        when "Right","Left"
+                            case side
+                                when "Rake_Selected_Higher_Y"
+                                    insert_point = furthest_end_of_beam
+                                    x_offset = -x_offset
+                                    y_offset = y_offset
+                                when "Rake_Selected_Lower_Y"
+                                    insert_point = closest_end_of_beam_line
+                                    x_offset = -x_offset
+                                    y_offset = y_offset
+                            end # case
+                        when "NorthWest","SouthEast"
+                            case side
+                                when "Rake_Selected_Higher_X"
+                                    insert_point = furthest_end_of_beam
+                                    x_offset = -x_offset
+                                    y_offset = -y_offset
+                                when "Rake_Selected_Lower_X"
+                                    insert_point = closest_end_of_beam_line
+                                    x_offset = -x_offset
+                                    y_offset = -y_offset
+                            end # case
+                        when "NorthEast","SouthWest"
+                            case side
+                                when "Rake_Selected_Higher_X"
+                                    insert_point = closest_end_of_beam_line
+                                    x_offset = x_offset
+                                    y_offset = y_offset
+                                when "Rake_Selected_Lower_X"
+                                    insert_point = furthest_end_of_beam
+                                    x_offset = x_offset
+                                    y_offset = y_offset
+                            end # case
+                    end # case
+                    insert_point.x = insert_point.x+x_offset
+                    insert_point.y = insert_point.y+y_offset
+                    insert_point.z = insert_point.z-z_offset-beam_depth
+
+                    return insert_point
+                end # beam_insert_point
+                #------------------------------------------------------
+                # Returns a 2 position array with the x_offset @ poisiiton [0] and
+                # the y_offset # position [1]
+                def self.post_offset_on_beam(quadrant,move_by,angle_in_degrees)
+                    
+                    y_offset = move_by*Math.sin(angle_in_degrees.degrees) # opposite
+                    x_offset = move_by*Math.cos(angle_in_degrees.degrees) # adjacent
+                    puts("X Offset: #{x_offset}")
+                    puts("Y Offset: #{y_offset}")
+
+                    case quadrant
+                        when "Bottom","Top"
+                            x_offset = -x_offset
+                            y_offset = -y_offset
+                        when "Right","Left"
+                            x_offset = -x_offset
+                            y_offset = y_offset
+                        when "NorthWest","SouthEast"
+                            x_offset = x_offset
+                            y_offset = -y_offset
+                        when "NorthEast","SouthWest"
+                            x_offset = -x_offset
+                            y_offset = y_offset
+                    end # case
+
+                    offset_values = [x_offset,y_offset]
+
+                    return offset_values
+                end # post_position_on_beam
+                #------------------------------------------------------
+                # returns the rotation angle to orient object parallel to eave and ridge from vector [1,0,0]
                 def self.roof_rotate_angle(eave, ridge)
                     eave_pt1 = eave.first
                     eave_pt2 = eave.last
-                    ridge_pt1 = ridge.first
                     adjacent = self.x_distance_2pts(eave_pt1,eave_pt2)
                     opposite = self.y_distance_2pts(eave_pt1,eave_pt2)
                     angle_in_radians = Math::atan(opposite/adjacent)
@@ -183,21 +288,7 @@ module Sketchup
 
                     #puts("Angle: #{angle_in_degrees}:Radians:#{angle_in_radians}")
                     return angle_in_radians
-                end # rotate_angle
-                #------------------------------------------------------
-                def self.points_info
-                    SKETCHUP_CONSOLE.show
-                    SKETCHUP_CONSOLE.clear
-                    model = Sketchup.active_model
-                    selection = model.selection            
-                    corners = SIP_tools.corners(selection)
-                    lower = SIP_tools.min_points(corners)
-                    upper = SIP_tools.max_points(corners)
-                    SIP_tools.display_points_array(corners)
-                    SIP_tools.display_points_array(lower)
-                    SIP_tools.display_points_array(upper)
-                    puts("Distance #{self.distance_2pts(lower[0],upper[0])}")
-                end # points_info
+                end # roof_rotate_angle
                 #------------------------------------------------------
                 def self.center_2pts(point1,point2)
                     point1 = Geom::Point3d.new(point1)
@@ -310,21 +401,6 @@ module Sketchup
                     end # while
                     return return_value
                 end # corners
-                #------------------------------------------------------
-                def self.display_point_array(point)
-                    puts("(#{point[0].inch},#{point[1].inch},#{point[2].inch})")
-                    puts("#--------------------\n")
-                end # display_points_array
-                #------------------------------------------------------
-                def self.display_points_array(points)
-                    point_count = 1
-                    points.each {|point|
-                        puts("#{point_count}:(#{point[0].inch},#{point[1].inch},#{point[2].inch})")
-                        point_count +=1
-                    }
-                    puts("#--------------------\n")
-
-                end # display_points_array
                 #------------------------------------------------------
                 def self.precision(points,ndigits)
                     points.each {|point|
@@ -538,71 +614,72 @@ module Sketchup
                     if reverse
                         face.reverse!
                     end
-                    if type == "skin"
+                    case type
+                    when "skin"
                         color_info = ['Wood OSB.skm', 'Materials/Wood/']
                         face.material = self.get_material(color_info,type)
                         face.back_material = self.get_material(color_info,type)
                         return true
-                    elsif type == "lvl"
+                    when  "lvl","glulam"
                         color_info = ['Wood Floor Dark.skm', 'Materials/Wood/']
                         face.material = self.get_material(color_info,type)
                         face.back_material = self.get_material(color_info,type)
                         return true
-                    elsif type == "2x_wood"
+                    when "2x_wood"
                         color_info = ['Wood Cherry Original.skm', 'Materials/Wood/']
                         face.material = self.get_material(color_info,type)
                         face.back_material = self.get_material(color_info,type)
                         return true
-                    elsif type == "foam"
+                    when "foam"
                         color_info = [187,187,187]
                         face.material = self.get_material(color_info,type)
                         face.material.alpha = 0.75
                         face.back_material = self.get_material(color_info,type)
                         face.back_material.alpha = 0.75
                         return true
-                    elsif type == "ex_wall"
+                    when "ex_wall"
                         color_info = [254,222,173]
                         face.material = self.get_material(color_info,type)
                         face.material.alpha = 0.75
                         face.back_material = self.get_material(color_info,type)
                         face.back_material.alpha = 0.75
                         return true
-                    elsif type == "ex_roof"
+                    when "ex_roof"
                         color_info = [100,94,255]
                         face.material = self.get_material(color_info,type)
                         face.material.alpha = 0.5
                         face.back_material = self.get_material(color_info,type)
                         face.back_material.alpha = 0.8
                         return true
-                    elsif type == "in_roof"
+                    when "in_roof"
                         color_info = [254,222,173]
                         face.material = self.get_material(color_info,type)
                         face.material.alpha = 0.5
                         face.back_material = self.get_material(color_info,type)
                         face.back_material.alpha = 0.5
                         return true
-                    elsif type == "in_wall"
+                    when "in_wall"
                         color_info = [171,242,188]
                         face.material = self.get_material(color_info,type)
                         face.material.alpha = 0.5
                         face.back_material = self.get_material(color_info,type)
                         face.back_material.alpha = 0.5
                         return true
-                    elsif type == "side_wall"
+                    when "side_wall"
                         color_info = [187,187,187]
                         face.material = self.get_material(color_info,type)
                         face.material.alpha = 0.1
                         face.back_material = self.get_material(color_info,type)
                         face.back_material.alpha = 0.1
                         return true
-                    elsif type == "side_roof"
+                    when "side_roof"
                         color_info = [187,187,187]
                         face.material = self.get_material(color_info,type)
                         face.material.alpha = 0.1
                         face.back_material = self.get_material(color_info,type)
                         face.back_material.alpha = 0.1
                         return true
-                    elsif type == "window or door"
+                    when "window or door"
                         color_info = [187,187,187]
                         face.material = self.get_material(color_info,type)
                         face.material.alpha = 0.75
@@ -611,7 +688,7 @@ module Sketchup
                         return true
                     else
                         return false #leave default color
-                    end
+                    end # case
                 end # add_materials
                 #------------------------------------------------------
                 def self.add_layer(layer)
@@ -651,48 +728,7 @@ module Sketchup
                     Sketchup.active_model.commit_operation
                 end # stop_undo
                 #------------------------------------------------------
-                def self.display_insertion_point(entity)
-                    if entity.nil?
-                        entity = self.get_first_selection
-                    end # if
-                    if entity.is_a?(Sketchup::ComponentInstance)
-                        point = entity.definition.insertion_point
-                        trans = entity.transformation
-                        insert_point = point.transform(trans)
-                        puts("Insertion Point for #{entity.definition.name}: #{insert_point}")
-                        return insert_point
-                    elsif entity.is_a?(Sketchup::Face)
-                        edges = entity.loop.edges
-                        puts("Found Face with loop: ")
-                        edges.each {|edge| puts(count+edge)
-                        count +=1
-                        }
-                    elsif entity.is_a?(Sketchup::Edge)
-                        puts("Found Edge")
-                    elsif entity.is_a?(Sketchup::Vertex)
-                        puts("Found Vertex")
-                    elsif entity.is_a?(Sketchup::Group)
-                        puts("Found Group")
-                    else
-                        UI.messagebox("ERROR MESSAGE: UNKNOWN TYPE SELECTED - EXPECTING A COMPONENT")
-                        return nil
-                    end # if
-                end # display_insertion_point
-                #------------------------------------------------------
-                def self.display_object_information(entity)
-                    SKETCHUP_CONSOLE.clear
-                    if entity.nil?
-                        entity = self.get_first_selection
-                    end # if
-                    if entity.is_a?(Sketchup::ComponentInstance)
-                        #self.display_insertion_point(entity)
-                        definition = entity.get_attribute(SIP_DICTIONARY,DEFINITION)
-                        type = entity.get_attribute(SIP_DICTIONARY,TYPE)
-                        selected = SIP_object.new(type:type,definition:definition,object:entity)
-                        selected.display_information
-                    end # if 
-                end # display_object_information
-                #------------------------------------------------------
+                # returns a line (array of two Point3Ds) where wall should be placed
                 def self.angle_to_orient_wall_to_house(orientation,wall_line)
                     points = []#SIP_tools.edge_to_point_array(wall_line)
                     points[0] = wall_line[0].to_a
@@ -730,6 +766,77 @@ module Sketchup
                     puts("Angle to orient wall: #{angle_in_degrees}")
                     return angle_in_degrees
                 end #angle_to_orient_wall_to_house
+                #------------------------------------------------------
+                # returns a line (array of two Point3Ds) where beam should be placed
+                def self.beam_line_selection(selections)
+                    # manage possible multiple edge selections
+                    horizontal_edges = []
+                    edge_count = 0
+                    beam_level = -1000.0
+                    selections.each {|edge|
+                        if edge.start.position.z > beam_level
+                            beam_level = edge.start.position.z
+                        end # if
+                        if edge.end.position.z > beam_level
+                            beam_level = edge.end.position.z
+                        end # if
+                    }
+                    #puts("Beam level: #{beam_level}")
+                    selections.each {|edge| 
+                        if((edge.start.position.z == beam_level) && (edge.end.position.z == beam_level))
+                            horizontal_edges[edge_count] = edge
+                            edge_count += 1
+                        end # if
+                    } # each
+                    #puts("Horizontal Edges:")
+                    horizontal_edges.each {|edge|
+                        #puts("Start: #{edge.start.position} End: #{edge.end.position}")
+                    }
+                    if (horizontal_edges.count == 1) && (horizontal_edges[0].is_a?(Sketchup::Edge))
+                        beam_edge = horizontal_edges[0]
+                        beam_line = []
+                        beam_line[0] = beam_edge.start.position
+                        beam_line[1] = beam_edge.end.position    
+                        #puts("Single Beam Edge:")
+                        #puts("Start: #{beam_line[0]}")
+                        #puts("End: #{beam_line[1]}")
+                    elsif
+                        # find point closest to origin on edge
+                        edge = horizontal_edges[0]
+                        closest = edge.start.position
+                        horizontal_edges.each {|edge| 
+                            if closest < edge.start.position
+                                closest = edge.start.position
+                            end #if
+                            if closest < edge.end.position
+                                    closest = edge.end.position
+                            end # if
+                        } # each
+                        # find point furthest from origin on edge
+                        edge = horizontal_edges[0]
+                        furthest = edge.start.position
+                        horizontal_edges.each {|edge| 
+                            if edge.start.position < furthest
+                                furthest = edge.start.position
+                            end #if
+                            if edge.end.position < furthest
+                                    furthest = edge.end.position
+                            end # if
+                        } # each
+                        # create wall_line
+                        beam_line = []
+                        beam_line[0] = closest
+                        beam_line[1] = furthest
+                        #puts("Result of Mutiple Wall Edges Selected:")
+                        #puts("Start: #{beam_line[0]}")
+                        #puts("End: #{beam_line[1]}")
+                    else
+                        puts("LOST#{self}")
+                        beam_line = nil
+                    end # if
+                    
+                    return beam_line
+                end # beam_line_selection
                 #------------------------------------------------------
                 def self.wall_line_selection(selections)
                     # manage possible multiple edge selections
@@ -794,12 +901,78 @@ module Sketchup
                         puts("Start: #{wall_line[0]}")
                         puts("End: #{wall_line[1]}")
                     else
-                        puts("LOST#{self}: #{wall_edge}")
+                        puts("LOST#{self}")
                         wall_line = nil
                     end # if
                     
                     return wall_line
-                end # wall_line_selction
+                end # wall_line_selection
+                #------------------------------------------------------
+                # returns a Point3D that is the lowest in a selection
+                def self.lowest_selected_point(selections)
+                    found_edges = selections.select {|entity| entity.is_a?(Sketchup::Edge)}
+                    found_points = []
+                    count = 0
+                    found_edges.each {|edge|
+                        found_points[count] = edge.start.position
+                        found_points[count+1] = edge.end.position
+                        count = count + 2
+                    } # each
+                    first_point = found_points.first
+                    lowest = first_point.z
+                    lowest_index = 0
+                    count = 0
+                    found_points.each {|point|
+                        if point.z < lowest
+                            lowest = point.z
+                            lowest_index = count
+                        end #if
+                        count += 1
+                    } # each
+
+                    return found_points[lowest_index]
+                end # lowest_selected_point
+                #------------------------------------------------------
+                def self.find_selected_pitch(selections,beam_line)
+                    found_edges = selections.select {|entity| entity.is_a?(Sketchup::Edge)}
+                    found_points = []
+                    count = 0
+                    found_edges.each {|edge|
+                        found_points[count] = edge.start.position
+                        found_points[count+1] = edge.end.position
+                        count = count + 2
+                    } # each
+                    first_point = found_points.first
+                    highest = first_point.z
+                    lowest = first_point.z
+                    lowest_index = 0
+                    highest_index = 0
+                    count = 0
+                    found_points.each {|point|
+                        if point.z > highest
+                            highest = point.z
+                            highest_index = count
+                        end #if
+                        if point.z < lowest
+                            lowest = point.z
+                            lowest_index = count
+                        end #if
+                        count += 1
+                    } # each
+                    rise = highest-lowest
+                    if rise == 0
+                        pitch = nil
+                    else
+                        closest_end_of_beam_line = found_points[lowest_index].project_to_line(beam_line)
+                        pitch_hypot = found_points[lowest_index].distance(closest_end_of_beam_line)
+                        pitch_hypot_sq = pitch_hypot**2
+                        rise_sq = rise**2
+                        run = Math.sqrt((pitch_hypot_sq-rise_sq))
+                        pitch = rise/run*12
+                        puts("Pitch: #{pitch}")
+                    end # if
+                    return pitch
+                end # find_selected_pitch
                 #------------------------------------------------------
                 def self.find_selected_height(selections)
                     found_edges = selections.select {|entity| entity.is_a?(Sketchup::Edge)}
@@ -976,8 +1149,18 @@ module Sketchup
                     end # if
                 end # is_a_window_or_door_face?
                 #------------------------------------------------------
+                # returns the opposite length given a pitch and an adjacent length
+                def self.pitch_opposite(pitch,length)
+                    hypot = SIP_tools.pitch_hypot(pitch,length)
+                    hypot_sq = hypot**2
+                    length_sq = length**2
+                    opposite = Math.sqrt(hypot_sq-length_sq)
+                    
+                    return opposite
+                end # pitch_opposite
+                #------------------------------------------------------
+                # returns the hypot length given a pitch and an adjacent length
                 def self.pitch_hypot(pitch,length)
-                    #radians = SIP_tools.radians_from_pitch(pitch)
                     pitch_hypot = (Math::hypot(12,pitch)/12) * length
 
                     return pitch_hypot                    

@@ -487,10 +487,10 @@ module Sketchup
 
                         if whole_panels > 0 then
                             #add panel
-                            panel = SIP_builder.insert_roof_object(SIP_panel,"SIP",EIGHT_FOOT_PANEL,height,thickness,-left_rake_overhang,-eave_overhang_hypot,thickness,270,0,entities_in_object)
+                            panel = SIP_builder.insert_roof_object(SIP_panel,"SIP",EIGHT_FOOT_PANEL,height,thickness,-left_rake_overhang,-eave_overhang_hypot,thickness,270,0,0,entities_in_object)
 
                             #add block splines
-                            lumber = SIP_builder.insert_roof_object(SIP_bs,"Wall Spline",height-TWO_BY_THICKNESS,BS_THICKNESS,thickness-1,-left_rake_overhang+STANDARD_SPACING+BS_OFFSET,-eave_overhang_hypot+TWO_BY_THICKNESS,thickness-SKIN_THICKNESS,270,90,entities_in_object)
+                            lumber = SIP_builder.insert_roof_object(SIP_bs,"Roof Spline",height-TWO_BY_THICKNESS,BS_THICKNESS,thickness-1,-left_rake_overhang+STANDARD_SPACING+BS_OFFSET,-eave_overhang_hypot+TWO_BY_THICKNESS,thickness-SKIN_THICKNESS,270,0,90,entities_in_object)
 
                         end # if
                         panel_number = 1
@@ -499,7 +499,7 @@ module Sketchup
                             new_panel = SIP_builder.add_roof_panel_next_to_current(panel,"Right",EIGHT_FOOT_PANEL)
                             panel = new_panel
                             #add block splines
-                            lumber = SIP_builder.insert_roof_object(SIP_bs,"Wall Spline",height-TWO_BY_THICKNESS,BS_THICKNESS,thickness-1,-left_rake_overhang+((panel_number+1)*STANDARD_SPACING)+BS_OFFSET,-eave_overhang_hypot+TWO_BY_THICKNESS,thickness-SKIN_THICKNESS,270,90,entities_in_object)
+                            lumber = SIP_builder.insert_roof_object(SIP_bs,"Roof Spline",height-TWO_BY_THICKNESS,BS_THICKNESS,thickness-1,-left_rake_overhang+((panel_number+1)*STANDARD_SPACING)+BS_OFFSET,-eave_overhang_hypot+TWO_BY_THICKNESS,thickness-SKIN_THICKNESS,270,0,90,entities_in_object)
 
                             panel_number +=1
                         end # while
@@ -507,7 +507,7 @@ module Sketchup
                             if whole_panels > 0
                                 panel = SIP_builder.add_roof_panel_next_to_current(panel,"Right",fractional_panel*12)
                             elsif whole_panels == 0
-                                panel = SIP_builder.insert_roof_object(SIP_panel,"SIP",fractional_panel*12,height,thickness,-left_rake_overhang,-eave_overhang_hypot,thickness,270,0,entities_in_object)
+                                panel = SIP_builder.insert_roof_object(SIP_panel,"SIP",fractional_panel*12,height,thickness,-left_rake_overhang,-eave_overhang_hypot,thickness,270,0,0,entities_in_object)
                             end # if
                         elsif # ERROR MESSAGE
                             UI.messagebox("ERROR MESSAGE: A panel smaller than 4'' was needed.  It was not added.  Please take note and address manually.")

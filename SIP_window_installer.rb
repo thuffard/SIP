@@ -16,7 +16,7 @@ module Sketchup
                             wall = SIP_wall.new(type:type,definition:definition,object:wall_object)
 
                             prompts = ["Window Height (inches):","Centerline from Edge (inches):","Which Edge","Rough Opening Width (inches):","Rough Opening Height:","Framing Type:"]
-                            defaults = [96.0, 120,"Right",36.0,60.0, "Just Bucks"]
+                            defaults = [96.0, 120.0,"Right",36.0,60.0, "Just Bucks"]
                             list = ["","","Right|Left","","","Just Bucks|Panel Header|Beam Header"]
                             if (input = UI.inputbox(prompts, defaults, list, "Insert Window in Wall"))
 

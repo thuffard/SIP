@@ -2,16 +2,34 @@
 # Licensed under TLH Structures LLC
 
 require 'sketchup.rb'
-require 'SIPnew/SIP_designer.rb'
-require 'SIPnew/SIP_builder.rb'
+require 'enumerator'
+
+# constants
+require 'SIPnew/SIP_constants.rb'
+# base class
+require 'SIPnew/SIP_object.rb'
+# sub classes of base class
+require 'SIPnew/wall.rb'
+require 'SIPnew/gable.rb'
+require 'SIPnew/roof.rb'
+require 'SIPnew/panel.rb'
+require 'SIPnew/2x.rb'
+require 'SIPnew/bs.rb'
+require 'SIPnew/insulbeam.rb'
+require 'SIPnew/glulam.rb'
+require 'SIPnew/post.rb'
+require 'SIPnew/window.rb'
+require 'SIPnew/door.rb'
+# modules
 require 'SIPnew/SIP_tools.rb'
+require 'SIPnew/SIP_builder.rb'
 require 'SIPnew/SIP_window_installer.rb'
 require 'SIPnew/SIP_door_installer.rb'
+require 'SIPnew/SIP_carpenter.rb'
+require 'SIPnew/SIP_draftsman.rb'
+require 'SIPnew/SIP_reload.rb'
 
 #--------------------------------------
-#--------------------------------------
-#--------------------------------------
-
 module Sketchup
     module Extensions
         module SIP_structures
@@ -35,8 +53,11 @@ module Sketchup
                 # the commands themselves to have a license check. As seen in the example
                 # above, it's recommended to provide a message back to the user.
 
-                # setup SIP Structures plugin menu
+                # show Ruby Console during debug
                 SKETCHUP_CONSOLE.show
+                # setup SIP Structures plugin menu
+                
+
                 plugins_menu = UI.menu("Plugins")
                 menu = plugins_menu.add_submenu("New SIP Structures")
                 menu.add_item("Add SIP Eave Wall") {
@@ -54,23 +75,26 @@ module Sketchup
                 menu.add_item("Add Door") {
                     SIP_door_installer.new_door_dialog
                 }
+                menu.add_item("Add Ridge Beam") {
+                    SIP_designer.new_beam_dialog
+                }
                 menu.add_item("Flip Objects in Wall") {
-                    SIP_builder.flip_all_in_wall
+                    SIP_carpenter.flip_all_in_wall
+                }
+                menu.add_item("Adjust Next Panel") {
+                    SIP_carpenter.adjust_next_panel
+                }
+                menu.add_item("Change Attributes") {
+                    SIP_draftman.change_attributes
+                }
+                menu.add_item("Take Off") {
+                    SIP_draftman.take_off
+                }
+                menu.add_item("Display Object Information") {
+                    SIP_draftman.display_object_information(nil)
                 }
                 menu.add_item("Test") {
                     SIP_designer.test_dialog
-                }
-                menu.add_item("Adjust Next Panel") {
-                    SIP_designer.adjust_next_panel
-                }
-                menu.add_item("Take Off") {
-                    SIP_designer.take_off
-                }
-                menu.add_item("Change Attributes") {
-                    SIP_designer.change_attributes
-                }
-                menu.add_item("Display Object Information") {
-                    SIP_tools.display_object_information(nil)
                 }
                 file_loaded(__FILE__)
             end # unless

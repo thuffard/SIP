@@ -1,7 +1,7 @@
 module Sketchup
     module Extensions
         module SIP_structures
-            # SIP_builder plays the role of builder
+            # SIP_builder plays the role of builder managing the large assemblies: eave_wall, gable wall, and roof
             module SIP_builder
                 #------------------------------------------------------
                 def self.draw_gable_roof(selection,thickness,eave_overhang,right_rake_overhang,left_rake_overhang,eave_style,orientation)
@@ -106,7 +106,7 @@ module Sketchup
                     return new_object                    
                 end # insert_object_with_points
                 #------------------------------------------------------
-                def self.insert_roof_object(class_type,type,length,width,thickness,x,y,z,plumb_angle_in_degrees,angle_in_degrees,entities_in_object)
+                def self.insert_roof_object(class_type,type,length,width,thickness,x,y,z,angle_in_degrees_x_plane,angle_in_degrees_y_plane,angle_in_degrees_z_plane,entities_in_object)
 
                     new_object = class_type.new(parent: entities_in_object, type:type)
                     new_object.add_faces(length,width,thickness)
@@ -115,10 +115,12 @@ module Sketchup
                     move_transformation = Geom::Transformation.new(trans_pt)
                     new_object.object.move! move_transformation
 
-                    new_object.rotate!(1,0,0,plumb_angle_in_degrees.degrees,trans_pt)
-                    new_object.rotate!(0,0,1,angle_in_degrees.degrees,trans_pt)
+                    new_object.rotate!(1,0,0,angle_in_degrees_x_plane.degrees,trans_pt)
+                    new_object.rotate!(0,1,0,angle_in_degrees_y_plane.degrees,trans_pt)
+                    new_object.rotate!(0,0,1,angle_in_degrees_z_plane.degrees,trans_pt)
+
                     return new_object
-                end #insert_object
+                end # insert_roof_object
                 #------------------------------------------------------
                 def self.insert_roof_object_with_points(class_type,type,pts,thickness,x,y,z,plumb_angle_in_degrees,angle_in_degrees,entities_in_object)
                     new_object = class_type.new(parent: entities_in_object, type:type)
@@ -142,7 +144,7 @@ module Sketchup
                     else
                         move_by = [-(panel.current_location.x+new_panel.width+GAP),current_location.y,panel.thickness]
                     end # if
-                    new_panel = self.insert_roof_object(SIP_panel,"SIP",new_panel_width,panel.height,panel.thickness,move_by[0],move_by[1],move_by[2],270,0,panel.object.parent.entities)
+                    new_panel = self.insert_roof_object(SIP_panel,"SIP",new_panel_width,panel.height,panel.thickness,move_by[0],move_by[1],move_by[2],270,0,0,panel.object.parent.entities)
 
                     return new_panel
                 end #add_panel_next_to_current
@@ -161,21 +163,6 @@ module Sketchup
                     
                     return new_panel
                 end #add_panel_next_to_current
-                #------------------------------------------------------
-                def self.flip_all_in_wall
-                    entity = SIP_tools.get_first_selection
-                    definition = entity.get_attribute("attributes", DEFINITION)
-                    if definition == "Wall"
-                        type = entity.get_attribute("attributes", TYPE)
-                        wall =SIP_object.new(type:type,object:entity,definition:"Wall")                            
-                        found_array = wall.entities_in_object.select {|entity| entity.is_a?(Sketchup::ComponentInstance)}
-                        point = Geom::Point3d.new(wall.width/2,0,0)
-                        tr = Geom::Transformation.scaling(point,-1.0,1.0,1.0)
-                        found_array.each {|entity|entity.transform!(tr)}
-                    else
-                        UI.messagebox("ERROR MESSAGE: THE OBJECT YOU SELECTED NEEDS TO BE A WALL. FOUND: #{type}")
-                    end # if                  
-                end # flip_all_in_wall
             end # SIP_builder
         end # SIP_structures
     end # Extensions
