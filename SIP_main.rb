@@ -20,12 +20,15 @@ require 'SIPnew/glulam.rb'
 require 'SIPnew/post.rb'
 require 'SIPnew/window.rb'
 require 'SIPnew/door.rb'
+require 'SIPnew/prompt_list.rb'
 # modules
 require 'SIPnew/SIP_tools.rb'
 require 'SIPnew/SIP_builder.rb'
+require 'SIPnew/SIP_designer.rb'
 require 'SIPnew/SIP_window_installer.rb'
 require 'SIPnew/SIP_door_installer.rb'
 require 'SIPnew/SIP_carpenter.rb'
+require 'SIPnew/SIP_painter.rb'
 require 'SIPnew/SIP_draftsman.rb'
 require 'SIPnew/SIP_reload.rb'
 
@@ -85,13 +88,19 @@ module Sketchup
                     SIP_carpenter.adjust_next_panel
                 }
                 menu.add_item("Change Attributes") {
-                    SIP_draftman.change_attributes
+                    SIP_draftsman.change_attributes
+                }
+                menu.add_item("Set Model Defaults") {
+                    SIP_draftsman.model_prompt
                 }
                 menu.add_item("Take Off") {
-                    SIP_draftman.take_off
+                    SIP_draftsman.take_off
+                }
+                menu.add_item("Change Attributes") {
+                    SIP_draftsman.change_attributes
                 }
                 menu.add_item("Display Object Information") {
-                    SIP_draftman.display_object_information(nil)
+                    SIP_draftsman.display_object_information(nil)
                 }
                 menu.add_item("Test") {
                     SIP_designer.test_dialog

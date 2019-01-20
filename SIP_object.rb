@@ -3,26 +3,27 @@ module Sketchup
         # SIP_object base class
         module SIP_structures
             class SIP_object
-                attr_reader :type,:layer,:parent,:object,:definition
+                attr_reader :type,:layer,:family,:object,:definition
                 def initialize(**opts)
+                    puts("Initializing SIP_object class!")
+                    puts("options: #{opts}")
                     @type = opts[:type] || default_type
                     @layer = opts[:layer] || default_layer
                     @definition = opts[:definition]
-                    @parent = opts[:parent]
                     @object = opts[:object]
+                    @parent = opts[:parent] || default_parent
+                    @family = opts[:family] || default_family
                     post_initialize(opts)
 
                     #purge unused definitions to increase speed and improve nameing
                     definitions = Sketchup.active_model.definitions
                     definitions.purge_unused
 
-                    if @parent.nil?
-                        model = Sketchup.active_model
-                        @parent = model.active_entities
-                    end #if
+                    #puts("I have an object: #{@object.typename}")
                     if @object.nil?
-                        object = @parent.add_group
+                        object = @family.add_group
                         @object = object.to_component
+                        puts("Definition: #{definition}")
                         @object.definition.name = definition
                         @object.layer = SIP_tools.add_layer(layer)
                         @object.name = type
@@ -32,13 +33,13 @@ module Sketchup
                         puts("Added:#{@object.get_attribute(SIP_DICTIONARY,DEFINITION)}:type:#{@object.get_attribute(SIP_DICTIONARY,TYPE)}")
                         puts("***********************************************")
                     end # if
-                    
+                    puts("Found:#{@object.get_attribute(SIP_DICTIONARY,DEFINITION)}:type:#{@object.get_attribute(SIP_DICTIONARY,TYPE)}")
                 end # initialize
                 #------------------------------------------------------
                 def copy(sip_object)
                     copied_object = sip_object.object.copy
                     status = copied_object.make_unique
-                    new = SIP_panel.new(parent: entities_in_object, 
+                    new = SIP_panel.new(family: entities_in_object, 
                         type:sip_object.type,
                         layer:sip_object.layer,
                         definition:sip_object.definition,
@@ -51,6 +52,34 @@ module Sketchup
                 def post_initialize(opts)
                     nil
                 end # post_initialize
+                #------------------------------------------------------
+                def parent
+                    @parent
+                end # parent
+                #------------------------------------------------------
+                def default_parent
+
+                    if @object.nil?
+                        @parent = Sketchup.active_model
+                    elsif @object.parent.is_a?(Sketchup::ComponentDefinition)
+                        model = Sketchup.active_model
+                        entities = model.entities
+                        entities = entities.select {|entity| entity.is_a?(Sketchup::ComponentInstance)}
+                        entities = entities.select {|entity| entity.definition.name == @object.parent.name}
+                        @parent = entities.first
+                        puts("Parent Name: #{@parent.definition.name}")
+                    end # if
+                    return @parent
+                end # default_parent
+                #------------------------------------------------------
+                def family
+                    @family
+                end # family
+                #------------------------------------------------------
+                def default_family
+                        model = Sketchup.active_model
+                        @family = model.active_entities
+                end # default_family
                 #------------------------------------------------------
                 def default_type
                     "Object"
@@ -282,8 +311,10 @@ module Sketchup
                 #------------------------------------------------------
                 def find_faces(type)
                     found = entities_in_object.select {|entity| entity.get_attribute(SIP_DICTIONARY,TYPE) == type}
-                    if found.nil?
+                    if found.count == 0
                         UI.messagebox("ERROR MESSAGE: NO EXTERIOR FACE FOUND")
+                    else
+                        #UI.messagebox("Found #{found.count} #{type} faces")
                     end # if
                     return found
                 end # find_faces
@@ -314,6 +345,7 @@ module Sketchup
                 # <type> is a dictionary entry describing the face to target
                 def corners_ordered(type)
                     # get face
+                    
                     face = find_faces(type).first
 
                     # get transformation of object
@@ -414,10 +446,10 @@ module Sketchup
                     puts("Attribute Definition: #{@object.get_attribute(SIP_DICTIONARY,DEFINITION)}")
                     puts("Definition: #{@definition}")
                     puts("Type: #{@type}")
-                    puts("Parent: #{@parent}")
+                    puts("Parent: #{@family}")
                     puts("Corners ")
                     front_corners_ordered.each {|point|puts point.to_s}
-                    puts("Exists in: #{@object.parent.name}:#{@object.parent.insertion_point}")
+                    puts("Exists in: #{@object.family.name}:#{@object.family.insertion_point}")
                     cd = @object.definition
                     db = cd.bounds
 

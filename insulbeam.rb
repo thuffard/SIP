@@ -27,7 +27,7 @@ module Sketchup
                     pts[3] = [0,0,thickness]
                     face = entities_in_object.add_face pts
                     face.set_attribute SIP_DICTIONARY, TYPE, "exterior"
-                    SIP_tools.add_materials(face,"lvl",true)
+                    SIP_painter.add_materials(face,"lvl",true)
                         
                     #add interior face
                     pts[0] = [0,width,0]
@@ -36,7 +36,7 @@ module Sketchup
                     pts[3] = [0,width,thickness]
                     face = entities_in_object.add_face pts
                     face.set_attribute SIP_DICTIONARY, TYPE, "interior"
-                    SIP_tools.add_materials(face,"lvl",false)
+                    SIP_painter.add_materials(face,"lvl",false)
                     
                     #add side right
                     pts[0] = [length,0,0]
@@ -45,7 +45,7 @@ module Sketchup
                     pts[3] = [length,0,thickness]
                     face = entities_in_object.add_face pts
                     face.set_attribute SIP_DICTIONARY, TYPE, "right side"
-                    SIP_tools.add_materials(face,"lvl",false)
+                    SIP_painter.add_materials(face,"lvl",false)
                     
                     #add side left
                     pts[0] = [0,0,0]
@@ -54,7 +54,7 @@ module Sketchup
                     pts[3] = [0,0,thickness]
                     face = entities_in_object.add_face pts
                     face.set_attribute SIP_DICTIONARY, TYPE, "left side"
-                    SIP_tools.add_materials(face,"lvl",false)
+                    SIP_painter.add_materials(face,"lvl",false)
                     
                     #add side top
                     pts[0] = [0,0,thickness]
@@ -63,7 +63,7 @@ module Sketchup
                     pts[3] = [length,0,thickness]
                     face = entities_in_object.add_face pts
                     face.set_attribute SIP_DICTIONARY, TYPE, "top"
-                    SIP_tools.add_materials(face,"lvl",false)
+                    SIP_painter.add_materials(face,"lvl",false)
                     
                     #add side bottom
                     pts[0] = [0,0,0]
@@ -72,7 +72,7 @@ module Sketchup
                     pts[3] = [length,0,0]
                     face = entities_in_object.add_face pts
                     face.set_attribute SIP_DICTIONARY, TYPE, "bottom"
-                    SIP_tools.add_materials(face,"lvl",false)
+                    SIP_painter.add_materials(face,"lvl",false)
 
                     return face                    
                 end #add_faces
@@ -83,7 +83,7 @@ module Sketchup
                     #add skin 1
                     face = entities_in_object.add_face pts
                     face.set_attribute SIP_DICTIONARY, TYPE, "exterior"
-                    SIP_tools.add_materials(face,"lvl",true)
+                    SIP_painter.add_materials(face,"lvl",true)
                     
                     #add skin 2
                     pt_count = 0
@@ -94,7 +94,7 @@ module Sketchup
                     } # while
                     face = entities_in_object.add_face pts2
                     face.set_attribute SIP_DICTIONARY, TYPE, "interior"
-                    SIP_tools.add_materials(face,"lvl",true)
+                    SIP_painter.add_materials(face,"lvl",true)
                     
                     #add sides
                     side_count = 0
@@ -111,7 +111,7 @@ module Sketchup
                         end
                         face = entities_in_object.add_face side_pts
                         face.set_attribute SIP_DICTIONARY, TYPE, "side"
-                        SIP_tools.add_materials(face,"lvl",true)
+                        SIP_painter.add_materials(face,"lvl",true)
                             side_count +=1
                     end # while
 

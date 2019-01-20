@@ -25,23 +25,30 @@ module Sketchup
                 end # print_material
                 #------------------------------------------------------
                 def self.get_material(color_info,name)
-                    
-                    if color_info.length == 3
-                        materials = Sketchup.active_model.materials
+                    #puts("Looking for: #{color_info[0]}/#{color_info[1]}/#{name}")
+                    materials = Sketchup.active_model.materials
+                    if color_info.length == 3                  
                         if materials[name]
+                            #puts("Using an existing color: #{name}")
                             material = materials[name]
                         else
+                            #puts("Creating a new color: #{name}")
                             material = materials.add(name)
                             material.color = Sketchup::Color.new(color_info[0], color_info[1], color_info[2])
                         end # if
                     else
-                        #find the file path to the texture/material
-                        path = Sketchup.find_support_file color_info[0], color_info[1]
-                        #Load the material
-                        materials = Sketchup.active_model.materials
-                        material = materials.load(path)
+                        if materials[name]
+                            #puts("Using an existing material: #{name}")
+                            material = materials[name]
+                        else
+                            #find the file path to the texture/material
+                            path = Sketchup.find_support_file color_info[0], color_info[1]
+                            #Load the material
+                            materials = Sketchup.active_model.materials
+                            material = materials.load(path)
+                            #puts("Loading a new material: #{material.display_name}/#{material.name}/#{material.texture}")
+                        end # if
                     end # if
-                    
                     return material
                 end # get_material
                 #------------------------------------------------------
@@ -52,18 +59,18 @@ module Sketchup
                     case type
                     when "skin"
                         color_info = ['Wood OSB.skm', 'Materials/Wood/']
-                        face.material = self.get_material(color_info,type)
-                        face.back_material = self.get_material(color_info)#,type)
+                        face.material = self.get_material(color_info,"Wood OSB")
+                        face.back_material = self.get_material(color_info,"Wood OSB")
                         return true
                     when  "lvl","glulam"
                         color_info = ['Wood Floor Dark.skm', 'Materials/Wood/']
-                        face.material = self.get_material(color_info)#,type)
-                        face.back_material = self.get_material(color_info,type)
+                        face.material = self.get_material(color_info,"Wood Floor Dark")
+                        face.back_material = self.get_material(color_info,"Wood Floor Dark")
                         return true
                     when "2x_wood"
                         color_info = ['Wood Cherry Original.skm', 'Materials/Wood/']
-                        face.material = self.get_material(color_info)#,type)
-                        face.back_material = self.get_material(color_info,type)
+                        face.material = self.get_material(color_info,"Wood Cherry Original")
+                        face.back_material = self.get_material(color_info,"Wood Cherry Original")
                         return true
                     when "foam"
                         color_info = [187,187,187]

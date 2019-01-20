@@ -1,8 +1,65 @@
 module Sketchup
     module Extensions
         module SIP_structures
-            # SIP_draftman is responsible for managing information about the model
-            module SIP_draftman
+            # SIP_draftsman is responsible for managing information about the model
+            module SIP_draftsman
+                #------------------------------------------------------
+                def self.model_prompt
+                    model = Sketchup.active_model
+
+                    model.set_attribute(SIP_DICTIONARY,MODEL_SET,true)
+                    first_flr_elevation = model.get_attribute(SIP_DICTIONARY,FIRST_FLR_ELEV,0.0)
+                    second_flr_elevation = model.get_attribute(SIP_DICTIONARY,SECOND_FLR_ELEV,126.0)
+                    third_flr_elevation = model.get_attribute(SIP_DICTIONARY,THIRD_FLR_ELEV,0.0)
+                    basement_elevation = model.get_attribute(SIP_DICTIONARY,BASEMENT_ELEV,0.0)
+                    wall_thickness = model.get_attribute(SIP_DICTIONARY,WALL_THICKNESS,6.5)
+                    roof_thickness = model.get_attribute(SIP_DICTIONARY,ROOF_THICKNESS,10.25)
+                    roof_pitch = model.get_attribute(SIP_DICTIONARY,ROOF_PITCH,6.0)
+                    beam_depth = model.get_attribute(SIP_DICTIONARY,STANDARD_BEAM_DEPTH,24)
+
+                    eave_overhang = model.get_attribute(SIP_DICTIONARY,EAVE_OVERHANG,12)
+                    left_rake_overhang = model.get_attribute(SIP_DICTIONARY,LEFT_RAKE_OVERHANG,12)
+                    right_rake_overhang = model.get_attribute(SIP_DICTIONARY,RIGHT_RAKE_OVERHANG,12)
+
+                    wall_thickness_prompt_list = SIP_prompt_list.new(constant_array:AVAILABLE_WALL_THICKNESSES)
+                    roof_thickness_prompt_list = SIP_prompt_list.new(constant_array:AVAILABLE_ROOF_THICKNESSES)
+                    beam_depth_prompt_list = SIP_prompt_list.new(constant_array:AVAILABLE_BEAM_DEPTHS)
+
+                    wall_thickness_str = wall_thickness_prompt_list.text(wall_thickness) 
+                    roof_thickness_str = roof_thickness_prompt_list.text(roof_thickness)
+                    beam_depth_str = beam_depth_prompt_list.text(beam_depth)
+
+                    prompts = ["1st Floor Elev:","2nd Floor Elev:","3rd Floor Elev:","Basement Elev:","Wall Thickness:","Roof Thickness:","Roof Pitch:","Beam Depth:","Eave Overhang:","Left Overhang:","Right Overhang:"]
+
+                    defaults = [(first_flr_elevation).inch,(second_flr_elevation).inch,(third_flr_elevation).inch,(basement_elevation).inch,wall_thickness_str,roof_thickness_str,roof_pitch.inch,beam_depth_str,eave_overhang.inch,left_rake_overhang.inch,right_rake_overhang.inch]
+                    
+                    list = ["","","","",wall_thickness_prompt_list.prompt,roof_thickness_prompt_list.prompt,"",beam_depth_prompt_list.prompt,"","",""]
+                    input = UI.inputbox(prompts, defaults, list, "Model Defaults")
+
+                    if input == false
+                        puts("Process canceled by user!")
+                    else                       
+                        model.set_attribute(SIP_DICTIONARY,FIRST_FLR_ELEV,input[0])
+                        model.set_attribute(SIP_DICTIONARY,SECOND_FLR_ELEV,input[1])
+                        model.set_attribute(SIP_DICTIONARY,THIRD_FLR_ELEV,input[2])
+                        model.set_attribute(SIP_DICTIONARY,BASEMENT_ELEV,input[3])
+
+                        wall_thickness = wall_thickness_prompt_list.convert_from_string(input[4]) 
+                        roof_thickness = roof_thickness_prompt_list.convert_from_string(input[5])
+
+                        model.set_attribute(SIP_DICTIONARY,WALL_THICKNESS,wall_thickness)
+                        model.set_attribute(SIP_DICTIONARY,ROOF_THICKNESS,roof_thickness)
+                        model.set_attribute(SIP_DICTIONARY,ROOF_PITCH,input[6])
+
+                        beam_depth = beam_depth_prompt_list.convert_from_string(input[7])
+
+                        model.set_attribute(SIP_DICTIONARY,STANDARD_BEAM_DEPTH,beam_depth)
+                        model.set_attribute(SIP_DICTIONARY,EAVE_OVERHANG,input[8])
+                        model.set_attribute(SIP_DICTIONARY,LEFT_RAKE_OVERHANG,input[9])
+                        model.set_attribute(SIP_DICTIONARY,RIGHT_RAKE_OVERHANG,input[10])
+
+                    end #if
+                end # model_prompt
                 #------------------------------------------------------
                 def where_is_point(face,pt)
                     # Check a point that should be outside the face.
@@ -222,9 +279,9 @@ module Sketchup
                     corners = SIP_tools.corners(selection)
                     lower = SIP_tools.min_points(corners)
                     upper = SIP_tools.max_points(corners)
-                    SIP_tools.display_points_array(corners)
-                    SIP_tools.display_points_array(lower)
-                    SIP_tools.display_points_array(upper)
+                    self.display_points_array(corners)
+                    self.display_points_array(lower)
+                    self.display_points_array(upper)
                     puts("Distance #{self.distance_2pts(lower[0],upper[0])}")
                 end # points_info
                 #------------------------------------------------------
@@ -285,6 +342,14 @@ module Sketchup
                     end # if 
                 end # display_object_information
                 #------------------------------------------------------
+                def self.display_vertices(vertex_array)
+                    count = 0
+                    vertex_array.each {|vertex|
+                        puts("Position[#{count}]: #{vertex.position.to_s}")
+                        count += 1
+                    }                   
+                end # display_vertices
+                #------------------------------------------------------
                 def self.commify(num)
                     str = "%.1f" % num
                     if str.length > 5
@@ -292,7 +357,7 @@ module Sketchup
                     end #if
                     return str
                 end #commify                
-            end # SIP_draftman
+            end # SIP_draftsman
         end # SIP_structures
     end # Extensions
 end # Sketchup

@@ -27,7 +27,7 @@ module Sketchup
                     pts[3] = [0,0,thickness]
                     face = entities_in_object.add_face pts
                     face.set_attribute SIP_DICTIONARY, TYPE, DOOR_WINDOW_SIDE_NAMES[5]
-                    SIP_tools.add_materials(face,"window or door",true)
+                    SIP_painter.add_materials(face,"window or door",true)
                         
                     #add interior face
                     pts[0] = [0,width,0]
@@ -36,7 +36,7 @@ module Sketchup
                     pts[3] = [0,width,thickness]
                     face = entities_in_object.add_face pts
                     face.set_attribute SIP_DICTIONARY, TYPE, DOOR_WINDOW_SIDE_NAMES[4]
-                    SIP_tools.add_materials(face,"window or door",false)
+                    SIP_painter.add_materials(face,"window or door",false)
                     
                     #add top
                     pts[0] = [length,0,0]
@@ -45,7 +45,7 @@ module Sketchup
                     pts[3] = [length,0,thickness]
                     face = entities_in_object.add_face pts
                     face.set_attribute SIP_DICTIONARY, TYPE, DOOR_WINDOW_SIDE_NAMES[1]
-                    SIP_tools.add_materials(face,"window or door",false)
+                    SIP_painter.add_materials(face,"window or door",false)
                     
                     #add bottom
                     pts[0] = [0,0,0]
@@ -54,7 +54,7 @@ module Sketchup
                     pts[3] = [0,0,thickness]
                     face = entities_in_object.add_face pts
                     face.set_attribute SIP_DICTIONARY, TYPE, DOOR_WINDOW_SIDE_NAMES[3]
-                    SIP_tools.add_materials(face,"window or door",false)
+                    SIP_painter.add_materials(face,"window or door",false)
                     
                     #add left side
                     pts[0] = [0,0,thickness]
@@ -63,7 +63,7 @@ module Sketchup
                     pts[3] = [length,0,thickness]
                     face = entities_in_object.add_face pts
                     face.set_attribute SIP_DICTIONARY, TYPE, DOOR_WINDOW_SIDE_NAMES[0]
-                    SIP_tools.add_materials(face,"window or door",false)
+                    SIP_painter.add_materials(face,"window or door",false)
                     
                     #add right side
                     pts[0] = [0,0,0]
@@ -72,7 +72,7 @@ module Sketchup
                     pts[3] = [length,0,0]
                     face = entities_in_object.add_face pts
                     face.set_attribute SIP_DICTIONARY, TYPE, DOOR_WINDOW_SIDE_NAMES[2]
-                    SIP_tools.add_materials(face,"window or door",false)
+                    SIP_painter.add_materials(face,"window or door",false)
 
                     return face                    
                 end #add_faces
@@ -82,7 +82,7 @@ module Sketchup
                     SIP_tools.display_points_array(pts)
                     face = entities_in_object.add_face pts
                     face.set_attribute SIP_DICTIONARY, TYPE, DOOR_WINDOW_SIDE_NAMES[5]
-                    SIP_tools.add_materials(face,"window or door",true)
+                    SIP_painter.add_materials(face,"window or door",true)
                     
                     # add interior
                     pt_count = 0
@@ -93,7 +93,7 @@ module Sketchup
                     } # while
                     face = entities_in_object.add_face pts2
                     face.set_attribute SIP_DICTIONARY, TYPE, DOOR_WINDOW_SIDE_NAMES[4]
-                    SIP_tools.add_materials(face,"window or door",true)
+                    SIP_painter.add_materials(face,"window or door",true)
                     
                     #add sides
                     side_count = 0
@@ -111,7 +111,7 @@ module Sketchup
                         end
                         face = entities_in_object.add_face side_pts
                         face.set_attribute SIP_DICTIONARY, TYPE, DOOR_WINDOW_SIDE_NAMES[side_count]
-                        SIP_tools.add_materials(face,"window or door",true)
+                        SIP_painter.add_materials(face,"window or door",true)
                             side_count +=1
                     end # while
 

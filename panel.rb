@@ -33,7 +33,7 @@ module Sketchup
                     pts[3] = [0,0,height]
                     face = entities_in_object.add_face pts
                     face.set_attribute SIP_DICTIONARY, TYPE, "exterior"
-                    SIP_tools.add_materials(face,"skin",true)
+                    SIP_painter.add_materials(face,"skin",true)
                         
                     #add interior face
                     pts[0] = [0,thickness,0]
@@ -42,7 +42,7 @@ module Sketchup
                     pts[3] = [0,thickness,height]
                     face = entities_in_object.add_face pts
                     face.set_attribute SIP_DICTIONARY, TYPE, "interior"
-                    SIP_tools.add_materials(face,"skin",false)
+                    SIP_painter.add_materials(face,"skin",false)
                     
                     #add side right
                     pts[0] = [width,0,0]
@@ -50,10 +50,10 @@ module Sketchup
                     pts[2] = [width,thickness,height]
                     pts[3] = [width,0,height]
                     #puts("Right side:")
-                    #SIP_tools.display_points_array(pts)
+                    #SIP_draftsman.display_points_array(pts)
                     face = entities_in_object.add_face pts
                     face.set_attribute SIP_DICTIONARY, TYPE, "right side"
-                    SIP_tools.add_materials(face,"foam",false)
+                    SIP_painter.add_materials(face,"foam",false)
                     
                     #add side left
                     pts[0] = [0,0,0]
@@ -62,7 +62,7 @@ module Sketchup
                     pts[3] = [0,0,height]
                     face = entities_in_object.add_face pts
                     face.set_attribute SIP_DICTIONARY, TYPE, "left side"
-                    SIP_tools.add_materials(face,"foam",false)
+                    SIP_painter.add_materials(face,"foam",false)
                     
                     #add side top
                     pts[0] = [0,0,height]
@@ -71,7 +71,7 @@ module Sketchup
                     pts[3] = [width,0,height]
                     face = entities_in_object.add_face pts
                     face.set_attribute SIP_DICTIONARY, TYPE, "top"
-                    SIP_tools.add_materials(face,"foam",false)
+                    SIP_painter.add_materials(face,"foam",false)
                     
                     #add side bottom
                     pts[0] = [0,0,0]
@@ -80,7 +80,7 @@ module Sketchup
                     pts[3] = [width,0,0]
                     face = entities_in_object.add_face pts
                     face.set_attribute SIP_DICTIONARY, TYPE, "bottom"
-                    SIP_tools.add_materials(face,"foam",false)
+                    SIP_painter.add_materials(face,"foam",false)
                 end # add_panel_faces
                 #------------------------------------------------------
                 def add_faces_with_points(pts,panel_thickness)
@@ -88,7 +88,7 @@ module Sketchup
                     #add skin 1
                     face = entities_in_object.add_face pts
                     face.set_attribute SIP_DICTIONARY, TYPE, "exterior"
-                    SIP_tools.add_materials(face,"skin",true)
+                    SIP_painter.add_materials(face,"skin",true)
                     
                     #add skin 2
                     pt_count = 0
@@ -99,7 +99,7 @@ module Sketchup
                     } # while
                     face = entities_in_object.add_face pts2
                     face.set_attribute SIP_DICTIONARY, TYPE, "interior"
-                    SIP_tools.add_materials(face,"skin",true)
+                    SIP_painter.add_materials(face,"skin",true)
                     
                    
                     #add sides
@@ -117,7 +117,7 @@ module Sketchup
                         end
                         face = entities_in_object.add_face side_pts
                         face.set_attribute SIP_DICTIONARY, TYPE, "side"
-                        SIP_tools.add_materials(face,"foam",true)
+                        SIP_painter.add_materials(face,"foam",true)
                         side_count +=1
                     end # while
 

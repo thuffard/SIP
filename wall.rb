@@ -33,7 +33,7 @@ module Sketchup
                     face = entities_in_object.add_face pts
                     face.set_attribute SIP_DICTIONARY, TYPE, "exterior"
                     face.layer = SIP_tools.add_layer("1 - Walls - Exterior")
-                    SIP_tools.add_materials(face,"ex_wall",true)
+                    SIP_painter.add_materials(face,"ex_wall",true)
                         
                     #add interior face
                     pts[0] = [0,thickness,0]
@@ -43,7 +43,7 @@ module Sketchup
                     face = entities_in_object.add_face pts
                     face.set_attribute SIP_DICTIONARY, TYPE, "interior"
                     face.layer = SIP_tools.add_layer("1 - Walls - Interior")
-                    SIP_tools.add_materials(face,"in_wall",true)
+                    SIP_painter.add_materials(face,"in_wall",true)
                     
                     #add side left
                     pts[0] = [width,0,0]
@@ -53,7 +53,7 @@ module Sketchup
                     face = entities_in_object.add_face pts
                     face.set_attribute SIP_DICTIONARY, TYPE, "left side"
                     face.layer = SIP_tools.add_layer("1 - Walls - Sides")
-                    SIP_tools.add_materials(face,"side_wall",true)
+                    SIP_painter.add_materials(face,"side_wall",true)
                     
                     #add side right
                     pts[0] = [0,0,0]
@@ -63,7 +63,7 @@ module Sketchup
                     face = entities_in_object.add_face pts
                     face.set_attribute SIP_DICTIONARY, TYPE, "right side"
                     face.layer = SIP_tools.add_layer("1 - Walls - Sides")
-                    SIP_tools.add_materials(face,"side_wall",true)
+                    SIP_painter.add_materials(face,"side_wall",true)
                     
                     #add top
                     pts[0] = [0,0,height]
@@ -73,7 +73,7 @@ module Sketchup
                     face = entities_in_object.add_face pts
                     face.set_attribute SIP_DICTIONARY, TYPE, "top"
                     face.layer = SIP_tools.add_layer("1 - Walls - Sides")
-                    SIP_tools.add_materials(face,"side_wall",true)
+                    SIP_painter.add_materials(face,"side_wall",true)
                     
                     #add bottom
                     pts[0] = [0,0,0]
@@ -83,7 +83,7 @@ module Sketchup
                     face = entities_in_object.add_face pts
                     face.set_attribute SIP_DICTIONARY, TYPE, "bottom"
                     face.layer = SIP_tools.add_layer("1 - Walls - Sides")
-                    SIP_tools.add_materials(face,"side_wall",true)
+                    SIP_painter.add_materials(face,"side_wall",true)
                 end # add_faces
                 #------------------------------------------------------
                 def default_exterior_layer

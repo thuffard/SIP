@@ -26,7 +26,7 @@ module Sketchup
                     pts[3] = [0,0,width]
                     face = entities_in_object.add_face pts
                     face.set_attribute SIP_DICTIONARY, TYPE, LUMBER_SIDE_NAMES[5]
-                    SIP_tools.add_materials(face,"skin",true)
+                    SIP_painter.add_materials(face,"skin",true)
                         
                     #add interior face
                     pts[0] = [0,thickness,0]
@@ -35,7 +35,7 @@ module Sketchup
                     pts[3] = [0,thickness,width]
                     face = entities_in_object.add_face pts
                     face.set_attribute SIP_DICTIONARY, TYPE, LUMBER_SIDE_NAMES[4]
-                    SIP_tools.add_materials(face,"skin",false)
+                    SIP_painter.add_materials(face,"skin",false)
                     
                     #add side right
                     pts[0] = [length,0,0]
@@ -44,7 +44,7 @@ module Sketchup
                     pts[3] = [length,0,width]
                     face = entities_in_object.add_face pts
                     face.set_attribute SIP_DICTIONARY, TYPE, LUMBER_SIDE_NAMES[1]
-                    SIP_tools.add_materials(face,"foam",false)
+                    SIP_painter.add_materials(face,"foam",false)
                     
                     #add side left
                     pts[0] = [0,0,0]
@@ -53,7 +53,7 @@ module Sketchup
                     pts[3] = [0,0,width]
                     face = entities_in_object.add_face pts
                     face.set_attribute SIP_DICTIONARY, TYPE, LUMBER_SIDE_NAMES[3]
-                    SIP_tools.add_materials(face,"foam",false)
+                    SIP_painter.add_materials(face,"foam",false)
                     
                     #add side top
                     pts[0] = [0,0,width]
@@ -62,7 +62,7 @@ module Sketchup
                     pts[3] = [length,0,width]
                     face = entities_in_object.add_face pts
                     face.set_attribute SIP_DICTIONARY, TYPE, LUMBER_SIDE_NAMES[2]
-                    SIP_tools.add_materials(face,"foam",false)
+                    SIP_painter.add_materials(face,"foam",false)
                     
                     #add side bottom
                     pts[0] = [0,0,0]
@@ -71,7 +71,7 @@ module Sketchup
                     pts[3] = [length,0,0]
                     face = entities_in_object.add_face pts
                     face.set_attribute SIP_DICTIONARY, TYPE, LUMBER_SIDE_NAMES[0]
-                    SIP_tools.add_materials(face,"foam",false)
+                    SIP_painter.add_materials(face,"foam",false)
                 end # add_faces
                 #------------------------------------------------------
                 def add_faces_with_points(pts,bs_thickness)
@@ -79,7 +79,7 @@ module Sketchup
                     #add skin 1
                     face = entities_in_object.add_face pts
                     face.set_attribute SIP_DICTIONARY, TYPE, LUMBER_SIDE_NAMES[5]
-                    SIP_tools.add_materials(face,"skin",true)
+                    SIP_painter.add_materials(face,"skin",true)
                     
                     #add skin 2
                     pt_count = 0
@@ -90,7 +90,7 @@ module Sketchup
                     } # while
                     face = entities_in_object.add_face pts2
                     face.set_attribute SIP_DICTIONARY, TYPE, LUMBER_SIDE_NAMES[4]
-                    SIP_tools.add_materials(face,"skin",true)
+                    SIP_painter.add_materials(face,"skin",true)
                     
                     #add sides
                     side_count = 0
@@ -107,7 +107,7 @@ module Sketchup
                         end
                         face = entities_in_object.add_face side_pts
                         face.set_attribute SIP_DICTIONARY, TYPE, LUMBER_SIDE_NAMES[side_count]
-                        SIP_tools.add_materials(face,"foam",true)
+                        SIP_painter.add_materials(face,"foam",true)
                             side_count +=1
                     end # while
                     

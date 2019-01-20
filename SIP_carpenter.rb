@@ -156,28 +156,102 @@ module Sketchup
                             primary = SIP_panel.new(object:selection)
                             faces = primary.entities_in_object.select {|entity| entity.get_attribute(SIP_DICTIONARY,TYPE)=="exterior"}
                             face = faces.first
+                            edges = face.outer_loop.edges
+
+                            edges = edges.select {|edge| 
+                                line = [edge.start,edge.end]
+                                ((primary.top.first.on_line?(line)) && (primary.top.last.on_line?(line)))
+                            } # select
+                            puts("Edges found #{edges.count}")
+                            edge_to_move = edges.first
+=begin                            
                             points = face.outer_loop.vertices
                             outer_points = SIP_tools.array_of_vertexes_to_array_of_array_points(points)
                             puts("Exterior skin:")
-                            SIP_tools.display_points_array(outer_points)
+                            SIP_draftsman.display_vertices(points)
+                            puts("Top: #{primary.top}")
+=end
+                            parent = SIP_roof.new(object:primary.parent)
+                            puts("Parent: #{parent.object.definition.name}")
+                            puts("Pitch: #{parent.pitch}")
+                            puts("Thickness: #{primary.thickness}")
 
-
+                            move_by = SIP_tools.pitch_opposite(parent.pitch,primary.thickness)
+                            puts("Move by: #{move_by}")
+                            trans = Geom::Transformation.translation([0,0,move_by])
+                            primary.entities_in_object.transform_entities(trans, edges)
+                            
                         when "Roof"
                             puts("Found Roof")
+                            primary = SIP_roof.new(object:selection)
+                            if primary.nil?
+                                puts("Found NIL")
+                            else
+                                puts("Primary is a #{primary.object.typename}")
+                                puts("of type: #{primary.object.get_attribute(SIP_DICTIONARY,TYPE)}")
+                                faces = primary.entities_in_object.select {|entity| entity.get_attribute(SIP_DICTIONARY,TYPE)=="exterior"}
+                                face = faces.first
+                                points = face.outer_loop.vertices
+                                outer_points = SIP_tools.array_of_vertexes_to_array_of_array_points(points)
+                                puts("Exterior skin:")
+                                trans = primary.object.transformation
+                                points = points.transform! trans
+                                SIP_draftsman.display_vertices(points)
+                                puts("Pitch: #{primary.pitch}")
+                                primary.top
+                            end #if
                         when "SC2x"
                             puts("Found SC2x")
+                            primary = SIP_2x.new(object:selection)
+                            faces = primary.entities_in_object.select {|entity| entity.get_attribute(SIP_DICTIONARY,TYPE)=="exterior"}
+                            face = faces.first
+                            edges = face.outer_loop.edges
+
+                            edges = edges.select {|edge| 
+                                line = [edge.start,edge.end]
+                                ((primary.right.first.on_line?(line)) && (primary.right.last.on_line?(line)))
+                            } # select
+                            puts("Edges found #{edges.count}")
+                            edge_to_move = edges.first
+                            parent = SIP_roof.new(object:primary.parent)
+                            puts("Parent: #{parent.object.definition.name}")
+                            puts("Pitch: #{parent.pitch}")
+                            puts("Thickness: #{primary.thickness}")
+                            move_by = SIP_tools.pitch_opposite(parent.pitch,primary.thickness)
+                            puts("Move by: #{move_by}")
+                            trans = Geom::Transformation.translation([move_by,0,0])
+                            primary.entities_in_object.transform_entities(trans, edges)
+
                         when "BS"
                             puts("Found BS")
+                            primary = SIP_bs.new(object:selection)
+                            faces = primary.entities_in_object.select {|entity| entity.get_attribute(SIP_DICTIONARY,TYPE)=="exterior"}
+                            face = faces.first
+                            edges = face.outer_loop.edges
+
+                            edges = edges.select {|edge| 
+                                line = [edge.start,edge.end]
+                                ((primary.right.first.on_line?(line)) && (primary.right.last.on_line?(line)))
+                            } # select
+                            puts("Edges found #{edges.count}")
+                            edge_to_move = edges.first
+                            parent = SIP_roof.new(object:primary.parent)
+                            puts("Parent: #{parent.object.definition.name}")
+                            puts("Pitch: #{parent.pitch}")
+                            puts("Thickness: #{primary.thickness}")
+                            move_by = SIP_tools.pitch_opposite(parent.pitch,primary.thickness)
+                            puts("Move by: #{move_by}")
+                            trans = Geom::Transformation.translation([move_by,0,0])
+                            primary.entities_in_object.transform_entities(trans, edges)
                         else
                             puts("Unidentified Object")
                         end # case
                     end # if
 
-
                     # Translates to vertex of fascia
-                    @Transbotz = @Plyhalf * tan(@Phihip)
-                    l_trans1 = Geom::Transformation.new([0, -@Plyhalf, -@Transbotz])
-                    entities3.transform_entities(l_trans1, linebottom)
+                    #@Transbotz = @Plyhalf * tan(@Phihip)
+                    #l_trans1 = Geom::Transformation.new([0, -@Plyhalf, -@Transbotz])
+                    #entities3.transform_entities(l_trans1, linebottom)
                 end
             end # SIP_carpenter
         end # SIP_structures

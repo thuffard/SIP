@@ -16,7 +16,7 @@ module Sketchup
                             wall = SIP_wall.new(type:type,definition:definition,object:wall_object)
 
                             prompts = ["Window Height (inches):","Centerline from Edge (inches):","Which Edge","Rough Opening Width (inches):","Rough Opening Height:","Framing Type:"]
-                            defaults = [96.0, 120.0,"Right",36.0,60.0, "Just Bucks"]
+                            defaults = [80.0, 120.0,"Right",36.0,60.0, "Just Bucks"]
                             list = ["","","Right|Left","","","Just Bucks|Panel Header|Beam Header"]
                             if (input = UI.inputbox(prompts, defaults, list, "Insert Window in Wall"))
 
@@ -26,33 +26,41 @@ module Sketchup
                                 ro_width = input[3]
                                 ro_height = input[4]
                                 structure_type = input[5]
-
-                                # if measuring from the right of wall
-                                if measure_from == "Right"
-                                    center_line = wall.width-center_line
+                                status = IDOK
+                                if (wall.height-12) < header_height
+                                    status = UI.messagebox("ERROR MESSAGE #{self}: The header height is within 12 inches of the top of the wall.  You may experience unexpected results.  Click on Cancel to start over, OK to continue",MB_OKCANCEL)
+                                elsif header_height < ro_height
+                                    status = UI.messagebox("ERROR MESSAGE #{self}: The header height is lower than the rough opening height.  You may experience unexpected results.  Click on Cancel to start over, OK to continue",MB_OKCANCEL)
                                 end # if
 
-                                # start an undo-able session
-                                model.start_operation('Add Window', true)
+                                if status == IDOK
+                                    # if measuring from the right of wall
+                                    if measure_from == "Right"
+                                        center_line = wall.width-center_line
+                                    end # if
 
-                                # add window into wall
-                                puts("Locate at: #{(center_line-ro_width/2).inch},#{0.inch},#{(header_height-ro_height).inch}")
-                                window = SIP_builder.insert_object(SIP_window,structure_type,ro_width,ro_height,wall.thickness,center_line-ro_width/2,0,header_height-ro_height,0,wall.entities_in_object)
-                                puts("Rough Opening #{window.ro}")
-                                # add structure               
-                                case input[5]
-                                    when "Just Bucks"
-                                        puts("Just Bucks")
-                                        self.add_just_bucks(wall,window)
-                                    when "Panel Header"
-                                        self.add_panel_header(wall,window)
-                                    when "Beam Header"
-                                        self.add_beam_header(wall,window)
-                                    else
-                                        #future framing options
-                                end # case
-                                # end an undo-able session
-                                model.commit_operation
+                                    # start an undo-able session
+                                    model.start_operation('Add Window', true)
+
+                                    # add window into wall
+                                    puts("Locate at: #{(center_line-ro_width/2).inch},#{0.inch},#{(header_height-ro_height).inch}")
+                                    window = SIP_builder.insert_object(SIP_window,structure_type,ro_width,ro_height,wall.thickness,center_line-ro_width/2,0,header_height-ro_height,0,wall.entities_in_object)
+                                    puts("Rough Opening #{window.ro}")
+                                    # add structure               
+                                    case input[5]
+                                        when "Just Bucks"
+                                            puts("Just Bucks")
+                                            self.add_just_bucks(wall,window)
+                                        when "Panel Header"
+                                            self.add_panel_header(wall,window)
+                                        when "Beam Header"
+                                            self.add_beam_header(wall,window)
+                                        else
+                                            #future framing options
+                                    end # case
+                                    # end an undo-able session
+                                    model.commit_operation
+                                end #if
                             end # if
                         end # if
                     else

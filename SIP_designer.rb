@@ -1,25 +1,26 @@
 module Sketchup
     module Extensions
         module SIP_structures
-            #SIP_designer is responsible for interacting with the user and coordinating with the SIP_builder module
+            # SIP_designer is responsible for interacting with the user and coordinating with the SIP_builder module
             module SIP_designer
                 #------------------------------------------------------
                 def self.eave_wall_prompt(wall_length_default,wall_height_default)
+                    model = Sketchup.active_model
+
+                    if model.get_attribute(SIP_DICTIONARY,MODEL_SET,false)
+                        wall_thickness_default = model.get_attribute(SIP_DICTIONARY,WALL_THICKNESS,6.5)
+                        wall_thickness_prompt_list = SIP_prompt_list.new(constant_array:AVAILABLE_WALL_THICKNESSES)
+                        wall_thickness_str = wall_thickness_prompt_list.text(wall_thickness_default)
+                    else
+                        self.model_prompt
+                    end # if
+
                     prompts = ["Wall Length (inches):","Wall Height (inches):",  "Wall Thickness:","Side of House:"]
-                    defaults = [wall_length_default,wall_height_default, "6 1/2''","Bottom"]
+                    defaults = [wall_length_default.inch,wall_height_default.inch,wall_thickness_str,"Bottom"]
                     list = ["", "", "4 1/2''|6 1/2''","Left|Right|Top|Bottom|NorthWest|NorthEast|SouthEast|SouthWest"]
                     input = UI.inputbox(prompts, defaults, list, "Insert SIP Eave Wall")
                     if not(input == false)
-                        case input[2]
-                            when "4 1/2''"
-                                input[2] = 4.5
-                            when "6 1/2''"
-                                input[2] = 6.5
-                            when "8 1/4''"
-                                input[2] = 8.25
-                            else
-                                input[2] = 10.25
-                        end # case
+                        input[2] = wall_thickness_prompt_list.convert_from_string(input[2])
                         # prompt changes defaults slightly - adjust if necessary
                         diff_height = wall_height_default - input[1]
                         if diff_height.abs < 0.0625
@@ -29,29 +30,32 @@ module Sketchup
                         if diff_length.abs < 0.0625
                             input[0] = wall_length_default
                         end # if
+                        return input
+                    else
+                        return nil
                     end # if
-                    return input
                 end # wall_prompt
                 #------------------------------------------------------
                 def self.gable_wall_prompt(wall_length_default,wall_height_default)
+                    model = Sketchup.active_model
+
+                    if model.get_attribute(SIP_DICTIONARY,MODEL_SET,false)
+                        wall_thickness_default = model.get_attribute(SIP_DICTIONARY,WALL_THICKNESS,6.5)
+                        wall_thickness_prompt_list = SIP_prompt_list.new(constant_array:AVAILABLE_WALL_THICKNESSES)
+                        wall_thickness_str = wall_thickness_prompt_list.text(wall_thickness_default)
+                   else
+                        self.model_prompt
+                    end # if
+
                     # setup dialog box
                     prompts = ["Wall Length (inches):","Short Shoulder Height (inches):","Roof Pitch (rise in inches):","Wall Thinckness:","Side of House:","Direction of Rake:","Post @ Left","Post @ Right"]
-                    defaults = [wall_length_default,wall_height_default,6.0,"6 1/2''","Right","Right","No","No"]
+                    defaults = [wall_length_default.inch,wall_height_default.inch,6.0,wall_thickness_str,"Right","Right","No","No"]
                     list = ["", "","","4 1/2''|6 1/2''","Left|Right|Top|Bottom|NorthWest|NorthEast|SouthEast|SouthWest","Left|Right","No|Yes","No|Yes"]
                     input = UI.inputbox(prompts, defaults, list, "Insert SIP Gable Wall")
                     
                     if not(input == false)
                         # set thichness based on user selection in dialog
-                        case input[3]
-                            when "4 1/2''"
-                            input[3] = 4.5
-                            when "6 1/2''"
-                            input[3] = 6.5
-                            when "8 1/4''"
-                            input[3] = 8.25
-                            else
-                            input[3] = 10.25
-                        end # case
+                        input[3] = wall_thickness_prompt_list.convert_from_string(input[3])
 
                         # prompt changes defaults slightly - adjust if necessary
                         diff_height = wall_height_default - input[1]
@@ -62,8 +66,10 @@ module Sketchup
                         if diff_length.abs < 0.0625
                             input[0] = wall_length_default
                         end # if
+                        return input
+                    else
+                        return nil
                     end # if
-                    return input
                 end # gable_wall_prompt
                 #------------------------------------------------------
                 def self.what_type_of_wall_prompt
@@ -74,31 +80,71 @@ module Sketchup
                     if not(input == false)
                         return input
                     else
-                        return input = []
+                        return nil
                     end # if
                 end # what_type_of_wall_prompt
                 #------------------------------------------------------
                 def self.gable_roof_prompt
+                    model = Sketchup.active_model
+
+                    if model.get_attribute(SIP_DICTIONARY,MODEL_SET,false)
+                        roof_thickness_default = model.get_attribute(SIP_DICTIONARY,ROOF_THICKNESS,10.25)
+                        roof_thickness_prompt_list = SIP_prompt_list.new(constant_array:AVAILABLE_ROOF_THICKNESSES)
+                        roof_thickness_str = roof_thickness_prompt_list.text(roof_thickness_default)
+
+                        eave_overhang_default = model.get_attribute(SIP_DICTIONARY,EAVE_OVERHANG,12.0)
+                        left_rake_overhang_default = model.get_attribute(SIP_DICTIONARY,LEFT_RAKE_OVERHANG,12.0)
+                        right_rake_overhang_default = model.get_attribute(SIP_DICTIONARY,RIGHT_RAKE_OVERHANG,12.0)
+
+                    else
+                        self.model_prompt
+                    end # if
+                    
                     prompts = ["Roof Thickness:","Eave Overhang (inches):","Right Rake Overhang (inches)","Left Rake Overhang (inches)","Plumb Cut Overhang:","Orientation of Panels:"]
-                    defaults = ["8 1/4''",0.0,0.0,0.0,"No","Vertical"]
+                    defaults = [roof_thickness_str,eave_overhang_default.inch,right_rake_overhang_default.inch,left_rake_overhang_default.inch,"No","Vertical"]
                     list = ["6 1/2''|8 1/4''|10 1/4''|12 1/4''","","","","No|Yes","Vertical|Horizontal"]
                     input = UI.inputbox(prompts, defaults, list, "Insert SIP roof")
                     
-                    case input[0]
-                        when "4 1/2''"
-                            input[0] = 4.5
-                        when "6 1/2''"
-                            input[0] = 6.5
-                        when "8 1/4''"
-                            input[0] = 8.25
-                        when "10 1/4''"
-                            input[0] = 10.25
-                        else
-                            input[0] = 12.25
-                    end # case
+                    if not(input == false)
+                        input[0] = roof_thickness_prompt_list.convert_from_string(input[0])
 
-                    return input
+                        return input
+                    else
+                        return nil
+                    end # if
                 end # gable_roof_prompt
+                #------------------------------------------------------
+                def self.new_beam_prompt(beam_length_default)
+                    model = Sketchup.active_model
+
+                    if model.get_attribute(SIP_DICTIONARY,MODEL_SET,false)
+                        beam_depth_default = model.get_attribute(SIP_DICTIONARY,STANDARD_BEAM_DEPTH,24)
+                        beam_depth_default_str = beam_depth_default.inch
+                        puts("Found beam default: #{beam_depth_default_str}")
+                    else
+                        self.model_prompt
+                    end # if                   
+                    beam_thickness_list = SIP_prompt_list.new(constant_array: AVAILABLE_BEAM_THICKNESSES) 
+                    beam_depth_list = SIP_prompt_list.new(constant_array:AVAILABLE_BEAM_DEPTHS)
+                    if not(beam_length_default.nil?)
+                        beam_length_default = beam_length_default.to_f
+                        prompts = ["Beam Width (inches):","Beam Depth (inches):","Post @ Right:","Post @ Left:","Beam Length (inches):"]
+                        defaults = ["5 1/2''",beam_depth_default_str,"Yes","Yes",beam_length_default.inch]
+                        list = [beam_thickness_list.prompt,beam_depth_list.prompt,"Yes|No","No|Yes",""]
+                        input = UI.inputbox(prompts, defaults, list, "Insert Glulam Beam")
+                        
+                        if not(input == false)
+                            input[0] = beam_thickness_list.convert_from_string(input[0])
+                            input[1] = beam_depth_list.convert_from_string(input[1])
+     
+                            return input
+                        else
+                            return nil
+                        end # if
+                    else
+                        return nil
+                    end # if     
+                end # new_beam_prompt
                 #------------------------------------------------------
                 def self.new_roof_dialog
                     model = Sketchup.active_model
@@ -138,46 +184,6 @@ module Sketchup
                     end # if
                 end # new_roof_dialog
                 #------------------------------------------------------
-                def self.new_beam_prompt(beam_length_default)
-                    if not(beam_length_default.nil?)
-                        beam_length_default = beam_length_default.to_f
-                        prompts = ["Beam Width (inches):","Beam Depth (inches):","Post @ Right:","Post @ Left:","Beam Length (inches):"]
-                        defaults = ["5 1/2''","24''","Yes","Yes",beam_length_default.inch]
-                        list = ["3 1/2''|5 1/2''","11 7/8''|14''|15''|16''|18''|21''|22 1/2''|24''","Yes|No","No|Yes",""]
-                        input = UI.inputbox(prompts, defaults, list, "Insert Glulam Beam")
-                        
-                        case input[0]
-                            when "3 1/2''"
-                                input[0] = 3.5
-                            when "5 1/2''"
-                                input[0] = 5.5
-                            else
-                                input[0] = nil
-                        end # case
-                        case input[1]
-                            when "11 7/8''"
-                                input[1] = 11.875
-                            when "14''"
-                                input[1] = 14.0
-                            when "15''"
-                                input[1] = 15.0
-                            when "16''"
-                                input[1] = 16.0
-                            when "18''"
-                                input[1] = 18.0
-                            when "21''"
-                                input[1] = 21.0
-                            when "22 1/2''"
-                                input[1] = 22.5
-                            else
-                                input[1] = 24.0
-                        end # case
-                        return input
-                    else
-                        return nil
-                    end #if     
-                end # new_beam_prompt
-                #------------------------------------------------------
                 def self.new_beam_dialog
                     model = Sketchup.active_model
                     entities = model.active_entities
@@ -191,7 +197,7 @@ module Sketchup
                         beam_height = beam_line[0].z
                         
                         input = self.new_beam_prompt(beam_length)
-                        if input == false
+                        if input.nil?
                             puts("Process canceled by user!")
                         else
                             beam_width = input[0]
@@ -245,33 +251,39 @@ module Sketchup
                 #------------------------------------------------------
                 def self.new_eave_wall_dialog
                     selections = SIP_tools.get_selection
-                    wall_line = SIP_tools.wall_line_selection(selections)
-                    # If an edge is selected, draw a wall 
-                    if not(wall_line.nil?)
-                        wall_length = SIP_tools.distance_2pts(wall_line[0],wall_line[1])
-                        if selections.count == 1
-                            wall_height = 120.0
-                        else
-                            wall_height = SIP_tools.find_selected_height(selections)
-                            if wall_height.nil?
+                    selections = selections.select {|entity| entity.is_a?(Sketchup::Edge)}
+                    if selections.count > 0
+                        wall_line = SIP_tools.wall_line_selection(selections)
+                        # If an edge is selected, draw a wall 
+                        if not(wall_line.nil?)
+                            puts("Found wall line!")
+                            wall_length = SIP_tools.distance_2pts(wall_line[0],wall_line[1])
+                            if selections.count == 1
                                 wall_height = 120.0
+                            else
+                                wall_height = SIP_tools.find_selected_height(selections)
+                                if wall_height.nil?
+                                    wall_height = 120.0
+                                end # if
                             end # if
+
+                            puts("Wall Length: #{wall_length}")
+                            puts("Wall Height: #{wall_height}")
+
+                            input = self.eave_wall_prompt(wall_length,wall_height)
+                            if input.nil?
+                                puts("Process canceled by user!")
+                            else
+                                wall_length = input[0]
+                                wall_height = input[1]
+                                wall_thickness = input[2]
+                                side_of_house = input[3]
+                                SIP_builder.draw_eave_wall(side_of_house,wall_length,wall_height,wall_thickness,wall_line)
+                            end # if             
                         end # if
-
-                        puts("Wall Length: #{wall_length}")
-                        puts("Wall Height: #{wall_height}")
-
-                        input = self.eave_wall_prompt(wall_length,wall_height)
-                        if input == false
-                            puts("Process canceled by user!")
-                        else
-                            wall_length = input[0]
-                            wall_height = input[1]
-                            wall_thickness = input[2]
-                            side_of_house = input[3]
-                            SIP_builder.draw_eave_wall(side_of_house,wall_length,wall_height,wall_thickness,wall_line)
-                        end # if             
-                    end # if                    
+                    else
+                        UI.messagebox("ERROR MESSAGE #{self}: Please select a wall line and a height line (height line is optional)")
+                    end # if
                 end # draw_rectangle_dialog
                 #------------------------------------------------------
                 def self.new_gable_wall_dialog
@@ -295,7 +307,7 @@ module Sketchup
                         puts("Wall Height: #{wall_height}")
 
                         input = self.gable_wall_prompt(wall_length,wall_height)
-                        if input == false
+                        if input.nil?
                             puts("Process canceled by user!")
                         else
                             wall_length = input[0]
@@ -312,7 +324,11 @@ module Sketchup
                 end # draw_rectangle_dialog
                 #------------------------------------------------------
                 def self.test_dialog
-                    test = SIP_carpenter.bevel_object
+                    model = Sketchup.active_model
+                    if model.get_attribute(SIP_DICTIONARY,MODEL_SET).nil?
+                        SIP_draftsman.model_prompt
+                    end # if
+                    SIP_carpenter.bevel_object
 
                 end # test_dialog
             end # SIP_designer

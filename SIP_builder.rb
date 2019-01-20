@@ -10,7 +10,7 @@ module Sketchup
                     SIP_tools.start_undo("Add Roof",true)
 
                     # add roof
-                    roof = SIP_roof.new(type:"Gable Roof",definition:"Roof",layer:"2 - Building Element - Roofs",ceiling:selection,eave_overhang:eave_overhang,right_rake_overhang:right_rake_overhang,left_rake_overhang:left_rake_overhang,eave_style:eave_style,thickness:thickness)
+                    roof = SIP_roof.new(type:"Gable Roof",definition:"Roof",layer:"2 - Building Element - Roofs",ceiling:selection,eave_overhang:eave_overhang,right_rake_overhang:right_rake_overhang,left_rake_overhang:left_rake_overhang,eave_style:eave_style,roof_thickness:thickness)
 
                     roof.add_faces
                     if ((roof.left_type == FLUSH) && (roof.right_type == FLUSH))
@@ -81,7 +81,7 @@ module Sketchup
                 #------------------------------------------------------
                 def self.insert_object(class_type,type,length,width,thickness,x,y,z,angle_in_degrees,entities_in_object)
 
-                    new_object = class_type.new(parent: entities_in_object, type:type)
+                    new_object = class_type.new(family: entities_in_object, type:type)
                     new_object.add_faces(length,width,thickness)
 
                     trans_pt = [x,y,z]
@@ -95,7 +95,7 @@ module Sketchup
                 end #insert_object
                 #------------------------------------------------------
                 def self.insert_object_with_points(class_type,type,pts,thickness,x,y,z,angle_in_degrees,entities_in_object)
-                    new_object = class_type.new(parent: entities_in_object, type:type)
+                    new_object = class_type.new(family: entities_in_object, type:type)
                     new_object.add_faces_with_points(pts,thickness)
 
                     trans_pt = [x,y,z]
@@ -108,7 +108,12 @@ module Sketchup
                 #------------------------------------------------------
                 def self.insert_roof_object(class_type,type,length,width,thickness,x,y,z,angle_in_degrees_x_plane,angle_in_degrees_y_plane,angle_in_degrees_z_plane,entities_in_object)
 
-                    new_object = class_type.new(parent: entities_in_object, type:type)
+                    if class_type == SIP_panel
+                        layer = "5 - Panels - Roof"
+                    else
+                        layer = nil
+                    end # if
+                    new_object = class_type.new(family: entities_in_object, type:type,layer:layer)
                     new_object.add_faces(length,width,thickness)
 
                     trans_pt = [x,y,z]
@@ -123,7 +128,13 @@ module Sketchup
                 end # insert_roof_object
                 #------------------------------------------------------
                 def self.insert_roof_object_with_points(class_type,type,pts,thickness,x,y,z,plumb_angle_in_degrees,angle_in_degrees,entities_in_object)
-                    new_object = class_type.new(parent: entities_in_object, type:type)
+                    if class_type == SIP_panel
+                        layer = "5 - Panels - Roof"
+                    else
+                        layer = nil
+                    end # if
+
+                    new_object = class_type.new(family: entities_in_object, type:type, layer:layer)
                     new_object.add_faces_with_points(pts,thickness)
 
                     trans_pt = [x,y,z]
