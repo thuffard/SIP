@@ -131,6 +131,12 @@ module Sketchup
                         #add panel
                         panel = SIP_builder.insert_object(SIP_panel,"SIP",vSIP_width,height,thickness,0,0,0,0,entities_in_object)
 
+                        # add vertical echases @ 4' OC starting a 2' from edge
+                        center = Geom::Point3d.new(CHASE_V1_OFFSET,thickness/2,0)
+                        chase = SIP_echase.new(center:center,family:entities_in_object,length:-height,orientation:VERTICAL,type:"Vertical Chase")
+                        center = Geom::Point3d.new(CHASE_V2_OFFSET,thickness/2,0)
+                        chase = SIP_echase.new(center:center,family:entities_in_object,length:-height,orientation:VERTICAL,type:"Vertical Chase")
+
                         #add block splines
                         lumber = SIP_builder.insert_object(SIP_bs,"Wall Spline",height-2*TWO_BY_THICKNESS,BS_THICKNESS,thickness-1,vSIP_spacing+BS_OFFSET,SKIN_THICKNESS,TWO_BY_THICKNESS,270,entities_in_object)
 
@@ -140,6 +146,13 @@ module Sketchup
                         #add  panel
                         new_panel = SIP_builder.add_panel_next_to_current(panel,"Right",vSIP_width)
                         panel = new_panel
+
+                        # add vertical echases @ 4' OC starting a 2' from edge
+                        center = Geom::Point3d.new(panel_number*STANDARD_SPACING+CHASE_V1_OFFSET,thickness/2,0)
+                        chase = SIP_echase.new(center:center,family:entities_in_object,length:-height,orientation:VERTICAL,type:"Vertical Chase")
+                        center = Geom::Point3d.new(panel_number*STANDARD_SPACING+CHASE_V2_OFFSET,thickness/2,0)
+                        chase = SIP_echase.new(center:center,family:entities_in_object,length:-height,orientation:VERTICAL,type:"Vertical Chase")
+                        
                         #add block splines
                         lumber = SIP_builder.insert_object(SIP_bs,"Wall Spline",height-2*TWO_BY_THICKNESS,BS_THICKNESS,thickness-1,((panel_number+1)*vSIP_spacing)+BS_OFFSET,SKIN_THICKNESS,TWO_BY_THICKNESS,270,entities_in_object)
 
@@ -151,9 +164,18 @@ module Sketchup
                         elsif whole_panels == 0
                             panel = SIP_builder.insert_object(SIP_panel,"SIP",fractional_panel*12,height,thickness,0,0,0,0,entities_in_object)
                         end # if
+                        # add vertical echase in middle of fractional panels
+                        center = Geom::Point3d.new(panel_number*STANDARD_SPACING+(fractional_panel*12/2),thickness/2,0)
+                        chase = SIP_echase.new(center:center,family:entities_in_object,length:-height,orientation:VERTICAL,type:"Vertical Chase")
                     elsif # ERROR MESSAGE
                         UI.messagebox("ERROR MESSAGE: A panel smaller than 4'' was needed.  It was not added.  Please take note and address manually.")
                     end #if
+
+                    # add horizontal echases
+                    center = Geom::Point3d.new(0,thickness/2,CHASE_OUTLET_HEIGHT)
+                    chase = SIP_echase.new(center:center,family:entities_in_object,length:width,orientation:HORIZONTAL,type:"Horizontal Chase")
+                    center = Geom::Point3d.new(0,thickness/2,CHASE_SWITCH_HEIGHT)
+                    chase = SIP_echase.new(center:center,family:entities_in_object,length:width,orientation:HORIZONTAL,type:"Horizontal Chase")
                 end # fill_with_panels
                 #------------------------------------------------------
                 def add_bottom_plate!

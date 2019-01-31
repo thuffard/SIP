@@ -12,7 +12,7 @@ module Sketchup
                 #------------------------------------------------------
                 def default_layer
                     "5 - Engineered Lumber"
-                end
+                end # default_layer
                 #------------------------------------------------------
                 def default_definition
                     "Post"
@@ -118,7 +118,7 @@ module Sketchup
                     end # while
 
                     return face
-                end # add_faces               
+                end # add_faces_with_points               
             end # SIP_post
         end # SIP_structures
     end # Extensions

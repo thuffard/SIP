@@ -17,6 +17,24 @@ module SIP
             $VERBOSE = original_verbose
 
     end # reload 
+    def self.takeoff
+        Sketchup::Extensions::SIP_structures::SIP_draftsman.take_off
+    end # takeoff
+    def self.purchase
+        model = Sketchup.active_model
+        entities = model.active_entities
+        components = entities.select {|entity| entity.is_a?(Sketchup::ComponentInstance)}
+        roofs = components.select {|entity| entity.get_attribute("SIP_attributes","type") == "Gable Roof"}
+        puts("Found: #{roofs.count} roofs")
+        roofs.each {|roof|
+            pieces = roof.definition.entities.select {|entity| entity.get_attribute("SIP_attributes","definition")=="SC2x"}
+            puts("Found: #{pieces.count} end caps")
+            pieces.each {|piece|
+                lumber = Sketchup::Extensions::SIP_structures::SIP_2x.new(object:piece)
+                lumber.purchase_length
+            } # each
+        } # each
+    end # purchase
 end # SIP
 
 

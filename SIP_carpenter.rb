@@ -128,18 +128,28 @@ module Sketchup
                 #------------------------------------------------------
                 def self.flip_all_in_wall
                     entity = SIP_tools.get_first_selection
-                    definition = entity.get_attribute("attributes", DEFINITION)
+                    definition = entity.get_attribute(SIP_DICTIONARY, DEFINITION)
+                    SIP_tools.start_undo("Flip Objects",true)
                     if definition == "Wall"
-                        type = entity.get_attribute("attributes", TYPE)
-                        wall =SIP_object.new(type:type,object:entity,definition:"Wall")                            
+                        type = entity.get_attribute(SIP_DICTIONARY, TYPE)
+                        wall =SIP_wall.new(type:type,object:entity,definition:definition)                            
                         found_array = wall.entities_in_object.select {|entity| entity.is_a?(Sketchup::ComponentInstance)}
                         point = Geom::Point3d.new(wall.width/2,0,0)
+                        tr = Geom::Transformation.scaling(point,-1.0,1.0,1.0)
+                        found_array.each {|entity|entity.transform!(tr)}
+                    elsif definition == "Roof"
+                        type = entity.get_attribute(SIP_DICTIONARY, TYPE)
+                        roof =SIP_roof.new(type:type,object:entity,definition:definition)                            
+                        found_array = roof.entities_in_object.select {|entity| entity.is_a?(Sketchup::ComponentInstance)}
+                        puts("Width of Roof: #{roof.width}")
+                        point = Geom::Point3d.new(roof.width/2,0,0)
                         tr = Geom::Transformation.scaling(point,-1.0,1.0,1.0)
                         found_array.each {|entity|entity.transform!(tr)}
                     else
                         UI.messagebox("ERROR MESSAGE: THE OBJECT YOU SELECTED NEEDS TO BE A WALL. FOUND: #{type}")
                     end # if                  
-                end # flip_all_in_wall
+                    SIP_tools.stop_undo
+                end # flip_all
                 #------------------------------------------------------
                 def self.bevel_object
                     model = Sketchup.active_model
@@ -154,7 +164,7 @@ module Sketchup
                         when "SIP"
                             puts("Found SIP")
                             primary = SIP_panel.new(object:selection)
-                            faces = primary.entities_in_object.select {|entity| entity.get_attribute(SIP_DICTIONARY,TYPE)=="exterior"}
+                            faces = primary.entities_in_object.select {|entity| entity.get_attribute(SIP_DICTIONARY,TYPE)==EXTERIOR_FACE}
                             face = faces.first
                             edges = face.outer_loop.edges
                             edges = edges.select {|edge| 
@@ -173,7 +183,7 @@ module Sketchup
                             if primary.nil?
                                 puts("Found NIL")
                             else
-                                faces = primary.entities_in_object.select {|entity| entity.get_attribute(SIP_DICTIONARY,TYPE)=="exterior"}
+                                faces = primary.entities_in_object.select {|entity| entity.get_attribute(SIP_DICTIONARY,TYPE)==EXTERIOR_FACE}
                                 face = faces.first
                                 points = face.outer_loop.vertices
                                 outer_points = SIP_tools.array_of_vertexes_to_array_of_array_points(points)
@@ -185,7 +195,7 @@ module Sketchup
                         when "SC2x"
                             puts("Found SC2x")
                             primary = SIP_2x.new(object:selection)
-                            faces = primary.entities_in_object.select {|entity| entity.get_attribute(SIP_DICTIONARY,TYPE)=="exterior"}
+                            faces = primary.entities_in_object.select {|entity| entity.get_attribute(SIP_DICTIONARY,TYPE)==EXTERIOR_FACE}
                             face = faces.first
                             edges = face.outer_loop.edges
 
@@ -201,7 +211,7 @@ module Sketchup
                         when "BS"
                             puts("Found BS")
                             primary = SIP_bs.new(object:selection)
-                            faces = primary.entities_in_object.select {|entity| entity.get_attribute(SIP_DICTIONARY,TYPE)=="exterior"}
+                            faces = primary.entities_in_object.select {|entity| entity.get_attribute(SIP_DICTIONARY,TYPE)==EXTERIOR_FACE}
                             face = faces.first
                             edges = face.outer_loop.edges
 

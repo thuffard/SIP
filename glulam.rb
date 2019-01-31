@@ -120,6 +120,21 @@ module Sketchup
 
                     return face
                 end # add_faces               
+                #------------------------------------------------------
+                def purchase_length
+                    purchase = width.to_f/12
+                    result = purchase.divmod(1)
+                    if result[1]>0
+                        purchase = result[0]+1
+                    else
+                        purchase = result[0]
+                    end # if
+                    result = purchase.divmod(2)
+                    if result[1]>0
+                        purchase = purchase+1
+                    end # if
+                    return purchase*12
+                end # purchase_length
             end # SIP_glulam
         end # SIP_structures
     end # Extensions

@@ -79,6 +79,13 @@ module Sketchup
                         face.back_material = self.get_material(color_info,type)
                         face.back_material.alpha = 0.75
                         return true
+                    when "echase"
+                        color_info = [0,127,255]
+                        face.material = self.get_material(color_info,type)
+                        face.material.alpha = 0.5
+                        face.back_material = self.get_material(color_info,type)
+                        face.back_material.alpha = 0.5
+                        return true
                     when "ex_wall"
                         color_info = [254,222,173]
                         face.material = self.get_material(color_info,type)

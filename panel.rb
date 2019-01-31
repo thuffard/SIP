@@ -49,8 +49,6 @@ module Sketchup
                     pts[1] = [width,thickness,0]
                     pts[2] = [width,thickness,height]
                     pts[3] = [width,0,height]
-                    #puts("Right side:")
-                    #SIP_draftsman.display_points_array(pts)
                     face = entities_in_object.add_face pts
                     face.set_attribute SIP_DICTIONARY, TYPE, "right side"
                     SIP_painter.add_materials(face,"foam",false)
@@ -123,6 +121,42 @@ module Sketchup
 
                     return face
                 end # add_faces_by_points
+                #------------------------------------------------------
+                # returns the greater of the "exterior" face area and the
+                # "interior" face area
+                def area
+                    face_areas = []
+                    exterior_face = entities_in_object.select {|entity| entity.get_attribute(SIP_DICTIONARY,TYPE)==EXTERIOR_FACE}
+                    interior_face = entities_in_object.select {|entity| entity.get_attribute(SIP_DICTIONARY,TYPE)==INTERIOR_FACE}
+                    face_areas[0] = exterior_face.first.area/144
+                    face_areas[1] = interior_face.first.area/144
+
+                    return face_areas.max
+                end # area
+                #------------------------------------------------------
+                def bevel_panel!(which_end,angle_in_degrees)
+                    # find exterior face
+                    faces = entities_in_object.select {|entity| entity.get_attribute(SIP_DICTIONARY,TYPE)==EXTERIOR_FACE}
+                    face = faces.first
+                    # find top edge to mitre
+                    edges = face.outer_loop.edges
+                    case which_end
+                        when "right",TOP_FACE
+                            edges = edges.select {|edge| 
+                                line = [edge.start,edge.end]
+                                ((top.first.on_line?(line)) && (top.last.on_line?(line)))
+                            } # select
+                        when "left",BOTTOM_FACE
+                            edges = edges.select {|edge|
+                                line = [edge.start,edge.end]
+                                ((bottom.first.on_line?(line)) && (bottom.last.on_line?(line)))
+                            } # select
+                    end # case
+                    edge_to_move = edges.first
+                    move_by = SIP_tools.angle_adjacent_to_opposite(angle_in_degrees,thickness)
+                    trans = Geom::Transformation.translation([0,0,move_by])
+                    entities_in_object.transform_entities(trans, edges)                    
+                end # bevel_panel!
             end # SIP_panel
         end # SIP_structures
     end # Extensions

@@ -82,33 +82,26 @@ module Sketchup
                     mid_eave = center_line.first
                     mid_ridge = center_line.last
                     if (mid_ridge[0]<mid_eave[0]) && ((mid_ridge[1]-mid_eave[1]).abs < 0.001)
-                        puts("Found Right")
                         return_value = "Right"
                     elsif (mid_ridge[0]>mid_eave[0]) && ((mid_ridge[1]-mid_eave[1]).abs < 0.001)
-                        puts("Found Left")
                         return_value = "Left"   
                     elsif ((mid_ridge[0]-mid_eave[0]).abs < 0.001) && (mid_ridge[1]>mid_eave[1])
-                        puts("Found Bottom")
                         return_value = "Bottom"    
                     elsif ((mid_ridge[0]-mid_eave[0]).abs <0.001) && (mid_ridge[1]<mid_eave[1])
-                        puts("Found Top")
                         return_value = "Top"
                     elsif ((mid_ridge[0]<mid_eave[0]) && (mid_ridge[1]<mid_eave[1]))#
-                        puts("Found NorthEast")
                         return_value = "NorthEast"
                     elsif (mid_ridge[0]>mid_eave[0]) && (mid_ridge[1]<mid_eave[1])#
-                        puts("Found NorthWest")
                         return_value = "NorthWest"
                     elsif (mid_ridge[0]>mid_eave[0]) && (mid_ridge[1]>mid_eave[1])#
-                        puts("Found SouthWest")
                         return_value = "SouthWest"
                     elsif (mid_ridge[0]<mid_eave[0]) && (mid_ridge[1]>mid_eave[1])
-                        puts("Found SouthEast")
                         return_value = "SouthEast"
                     else
                         UI.message("ERROR MESSAGE#{self}:QUADRANT CALC DID NOT FIND A VALID QUADRANT")
                     end # if
 
+                    puts("Quadrant: #{return_value}")
                     return return_value
                 end # roof_quadrant
                 #------------------------------------------------------
@@ -116,136 +109,151 @@ module Sketchup
                 # based on quadrant of roof selected and relative angle to quadrant normal
                 def self.beam_rotate_angle(quadrant,angle_in_degrees)
 
-                    angle_in_radians = angle_in_degrees.degrees
                     case quadrant
                         when "NorthEast","SouthWest"
-                            angle_in_degrees = 180-angle_in_degrees
+                            angle_in_degrees = 90-angle_in_degrees
                             angle_in_radians = angle_in_degrees*(Math::PI/180)                            
                         when "NorthWest","SouthEast"
-                            angle_in_degrees = -angle_in_degrees
+                            angle_in_degrees = 90-angle_in_degrees
                             angle_in_radians = angle_in_degrees*(Math::PI/180)
                         when "Right","Left"
-                            angle_in_degrees = 180+angle_in_degrees
+                            angle_in_degrees = 90
                             angle_in_radians = angle_in_degrees*(Math::PI/180)                            
                         when "Bottom","Top"
-                            angle_in_degrees = 180+angle_in_degrees
+                            angle_in_degrees = 0
                             angle_in_radians = angle_in_degrees*(Math::PI/180)                            
                     end # case
 
-                    puts("Beam Rotation Angle: #{angle_in_degrees} - Radians:#{angle_in_radians}")
+                    #puts("Beam Rotation Angle: #{angle_in_degrees} - Radians:#{angle_in_radians}")
                     return angle_in_degrees
                 end # beam_rotate_angle
                 #------------------------------------------------------
-                # returns the insertion point (Point3D) for the beam @ bottom left of new beam 
-                # based on beam line, rake point, pitch, beam depth, beam width, beam height and
-                # roof quadrant
-                def self.beam_insert_point(beam_line,rake_point,pitch,beam_depth,beam_width,beam_height,quadrant)
-
+                # 
+                def self.beam_side(beam_line,rake_point)
                     closest_end_of_beam_line = rake_point.project_to_line(beam_line)
-                    change_in_x = closest_end_of_beam_line.x - rake_point.x
-                    change_in_y = closest_end_of_beam_line.y - rake_point.y
-                    angle_in_radians = Math::atan(change_in_x/change_in_y)
-                    angle_in_degrees = angle_in_radians.radians
-                    puts("Second angle: #{angle_in_degrees}")
-
-                    x_offset = Math.sin(angle_in_radians)*(beam_width/2) # opposite
-                    y_offset = Math.cos(angle_in_radians)*(beam_width/2) # adjacent
-                    z_offset = SIP_tools.pitch_opposite(pitch,(beam_width/2))
-
-                    closest_end_of_beam_line = rake_point.project_to_line(beam_line)
-                    furthest_end_of_beam = beam_line.first
-                    if furthest_end_of_beam == closest_end_of_beam_line
-                        furthest_end_of_beam = beam_line.last
+                    furthest_end_of_beam_line = beam_line.first
+                    if furthest_end_of_beam_line == closest_end_of_beam_line
+                        furthest_end_of_beam_line = beam_line.last
                     end #if
 
-                    if closest_end_of_beam_line.x > furthest_end_of_beam.x
+                    if closest_end_of_beam_line.x > furthest_end_of_beam_line.x
                         side = "Rake_Selected_Higher_X"
                     elsif
-                        closest_end_of_beam_line.x < furthest_end_of_beam.x
+                        closest_end_of_beam_line.x < furthest_end_of_beam_line.x
                         side = "Rake_Selected_Lower_X"
                     else
-                        if closest_end_of_beam_line.y > furthest_end_of_beam.y
+                        if closest_end_of_beam_line.y > furthest_end_of_beam_line.y
                             side = "Rake_Selected_Higher_Y"
                         else
                             side = "Rake_Selected_Lower_Y"
                         end #if
                     end # if
-                    #puts("Found side: #{side}")
+                    #puts("Found Side: #{side}")
+                    return side
+                end # beam_side
+                #------------------------------------------------------
+                # returns the insertion point (Point3D) for the beam @ bottom left of new beam 
+                # based on beam line, rake point, pitch, beam depth, beam width, beam height and
+                # 
+                def self.beam_insert_point(beam_line,rake_point,pitch,beam_depth,beam_width,beam_height,quadrant)
+                    side = SIP_tools.beam_side(beam_line,rake_point)
 
+                    closest_end_of_beam_line = rake_point.project_to_line(beam_line)
+                    furthest_end_of_beam_line = beam_line.first
+                    if furthest_end_of_beam_line == closest_end_of_beam_line
+                        furthest_end_of_beam_line = beam_line.last
+                    end #if
+
+                    change_in_x = closest_end_of_beam_line.x - rake_point.x
+                    change_in_y = closest_end_of_beam_line.y - rake_point.y
+
+                    angle_in_radians = Math::atan(change_in_x/change_in_y)
+                    angle_in_degrees = angle_in_radians.radians
+
+                    x_offset = Math.sin(angle_in_radians)*(beam_width/2) # opposite
+                    y_offset = Math.cos(angle_in_radians)*(beam_width/2) # adjacent
+                    z_offset = SIP_tools.pitch_opposite(pitch,(beam_width/2))
+                    
                     case quadrant
                         when "Bottom","Top"
                             case side
                                 when "Rake_Selected_Higher_X"
-                                    insert_point = closest_end_of_beam_line#furthest_end_of_beam
+                                    insert_point = Geom::Point3d.new(furthest_end_of_beam_line) 
                                     x_offset = x_offset
-                                    y_offset = y_offset
+                                    y_offset = -y_offset
                                 when "Rake_Selected_Lower_X"
-                                    insert_point = furthest_end_of_beam#closest_end_of_beam_line
+                                    insert_point =  Geom::Point3d.new(closest_end_of_beam_line)
                                     x_offset = x_offset
-                                    y_offset = y_offset
+                                    y_offset = -y_offset
                             end # case
                         when "Right","Left"
                             case side
                                 when "Rake_Selected_Higher_Y"
-                                    insert_point = furthest_end_of_beam
-                                    x_offset = -x_offset
+                                    insert_point = Geom::Point3d.new(furthest_end_of_beam_line)
+                                    x_offset = x_offset
                                     y_offset = y_offset
                                 when "Rake_Selected_Lower_Y"
-                                    insert_point = closest_end_of_beam_line
+                                    insert_point = Geom::Point3d.new(closest_end_of_beam_line)
                                     x_offset = -x_offset
                                     y_offset = y_offset
                             end # case
                         when "NorthWest","SouthEast"
                             case side
                                 when "Rake_Selected_Higher_X"
-                                    insert_point = furthest_end_of_beam
+                                    insert_point = Geom::Point3d.new(furthest_end_of_beam_line)
                                     x_offset = -x_offset
                                     y_offset = -y_offset
                                 when "Rake_Selected_Lower_X"
-                                    insert_point = closest_end_of_beam_line
+                                    insert_point = Geom::Point3d.new(closest_end_of_beam_line)
                                     x_offset = -x_offset
                                     y_offset = -y_offset
                             end # case
                         when "NorthEast","SouthWest"
                             case side
                                 when "Rake_Selected_Higher_X"
-                                    insert_point = closest_end_of_beam_line
+                                    insert_point = Geom::Point3d.new(closest_end_of_beam_line)
                                     x_offset = x_offset
                                     y_offset = y_offset
                                 when "Rake_Selected_Lower_X"
-                                    insert_point = furthest_end_of_beam
+                                    insert_point = Geom::Point3d.new(furthest_end_of_beam_line)
                                     x_offset = x_offset
                                     y_offset = y_offset
                             end # case
                     end # case
+
                     insert_point.x = insert_point.x+x_offset
                     insert_point.y = insert_point.y+y_offset
                     insert_point.z = insert_point.z-z_offset-beam_depth
 
+                    #puts("Insertion point: #{insert_point.to_s}")
                     return insert_point
                 end # beam_insert_point
                 #------------------------------------------------------
                 # Returns a 2 position array with the x_offset @ poisiiton [0] and
                 # the y_offset # position [1]
-                def self.post_offset_on_beam(quadrant,move_by,angle_in_degrees)
-                    
-                    y_offset = move_by*Math.sin(angle_in_degrees.degrees) # opposite
-                    x_offset = move_by*Math.cos(angle_in_degrees.degrees) # adjacent
-                    puts("X Offset: #{x_offset}")
-                    puts("Y Offset: #{y_offset}")
+                def self.post_offset_on_beam(beam_line,rake_point,quadrant,move_by,angle_in_degrees)
+                    side = SIP_tools.beam_side(beam_line,rake_point)
+
+                    x_offset = move_by*Math.sin(angle_in_degrees.degrees) # opposite
+                    y_offset = move_by*Math.cos(angle_in_degrees.degrees) # adjacent
 
                     case quadrant
                         when "Bottom","Top"
-                            x_offset = -x_offset
-                            y_offset = -y_offset
+                            if side == "Rake_Selected_Lower_X"
+                                x_offset = -x_offset
+                                y_offset = -y_offset
+                            else
+                                x_offset = x_offset
+                                y_offset = -y_offset
+                            end # if
                         when "Right","Left"
                             x_offset = -x_offset
                             y_offset = y_offset
                         when "NorthWest","SouthEast"
                             x_offset = x_offset
-                            y_offset = -y_offset
+                            y_offset = y_offset
                         when "NorthEast","SouthWest"
-                            x_offset = -x_offset
+                            x_offset = x_offset
                             y_offset = y_offset
                     end # case
 
@@ -641,7 +649,7 @@ module Sketchup
                             angle_in_radians = Math.atan(opposite/adjacent)
                             angle_in_degrees = (90 - angle_in_radians.radians)+270
                     end # case
-                    puts("Angle to orient wall: #{angle_in_degrees}")
+                    #puts("Angle to orient wall: #{angle_in_degrees}")
                     return angle_in_degrees
                 end #angle_to_orient_wall_to_house
                 #------------------------------------------------------
@@ -729,25 +737,25 @@ module Sketchup
                             floor_level = edge.end.position.z
                         end # if
                     }
-                    puts("Floor level: #{floor_level}")
+                    #puts("Floor level: #{floor_level}")
                     selections.each {|edge| 
                         if((edge.start.position.z == floor_level) && (edge.end.position.z == floor_level))
                             horizontal_edges[edge_count] = edge
                             edge_count += 1
                         end # if
                     } # each
-                    puts("Horizontal Edges:")
+                    #puts("Horizontal Edges:")
                     horizontal_edges.each {|edge|
-                        puts("Start: #{edge.start.position} End: #{edge.end.position}")
+                       # puts("Start: #{edge.start.position} End: #{edge.end.position}")
                     }
                     if (horizontal_edges.count == 1) && (horizontal_edges[0].is_a?(Sketchup::Edge))
                         wall_edge = horizontal_edges[0]
                         wall_line = []
                         wall_line[0] = wall_edge.start.position
                         wall_line[1] = wall_edge.end.position    
-                        puts("Single Wall Edge:")
-                        puts("Start: #{wall_line[0]}")
-                        puts("End: #{wall_line[1]}")
+                        #puts("Single Wall Edge:")
+                        #puts("Start: #{wall_line[0]}")
+                        #puts("End: #{wall_line[1]}")
                     elsif
                         # find point closest to orgin on edge
                         edge = horizontal_edges[0]
@@ -775,9 +783,9 @@ module Sketchup
                         wall_line = []
                         wall_line[0] = closest
                         wall_line[1] = furthest
-                        puts("Result of Mutiple Wall Edges Selected:")
-                        puts("Start: #{wall_line[0]}")
-                        puts("End: #{wall_line[1]}")
+                        #puts("Result of Mutiple Wall Edges Selected:")
+                        #puts("Start: #{wall_line[0]}")
+                        #puts("End: #{wall_line[1]}")
                     else
                         puts("LOST#{self}")
                         wall_line = nil
@@ -847,7 +855,7 @@ module Sketchup
                         rise_sq = rise**2
                         run = Math.sqrt((pitch_hypot_sq-rise_sq))
                         pitch = rise/run*12
-                        puts("Pitch: #{pitch}")
+                        puts("Pitch of selected Roof: #{pitch}")
                     end # if
                     return pitch
                 end # find_selected_pitch
@@ -885,7 +893,7 @@ module Sketchup
 
                     # place roof
                     insertion_point = Geom::Point3d.new(roof.eave.first)
-                    puts("Insertion point: #{insertion_point}")
+                    #puts("Roof Insertion point: #{insertion_point}")
                     move_transformation = Geom::Transformation.new(insertion_point)
                     roof_component.move! move_transformation
 
@@ -897,7 +905,7 @@ module Sketchup
                     # align with wall
                     vector = Geom::Vector3d.new(0,0,1)
                     angle_in_radians = SIP_tools.roof_rotate_angle(roof.eave,roof.ridge)
-                    puts("Rotation angle: #{angle_in_radians.radians}")
+                    #puts("Roof Rotation angle: #{angle_in_radians.radians}")
                     rotation_transformation = Geom::Transformation.rotation(insertion_point, vector,angle_in_radians) 
                     roof_component.transform! rotation_transformation
                 end # place_tilt_and_orient_roof
@@ -971,8 +979,8 @@ module Sketchup
                         face_count += 1
                     } # each
 
-                    puts("First Pair found #{first_pair[0]},#{first_pair[1]}")
-                    puts("Second Pair found #{second_pair[0]},#{second_pair[1]}")
+                    #puts("First Pair found #{first_pair[0]},#{first_pair[1]}")
+                    #puts("Second Pair found #{second_pair[0]},#{second_pair[1]}")
                     return [first_pair,second_pair]
 
                 end #closets_two_points
@@ -1007,9 +1015,9 @@ module Sketchup
                     } # each
                     union_points = [face1_start_points[first_pair[0]],face2_start_points[first_pair[1]],face2_start_points[second_pair[1]],face1_start_points[second_pair[0]]]
                     union_points.uniq!
-                    puts("Number of connection points: #{union_points.count}")
-                    puts("Connection Outline:")
-                    union_points.each {|point|puts("      Adding a point to the mesh: #{point}")}
+                    #puts("Number of connection points: #{union_points.count}")
+                    #puts("Connection Outline:")
+                    #union_points.each {|point|puts("      Adding a point to the mesh: #{point}")}
 
                     return union_points
                 end # connection_face
@@ -1043,6 +1051,20 @@ module Sketchup
 
                     return pitch_hypot                    
                 end # eave_overhang_hypot
+                #------------------------------------------------------
+                # returns the plumb angle in radians given a pitch
+                def self.pitch_plumb_angle(pitch)
+                    plumb_angle_in_radians = Math.atan(pitch/12)
+                    
+                    return plumb_angle_in_radians
+                end # pitch_plumb_angle
+                #------------------------------------------------------
+                # returns the opposite length given an angle and an adjacent length
+                def self.angle_adjacent_to_opposite(angle_in_degrees,adjacent)
+                    opposite = Math.tan(angle_in_degrees.degrees)*adjacent
+                    
+                    return opposite
+                end # angle_adjacent_to_opposite
                 #------------------------------------------------------
                 def self.eave_rake_extention(angle_point,hypot_point,adj_point,pitch,eave_overhang)
                     hypot_length = SIP_tools.distance_2pts(angle_point,hypot_point)

@@ -15,8 +15,11 @@ module Sketchup
                             definition = wall_object.get_attribute(SIP_DICTIONARY,DEFINITION)
                             wall = SIP_wall.new(type:type,definition:definition,object:wall_object)
 
+                            default_header_height = model.get_attribute(SIP_DICTIONARY,STANDARD_HEADER_HEIGHT,80)
+                            default_center_line = wall.width/2
+
                             prompts = ["Window Height (inches):","Centerline from Edge (inches):","Which Edge","Rough Opening Width (inches):","Rough Opening Height:","Framing Type:"]
-                            defaults = [80.0, 120.0,"Right",36.0,60.0, "Just Bucks"]
+                            defaults = [default_header_height.inch, default_center_line.inch,"Right",(36.0).inch,(60.0).inch, "Just Bucks"]
                             list = ["","","Right|Left","","","Just Bucks|Panel Header|Beam Header"]
                             if (input = UI.inputbox(prompts, defaults, list, "Insert Window in Wall"))
 
@@ -61,6 +64,8 @@ module Sketchup
                                     # end an undo-able session
                                     model.commit_operation
                                 end #if
+                            else
+                                puts("User canceled window addition.")
                             end # if
                         end # if
                     else

@@ -1,12 +1,10 @@
 module Sketchup
     module Extensions
-        # SIP_object base class
         module SIP_structures
+            # SIP_object base class
             class SIP_object
                 attr_reader :type,:layer,:family,:object,:definition
                 def initialize(**opts)
-                    puts("Initializing SIP_object class!")
-                    puts("options: #{opts}")
                     @type = opts[:type] || default_type
                     @layer = opts[:layer] || default_layer
                     @definition = opts[:definition]
@@ -19,21 +17,21 @@ module Sketchup
                     definitions = Sketchup.active_model.definitions
                     definitions.purge_unused
 
-                    #puts("I have an object: #{@object.typename}")
                     if @object.nil?
                         object = @family.add_group
                         @object = object.to_component
-                        puts("Definition: #{definition}")
                         @object.definition.name = definition
                         @object.layer = SIP_tools.add_layer(layer)
                         @object.name = type
                         @object.set_attribute SIP_DICTIONARY, TYPE, type
                         @object.set_attribute SIP_DICTIONARY, DEFINITION, definition
                         
-                        puts("Added:#{@object.get_attribute(SIP_DICTIONARY,DEFINITION)}:type:#{@object.get_attribute(SIP_DICTIONARY,TYPE)}")
-                        puts("***********************************************")
+                        puts("Added: #{@object.get_attribute(SIP_DICTIONARY,DEFINITION)}:type:#{@object.get_attribute(SIP_DICTIONARY,TYPE)}") if DEBUG
+                        puts("***********************************************") if DEBUG
+                    else
+                        puts("Creating from: #{@object.get_attribute(SIP_DICTIONARY,DEFINITION)}:type:#{@object.get_attribute(SIP_DICTIONARY,TYPE)}") if DEBUG
+                        puts("***********************************************") if DEBUG
                     end # if
-                    puts("Found:#{@object.get_attribute(SIP_DICTIONARY,DEFINITION)}:type:#{@object.get_attribute(SIP_DICTIONARY,TYPE)}")
                 end # initialize
                 #------------------------------------------------------
                 def copy(sip_object)
@@ -67,7 +65,7 @@ module Sketchup
                         entities = entities.select {|entity| entity.is_a?(Sketchup::ComponentInstance)}
                         entities = entities.select {|entity| entity.definition.name == @object.parent.name}
                         @parent = entities.first
-                        puts("Parent Name: #{@parent.definition.name}")
+                        puts("Default Parent Name: #{@parent.definition.name}") if DEBUG
                     end # if
                     return @parent
                 end # default_parent
@@ -115,13 +113,13 @@ module Sketchup
                 #------------------------------------------------------
                 def display_dictionaries
                     if @object.attribute_dictionaries.count == 0
-                        puts("There are no dictionaries attached to this object")
+                        puts("There are no dictionaries attached to this object") if DEBUG
                         return nil
                     else
-                        puts("Attribute Dictionary Names:")
-                        @object.attribute_dictionaries.each {|dictionary| puts(dictionary.name)
+                        puts("Attribute Dictionary Names:") if DEBUG
+                        @object.attribute_dictionaries.each {|dictionary| puts(dictionary.name) if DEBUG
                             dictionary.each { | key, value |
-                                puts "#{key} = #{value}"
+                                puts("#{key} = #{value}") if DEBUG
                               }
                         }
                     end # if
@@ -142,13 +140,6 @@ module Sketchup
                     # sort left to right
                     return_value.sort_by! {|point| point.x}
 
-                    puts("Points on the Top:")
-                    count = 0
-                    return_value.each {|point| 
-                        puts("Point[#{count}] #{point}")
-                        count += 1
-                    } # each
-
                     return return_value
                 end # top
                 #------------------------------------------------------
@@ -166,13 +157,6 @@ module Sketchup
 
                     # sort left to right
                     return_value.sort_by! {|point| point.x}
-
-                    puts("Points on the Bottom:")
-                    count = 0
-                    return_value.each {|point| 
-                        puts("Point[#{count}] #{point}")
-                        count += 1
-                    } # each
 
                     return return_value
                 end # bottom
@@ -192,13 +176,6 @@ module Sketchup
                     # sort bottom to top
                     return_value.sort_by! {|point| point.z}
 
-                    #puts("Points on the Right:")
-                    #count = 0
-                    #return_value.each {|point| 
-                    #    puts("Point[#{count}] #{point}")
-                    #    count += 1
-                    #} # each
-
                     return return_value
                 end # right
                 #------------------------------------------------------
@@ -217,13 +194,6 @@ module Sketchup
                     # sort bottom to top
                     return_value.sort_by! {|point| point.z}
 
-                    #puts("Points on the Left:")
-                    #count = 0
-                    #return_value.each {|point| 
-                    #    puts("Point[#{count}] #{point}")
-                    #    count += 1
-                    #} # each
-
                     return return_value
                 end # left
                 #------------------------------------------------------
@@ -233,7 +203,6 @@ module Sketchup
                     right_finish_point = right.last
 
                     right_side_length = right_start_point.distance(right_finish_point)
-                    puts("Right Height: #{right_side_length}")
 
                     return right_side_length
                 end # left_height
@@ -244,19 +213,32 @@ module Sketchup
                     left_finish_point = left.last
 
                     left_side_length = left_start_point.distance(left_finish_point)
-                    puts("Left Height: #{left_side_length}")
+
                     return left_side_length
                 end # left_height
                 #------------------------------------------------------
                 # returns the maximum length between the top and the bottom points
                 # of the left and right sides
-                def height                    
-                    if right_height > left_height
-                        return_value = right_height
-                    else
-                        return_value = left_height
-                    end # if
-                    puts("Height: #{return_value}")
+                def height                 
+                    points = all_points
+                    lowest_pt = points.first
+                    min_z = MAX_VALUE
+                    points.each {|point|
+                        if point.z < min_z
+                            min_z = point.z
+                            lowest_pt = point
+                        end # if
+                    }
+                    max_z = -MAX_VALUE
+                    highest_pt = points.first
+                    points.each {|point|
+                        if point.z > max_z
+                            max_z = point.z
+                            highest_pt = point
+                        end # if
+                    }
+                    return_value = (highest_pt.z - lowest_pt.z).to_l
+                
                     return return_value
                 end # height
                 #------------------------------------------------------
@@ -283,22 +265,15 @@ module Sketchup
                 # Returns a length from lower left to lower right
                 def width
                     return_value = left_most.distance(right_most)
-                    puts("Width: #{return_value}")
 
                     return return_value
                 end # width
                 #------------------------------------------------------
                 def thickness
                     points = front_corners_ordered
-                    #puts("Front Thickness Point Array:")
-                    #points.each {|point|
-                    #    puts(point)
-                    #}
                     front_start_point = points.first 
                     back_start_point = back_corners_ordered.first
-                    #puts("Thickness Points: #{front_start_point}-#{back_start_point}")
-                    return_value = front_start_point.distance(back_start_point)#back_start_point.y - front_start_point.y
-                    puts("Thickness: #{return_value}")
+                    return_value = back_start_point.y - front_start_point.y
 
                     return return_value
                 end # thickness
@@ -312,9 +287,9 @@ module Sketchup
                 def find_faces(type)
                     found = entities_in_object.select {|entity| entity.get_attribute(SIP_DICTIONARY,TYPE) == type}
                     if found.count == 0
-                        UI.messagebox("ERROR MESSAGE: NO EXTERIOR FACE FOUND")
+                        UI.messagebox("ERROR MESSAGE: NO #{type.upcase} FACE FOUND:ITEM[#{@object.definition.name}]")
                     else
-                        #UI.messagebox("Found #{found.count} #{type} faces")
+                        puts("Found #{found.count} #{type} face(s)") if DEBUG_FACE_DETAIL
                     end # if
                     return found
                 end # find_faces
@@ -343,27 +318,24 @@ module Sketchup
                 #------------------------------------------------------
                 # Returns an array of Point3D ordered from lower left clockwise
                 # <type> is a dictionary entry describing the face to target
+                # returns an array of Point3ds for the <type> face
                 def corners_ordered(type)
                     # get face
                     
                     face = find_faces(type).first
 
-                    # get transformation of object
-                    trans = @object.transformation
-
                     # get outer loop of face
                     new_loop = face.outer_loop.vertices
                     return_value = []
                     count = 0
-                    #puts("Raw Face Points:")
+
                     # get an array of Point3Ds  transformed!
                     new_loop.each {|point|
-                        return_value[count] = point.position#.transform! trans
-                        #puts("Face Points[#{count}] #{return_value[count]}")
+                        return_value[count] = point.position
                         count += 1
                     } # each
                 
-                    # find the Point3D with the minimum X value
+                    # find the Point3D with the minimum X and minimum z value, lower left corner point
                     min_x = MAX_VALUE
                     min_z = MAX_VALUE
                     count = 0
@@ -379,22 +351,34 @@ module Sketchup
 
                     # rotate so that Left Most is in position [0]
                     return_value.rotate!(min_count)
-
-                    #count = 0
-                    #puts("Ordered Points on the #{type} - Left Most @ position [0]:")
-                    #return_value.each {|point|
-                    #    puts("Point[#{count}] #{point}")
-                    #    count += 1
-                    #} # each
-
+                    puts("#{type} face points ordered:") if DEBUG_POINT_DETAIL
+                    count = 0
+                    return_value.each {|point|
+                        puts("[#{count}]: #{point.to_s}") if DEBUG_POINT_DETAIL
+                        count += 1
+                    }
                     return return_value
                 end # corners_ordered
                 #------------------------------------------------------
-                # Returns the lowest z value of call corner points
+                # Returns the lowest y value of all corner points
+                def min_y(array)
+                    min_y = MAX_VALUE
+                    count = 0
+                    array.each {|point|
+                        if point.y < min_y
+                            min_y = point.y
+                        end # if
+                        count += 1
+                    } # each
+
+                    return min_y
+                end # min_y
+                #------------------------------------------------------
+                # Returns the lowest z value of all corner points
                 def min_z(array)
                     min_z = MAX_VALUE
                     count = 0
-                    min_x = array.select {|point|
+                    array.each {|point|
                         if point.z < min_z
                             min_z = point.z
                         end # if
@@ -406,40 +390,40 @@ module Sketchup
                 #------------------------------------------------------
                 # Returns the Left Bottom Point3D
                 def left_most
-                    points = bottom
+                    if bottom.first.x > bottom.last.x
+                        left_pt = bottom.last
+                    else
+                        left_pt = bottom.first
+                    end # if
 
-                    left_pt = points.first
-                    
-                    distance = MAX_VALUE
-                    points.each {|point|
-                        if point.distance(left_pt) < distance
-                            distance = point.distance(left_pt)
-                            left_pt = point
-                        end # if
-                    }
-
-                    puts("Lower Left: #{left_pt}")
                     return left_pt
                 end # left_most
                 #------------------------------------------------------
                 # Returns the Right Bottom Point3D
                 def right_most
-                    points = front_corners_ordered
-                    right_pt = points.first
-                    lookup = min_z(points)
-                    points.select! {|point| point.z == lookup}
-                    
-                    distance = 0
-                    points.each {|point|
-                        if point.distance(right_pt) > distance
-                            distance = point.distance(right_pt)
-                            right_pt = point
-                        end # if
-                    }
+                    if bottom.first.x > bottom.last.x
+                        right_pt = bottom.first
+                    else
+                        right_pt = bottom.last
+                    end # if
 
-                    puts("Lower Right: #{right_pt}")
                     return right_pt
                 end # left_most
+                #------------------------------------------------------
+                # Returns all Point3Ds in the object, no order implied
+                def all_points
+                    faces = entities_in_object.select {|entity|(entity.is_a?(Sketchup::Face) == true)}
+                    count = 0
+                    points = []
+                    faces.each {|face| 
+                        vertices = face.outer_loop.vertices
+                        vertices.each {|vertex|
+                            points[count] = vertex.position
+                            count += 1
+                        } # each
+                    } # each
+                    return points
+                end # all_points
                 #------------------------------------------------------
                 def display_information
                     puts("Attribute Type: #{@object.get_attribute(SIP_DICTIONARY,TYPE)}")
@@ -447,9 +431,9 @@ module Sketchup
                     puts("Definition: #{@definition}")
                     puts("Type: #{@type}")
                     puts("Parent: #{@family}")
-                    puts("Corners ")
+                    puts("Front Corners Ordered:")
                     front_corners_ordered.each {|point|puts point.to_s}
-                    puts("Exists in: #{@object.family.name}:#{@object.family.insertion_point}")
+                    puts("Exists in: #{@object.parent.name}:#{@object.parent.insertion_point}")
                     cd = @object.definition
                     db = cd.bounds
 

@@ -3,6 +3,11 @@ module Sketchup
     module Extensions
         module SIP_structures
             #------------------------------------------------------
+            # Debug constants
+            DEBUG = true
+            DEBUG_POINT_DETAIL = false
+            DEBUG_FACE_DETAIL = false
+            #------------------------------------------------------
             # Dictiontary constants
             SIP_DICTIONARY = "SIP_attributes"
             MODEL_SET = "model set"
@@ -17,11 +22,18 @@ module Sketchup
             ROOF_PITCH = "roof pitch"
             STANDARD_BEAM_DEPTH = "standard beam depth"
             EAVE_OVERHANG = "eave overhang"
+            RIDGE_OVERHANG = "ridge overhang"
             LEFT_RAKE_OVERHANG = "left rake overhang"
             RIGHT_RAKE_OVERHANG = "right rake overhang"
+            
+            EAVE_STYLE = "eave style"
+            RIDGE_STYLE = "ridge style"
 
             INTERIOR_FACE = "interior"
             EXTERIOR_FACE = "exterior"
+            TOP_FACE = "top"
+            BOTTOM_FACE = "bottom"
+            
 
             AVAILABLE_BEAM_DEPTHS = [11.875,14,15,16,18,21,22.5,24]#"11 7/8''|14''|15''|16''|18''|21''|22 1/2''|24''"
             AVAILABLE_BEAM_THICKNESSES = [3.5,5.5]#"3 1/2''|5 1/2''"
@@ -48,9 +60,9 @@ module Sketchup
             #------------------------------------------------------
             # Panel constants
             SKIN_THICKNESS = 0.5
-            EIGHT_FOOT_PANEL = 96.0
-            TWENTY_FOUR_FOOT_PANEL = 288.0
-            FOUR_FOOT_PANEL = 48.0
+            EIGHT_FOOT_PANEL = 95.0
+            TWENTY_FOUR_FOOT_PANEL = 287.0
+            FOUR_FOOT_PANEL = 47.0
             
             #------------------------------------------------------
             # Roof & Wall constants
@@ -59,9 +71,25 @@ module Sketchup
             FLUSH = 0
             PLUMB_CUT = true
             SQUARE_CUT = false
-            GAP = 0.125
+            GAP = 0.0
             STANDARD_SPACING = EIGHT_FOOT_PANEL + GAP
-            FRACTIONAL_MIN = 0.25
+            LONG_SPACING = TWENTY_FOUR_FOOT_PANEL + GAP
+            FRACTIONAL_MIN = 0.25 # (12*0.25) => 3"
+            COPY_TO_RIGHT = "Right"
+            COPY_TO_LEFT = "Left"
+
+            #------------------------------------------------------
+            # Window & Door constants
+            STANDARD_HEADER_HEIGHT = "standard header height"
+
+            #------------------------------------------------------
+            # echase constants
+            CHASE_RADIUS = 0.75
+            CHASE_IN_ROOF = "chase in roof"
+            CHASE_OUTLET_HEIGHT = 16.0
+            CHASE_SWITCH_HEIGHT = 48.0
+            CHASE_V1_OFFSET = 24.0
+            CHASE_V2_OFFSET = 72.0
 
             #------------------------------------------------------
             # Object constants

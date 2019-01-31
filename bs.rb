@@ -113,6 +113,56 @@ module Sketchup
                     
                     return face
                 end # add_faces_with_points
+                #------------------------------------------------------
+                # returns even lengths
+                def purchase_length
+                    purchase = width.to_f/12
+                    result = purchase.divmod(1)
+                    if result[1]>0
+                        purchase = result[0]+1
+                    else
+                        purchase = result[0]
+                    end # if
+                    result = purchase.divmod(2)
+                    if result[1]>0
+                        purchase = purchase+1
+                    end # if
+                    return (purchase*12).to_l
+                end # purchase_length
+                #------------------------------------------------------
+                def purchase_type
+                    lumber_size = [11.25,9.25,7.25,5.5,3.5]
+                    lumber = ["BS-12","BS-10","BS-8","BS-6","BS-4"]
+                    points = corners_ordered("start")
+                    count = 1
+                    width = (points[3].y - points[1].y).abs
+                    index = lumber_size.find_index{|value| value < width}
+                    return lumber[index-1]
+                end # purchase_type
+                #------------------------------------------------------
+                def mitre_bs!(which_end,angle_in_degrees)
+                    # find exterior face
+                    faces = entities_in_object.select {|entity| entity.get_attribute(SIP_DICTIONARY,TYPE)==EXTERIOR_FACE}
+                    face = faces.first
+                    # find top edge to mitre
+                    edges = face.outer_loop.edges
+                    case which_end
+                    when "right",TOP_FACE
+                        edges = edges.select {|edge| 
+                            line = [edge.start,edge.end]
+                            ((right.first.on_line?(line)) && (right.last.on_line?(line)))
+                        } # select
+                    when "left",BOTTOM_FACE
+                        edges = edges.select {|edge| 
+                            line = [edge.start,edge.end]
+                            ((left.first.on_line?(line)) && (left.last.on_line?(line)))
+                        } # select
+                    end # if                        
+                    edge_to_move = edges.first
+                    move_by = SIP_tools.angle_adjacent_to_opposite(angle_in_degrees,thickness)
+                    trans = Geom::Transformation.translation([move_by,0,0])
+                    entities_in_object.transform_entities(trans, edges)                    
+                end # mitre_bs
             end # SIP_bs
         end # SIP_structures
     end # Extensions

@@ -118,6 +118,18 @@ module Sketchup
                     return face
                 end # add_faces_with_points
                 #------------------------------------------------------
+                # returns the greater of the "exterior" face area and the
+                # "interior" face area
+                def area
+                    face_areas = []
+                    exterior_face = entities_in_object.select {|entity| entity.get_attribute(SIP_DICTIONARY,TYPE)==EXTERIOR_FACE}
+                    interior_face = entities_in_object.select {|entity| entity.get_attribute(SIP_DICTIONARY,TYPE)==INTERIOR_FACE}
+                    face_areas[0] = exterior_face.first.area/144
+                    face_areas[1] = interior_face.first.area/144
+
+                    return face_areas.max
+                end # area
+                #------------------------------------------------------
                 # returns a stong with the dimensions of the window
                 def ro
                     width_str = width.to_s

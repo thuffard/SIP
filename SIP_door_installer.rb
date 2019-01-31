@@ -14,14 +14,14 @@ module Sketchup
                             definition = wall_object.get_attribute(SIP_DICTIONARY,DEFINITION)
                             wall = SIP_wall.new(type:type,definition:definition,object:wall_object)
 
+                            default_header_height = model.get_attribute(SIP_DICTIONARY,STANDARD_HEADER_HEIGHT,80)
+                            default_center_line = wall.width/2
 
-                            header_height = 80.0
-                            center_line = 48.0
                             ro_width = 36.0
                             ro_height = 80.0
 
                             prompts = ["Door Height (inches):","Centerline from Edge (inches):","Which Edge","Rough Opening Width (inches):","Rough Opening Height:","Framing Type:"]
-                            defaults = [header_height.inch, center_line.inch,"Right",ro_width.inch,ro_height.inch, "Just Bucks"]
+                            defaults = [default_header_height.inch, default_center_line.inch,"Right",ro_width.inch,ro_height.inch, "Just Bucks"]
                             list = ["","","Right|Left","","","Just Bucks|Panel Header|Beam Header"]
                             if (input = UI.inputbox(prompts, defaults, list, "Insert Door in Wall"))
                                 header_height = input[0]
@@ -66,6 +66,8 @@ module Sketchup
                                     # end an undo-able session
                                     model.commit_operation
                                 end # if
+                            else
+                                puts("User canceled door addition.")
                             end # if
                         end # if
                     else

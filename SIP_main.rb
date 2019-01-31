@@ -21,6 +21,8 @@ require 'SIPnew/post.rb'
 require 'SIPnew/window.rb'
 require 'SIPnew/door.rb'
 require 'SIPnew/prompt_list.rb'
+require 'SIPnew/echase.rb'
+require 'SIPnew/takeoff_object.rb'
 # modules
 require 'SIPnew/SIP_tools.rb'
 require 'SIPnew/SIP_builder.rb'

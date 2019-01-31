@@ -224,6 +224,7 @@ module Sketchup
                         end # if 
                         panel = SIP_builder.insert_object_with_points(SIP_panel,"SIP",pts,thickness,0,0,0,0,entities_in_object)
 
+
                         #add block splines
                         if rake == "Right"
                             pts = []
@@ -231,12 +232,24 @@ module Sketchup
                             pts[1] = [lower_shoulder_height+(vSIP_spacing+1.4375)*rise_ratio-1.5-shift_hypot,0,0]
                             pts[2] = [lower_shoulder_height+(vSIP_spacing-1.5625)*rise_ratio-1.5-shift_hypot,0,3]
                             pts[3] = [0,0,3]
+
+                            # add vertical echases @ 4' OC starting a 2' from edge
+                            center = Geom::Point3d.new(24,thickness/2,0)
+                            chase = SIP_echase.new(center:center,family:entities_in_object,length:-(lower_shoulder_height+24*rise_ratio),orientation:VERTICAL,type:"Vertical Chase")
+                            center = Geom::Point3d.new(72,thickness/2,0)
+                            chase = SIP_echase.new(center:center,family:entities_in_object,length:-(lower_shoulder_height+72*rise_ratio),orientation:VERTICAL,type:"Vertical Chase")
                         elsif rake == "Left"
                             pts = []
                             pts[0] = [0,0,0]
                             pts[1] = [upper_shoulder_height-(vSIP_spacing+1.4375)*rise_ratio-1.5-shift_hypot,0,0]
                             pts[2] = [upper_shoulder_height-(vSIP_spacing-1.5625)*rise_ratio-1.5-shift_hypot,0,3]
                             pts[3] = [0,0,3]
+
+                            # add vertical echases @ 4' OC starting a 2' from edge
+                            center = Geom::Point3d.new(CHASE_V1_OFFSET,thickness/2,0)
+                            chase = SIP_echase.new(center:center,family:entities_in_object,length:-(upper_shoulder_height-CHASE_V1_OFFSET*rise_ratio),orientation:VERTICAL,type:"Vertical Chase")
+                            center = Geom::Point3d.new(CHASE_V2_OFFSET,thickness/2,0)
+                            chase = SIP_echase.new(center:center,family:entities_in_object,length:-(upper_shoulder_height-CHASE_V2_OFFSET*rise_ratio),orientation:VERTICAL,type:"Vertical Chase")
                         end # if 
                         lumber = SIP_builder.insert_object_with_points(SIP_bs,"Wall Spline",pts,thickness-1,vSIP_spacing+1.4375,0.5,1.5,270,entities_in_object)
                     end # if
@@ -250,12 +263,24 @@ module Sketchup
                             pts[1] = [0,0,lower_shoulder_height+vSIP_spacing*panel_number*rise_ratio]
                             pts[2] = [vSIP_width,0,lower_shoulder_height+vSIP_spacing*(panel_number+1)*rise_ratio]
                             pts[3] = [vSIP_width,0,0]
+
+                            # add vertical echases @ 4' OC starting a 2' from edge
+                            center = Geom::Point3d.new(panel_number*STANDARD_SPACING+CHASE_V1_OFFSET,thickness/2,0)
+                            chase = SIP_echase.new(center:center,family:entities_in_object,length:-(lower_shoulder_height+(panel_number*STANDARD_SPACING+CHASE_V1_OFFSET)*rise_ratio),orientation:VERTICAL,type:"Vertical Chase")
+                            center = Geom::Point3d.new(panel_number*STANDARD_SPACING+CHASE_V2_OFFSET,thickness/2,0)
+                            chase = SIP_echase.new(center:center,family:entities_in_object,length:-(lower_shoulder_height+(panel_number*STANDARD_SPACING+CHASE_V2_OFFSET)*rise_ratio),orientation:VERTICAL,type:"Vertical Chase")
                         elsif rake == "Left"
                             pts = []
                             pts[0] = [0,0,0]
                             pts[1] = [0,0,upper_shoulder_height-vSIP_spacing*panel_number*rise_ratio]
                             pts[2] = [vSIP_width,0,upper_shoulder_height-vSIP_spacing*(panel_number+1)*rise_ratio]
                             pts[3] = [vSIP_width,0,0]
+
+                            # add vertical echases @ 4' OC starting a 2' from edge
+                            center = Geom::Point3d.new(panel_number*STANDARD_SPACING+CHASE_V1_OFFSET,thickness/2,0)
+                            chase = SIP_echase.new(center:center,family:entities_in_object,length:-(upper_shoulder_height-(panel_number*STANDARD_SPACING+CHASE_V1_OFFSET)*rise_ratio),orientation:VERTICAL,type:"Vertical Chase")
+                            center = Geom::Point3d.new(panel_number*STANDARD_SPACING+CHASE_V2_OFFSET,thickness/2,0)
+                            chase = SIP_echase.new(center:center,family:entities_in_object,length:-(upper_shoulder_height-(panel_number*STANDARD_SPACING+CHASE_V2_OFFSET)*rise_ratio),orientation:VERTICAL,type:"Vertical Chase")
                         end # if 
                         panel = SIP_builder.insert_object_with_points(SIP_panel,"SIP",pts,thickness,vSIP_spacing*panel_number,0,0,0,entities_in_object)
 
@@ -263,9 +288,9 @@ module Sketchup
                         if rake == "Right"
                             pts = []
                             pts[0] = [0,0,0]
-                            pts[1] = [lower_shoulder_height+(vSIP_spacing*(panel_number+1)+1.4375)*rise_ratio-1.5-shift_hypot,0,0]
-                            pts[2] = [lower_shoulder_height+(vSIP_spacing*(panel_number+1)-1.5625)*rise_ratio-1.5-shift_hypot,0,3]
-                            pts[3] = [0,0,3]
+                            pts[1] = [lower_shoulder_height+(vSIP_spacing*(panel_number+1)+BS_OFFSET)*rise_ratio-TWO_BY_THICKNESS-shift_hypot,0,0]
+                            pts[2] = [lower_shoulder_height+(vSIP_spacing*(panel_number+1)-(BS_OFFSET+GAP))*rise_ratio-TWO_BY_THICKNESS-shift_hypot,0,2*TWO_BY_THICKNESS]
+                            pts[3] = [0,0,2*TWO_BY_THICKNESS]
                         elsif rake == "Left"
                             pts = []
                             pts[0] = [0,0,0]
@@ -273,7 +298,7 @@ module Sketchup
                             pts[2] = [upper_shoulder_height-(vSIP_spacing*(panel_number+1)-1.5625)*rise_ratio-1.5-shift_hypot,0,3]
                             pts[3] = [0,0,3]
                         end # if 
-                        lumber = SIP_builder.insert_object_with_points(SIP_bs,"Wall Spline",pts,thickness-1,vSIP_spacing*(panel_number+1)+1.4375,0.5,1.5,270,entities_in_object)
+                        lumber = SIP_builder.insert_object_with_points(SIP_bs,"Wall Spline",pts,thickness-2*SKIN_THICKNESS,vSIP_spacing*(panel_number+1)+BS_OFFSET,SKIN_THICKNESS,TWO_BY_THICKNESS,270,entities_in_object)
 
                         panel_number +=1
                     end # while
@@ -285,22 +310,37 @@ module Sketchup
                             pts[1] = [0,0,lower_shoulder_height+vSIP_spacing*whole_panels*rise_ratio]
                             pts[2] = [fractional_panel*12,0,lower_shoulder_height+(vSIP_spacing*(whole_panels)+fractional_panel*12)*rise_ratio]
                             pts[3] = [fractional_panel*12,0,0]
+
+                            # add vertical echases @ center of fractional panel
+                            center = Geom::Point3d.new(panel_number*STANDARD_SPACING+fractional_panel*12/2,thickness/2,0)
+                            chase = SIP_echase.new(center:center,family:entities_in_object,length:-(lower_shoulder_height+(panel_number*STANDARD_SPACING+fractional_panel*12/2)*rise_ratio),orientation:VERTICAL,type:"Vertical Chase")
                         elsif rake = "Left"
                             pts = []
                             pts[0] = [0,0,0]
                             pts[1] = [0,0,upper_shoulder_height-vSIP_spacing*whole_panels*rise_ratio]
                             pts[2] = [fractional_panel*12,0,upper_shoulder_height-(vSIP_spacing*(whole_panels)+fractional_panel*12)*rise_ratio]
                             pts[3] = [fractional_panel*12,0,0]
+
+                            # add vertical echases @ center of fractional panel
+                            center = Geom::Point3d.new(panel_number*STANDARD_SPACING+fractional_panel*12/2,thickness/2,0)
+                            chase = SIP_echase.new(center:center,family:entities_in_object,length:-(upper_shoulder_height-(panel_number*STANDARD_SPACING+fractional_panel*12/2)*rise_ratio),orientation:VERTICAL,type:"Vertical Chase")
                         end # if 
                         panel = SIP_builder.insert_object_with_points(SIP_panel,"SIP",pts,thickness,vSIP_spacing*whole_panels,0,0,0,entities_in_object)
+
+                        
                     elsif # ERROR MESSAGE
                         UI.messagebox("ERROR MESSAGE: A panel smaller than 4'' was needed.  It was not added.  Please take note and address manually.")
                     end #if
 
+                    # add horizontal echases
+                    center = Geom::Point3d.new(0,thickness/2,CHASE_OUTLET_HEIGHT)
+                    chase = SIP_echase.new(center:center,family:entities_in_object,length:width,orientation:HORIZONTAL,type:"Horizontal Chase")
+                    center = Geom::Point3d.new(0,thickness/2,CHASE_SWITCH_HEIGHT)
+                    chase = SIP_echase.new(center:center,family:entities_in_object,length:width,orientation:HORIZONTAL,type:"Horizontal Chase")
                 end # fill_with_panels
                 #------------------------------------------------------
                 def add_bottom_plate!
-                    lumber = SIP_builder.insert_object(SIP_2x,"Bottom Plate",width,1.5,thickness-1,0,0.5,0,0,entities_in_object)
+                    lumber = SIP_builder.insert_object(SIP_2x,"Bottom Plate",width,TWO_BY_THICKNESS,thickness-2*SKIN_THICKNESS,0,SKIN_THICKNESS,0,0,entities_in_object)
                 end # add_bottom_plate
                 #------------------------------------------------------
                 def add_top_plate!                   
@@ -313,23 +353,23 @@ module Sketchup
                     angle_in_degrees = radians.radians
                     puts("Top Plate Angle: #{angle_in_degrees}")       
                     hypot_length = Math.hypot(length,rise)
-                    shift_opposite= Math.tan(radians)*1.5
-                    shift_hypot = Math.hypot(1.5,shift_opposite)
+                    shift_opposite= Math.tan(radians)*TWO_BY_THICKNESS
+                    shift_hypot = Math.hypot(TWO_BY_THICKNESS,shift_opposite)
                     # add top plate
                     if rake == "Left" # upper shoulder on left | lower shoulder on right | insert at upper shoulder | rotate down
                         lumber_pts = []
                         lumber_pts[0] = [0,0,0]
                         lumber_pts[1] = [hypot_length,0,0]
-                        lumber_pts[2] = [hypot_length-shift_opposite,0,1.5]
-                        lumber_pts[3] = [-shift_opposite,0,1.5]
-                        lumber = SIP_builder.insert_object_with_points(SIP_2x,"Gable Top Plate",lumber_pts,thickness-1,0,0.5,upper_shoulder_height-shift_hypot,angle_in_degrees,entities_in_object)
+                        lumber_pts[2] = [hypot_length-shift_opposite,0,TWO_BY_THICKNESS]
+                        lumber_pts[3] = [-shift_opposite,0,TWO_BY_THICKNESS]
+                        lumber = SIP_builder.insert_object_with_points(SIP_2x,"Gable Top Plate",lumber_pts,thickness-2*SKIN_THICKNESS,0,SKIN_THICKNESS,upper_shoulder_height-shift_hypot,angle_in_degrees,entities_in_object)
                     elsif # == "Right" - lower shoulder on left | upper shoulder on right | insert at lower shoulder | rotate up
                         lumber_pts = []
                         lumber_pts[0] = [0,0,0]
                         lumber_pts[1] = [hypot_length,0,0]
-                        lumber_pts[2] = [hypot_length+shift_opposite,0,1.5]
-                        lumber_pts[3] = [+shift_opposite,0,1.5]
-                        lumber = SIP_builder.insert_object_with_points(SIP_2x,"Gable Top Plate",lumber_pts,thickness-1,0,0.5,lower_shoulder_height-shift_hypot,360-angle_in_degrees,entities_in_object)
+                        lumber_pts[2] = [hypot_length+shift_opposite,0,TWO_BY_THICKNESS]
+                        lumber_pts[3] = [+shift_opposite,0,TWO_BY_THICKNESS]
+                        lumber = SIP_builder.insert_object_with_points(SIP_2x,"Gable Top Plate",lumber_pts,thickness-2*SKIN_THICKNESS,0,SKIN_THICKNESS,lower_shoulder_height-shift_hypot,360-angle_in_degrees,entities_in_object)
                     end # if                    
                 end # add_top_plate
                 #------------------------------------------------------
@@ -342,23 +382,23 @@ module Sketchup
                     radians =  Math.atan(tan_angle)
                     angle_in_degrees = radians.radians
                     hypot_length = Math.hypot(length,rise)
-                    shift_opposite= Math.tan(radians)*1.5
-                    shift_hypot = Math.hypot(1.5,shift_opposite)
+                    shift_opposite= Math.tan(radians)*TWO_BY_THICKNESS
+                    shift_hypot = Math.hypot(TWO_BY_THICKNESS,shift_opposite)
 
                     if (rake == "Right") # upper shoulder
                         lumber_pts = []
                         lumber_pts[0] = [0,0,0]
-                        lumber_pts[1] = [upper_shoulder_height-shift_hypot-1.5,0,0]
-                        lumber_pts[2] = [upper_shoulder_height-shift_hypot-shift_opposite-1.5,0,1.5]
-                        lumber_pts[3] = [0,0,1.5]
-                        lumber = SIP_builder.insert_object_with_points(SIP_2x,"End Cap",lumber_pts,thickness-1,length,0.5,1.5,270,entities_in_object)
+                        lumber_pts[1] = [upper_shoulder_height-shift_hypot-TWO_BY_THICKNESS,0,0]
+                        lumber_pts[2] = [upper_shoulder_height-shift_hypot-shift_opposite-TWO_BY_THICKNESS,0,TWO_BY_THICKNESS]
+                        lumber_pts[3] = [0,0,TWO_BY_THICKNESS]
+                        lumber = SIP_builder.insert_object_with_points(SIP_2x,"End Cap",lumber_pts,thickness-2*SKIN_THICKNESS,length,SKIN_THICKNESS,TWO_BY_THICKNESS,270,entities_in_object)
                     elsif (rake == "Left") # lower shoulder
                         lumber_pts = []
                         lumber_pts[0] = [0,0,0]
-                        lumber_pts[1] = [lower_shoulder_height-shift_hypot+shift_opposite-1.5,0,0]
-                        lumber_pts[2] = [lower_shoulder_height-shift_hypot-1.5,0,1.5]
-                        lumber_pts[3] = [0,0,1.5]
-                        lumber = SIP_builder.insert_object_with_points(SIP_2x,"End Cap",lumber_pts,thickness-1,length,0.5,1.5,270,entities_in_object)
+                        lumber_pts[1] = [lower_shoulder_height-shift_hypot+shift_opposite-TWO_BY_THICKNESS,0,0]
+                        lumber_pts[2] = [lower_shoulder_height-shift_hypot-TWO_BY_THICKNESS,0,TWO_BY_THICKNESS]
+                        lumber_pts[3] = [0,0,TWO_BY_THICKNESS]
+                        lumber = SIP_builder.insert_object_with_points(SIP_2x,"End Cap",lumber_pts,thickness-2*SKIN_THICKNESS,length,SKIN_THICKNESS,TWO_BY_THICKNESS,270,entities_in_object)
                     end # if
                 end # add_end_cap_right
                 #------------------------------------------------------
@@ -372,23 +412,23 @@ module Sketchup
                     radians =  Math.atan(tan_angle)
                     angle_in_degrees = radians.radians
                     hypot_length = Math.hypot(length,rise)
-                    shift_opposite= Math.tan(radians)*1.5
-                    shift_hypot = Math.hypot(1.5,shift_opposite)
+                    shift_opposite= Math.tan(radians)*TWO_BY_THICKNESS
+                    shift_hypot = Math.hypot(TWO_BY_THICKNESS,shift_opposite)
                     if (rake == "Right") # lower shoulder
                         puts("Rake: RIGHT lower shoulder")
                         lumber_pts = []
                         lumber_pts[0] = [0,0,0]
-                        lumber_pts[1] = [lower_shoulder_height-shift_hypot+shift_opposite-1.5,0,0]
-                        lumber_pts[2] = [lower_shoulder_height-shift_hypot-1.5,0,1.5]
-                        lumber_pts[3] = [0,0,1.5]
-                        lumber = SIP_builder.insert_object_with_points(SIP_2x,"End Cap",lumber_pts,thickness-1,1.5,0.5,1.5,270,entities_in_object)
+                        lumber_pts[1] = [lower_shoulder_height-shift_hypot+shift_opposite-TWO_BY_THICKNESS,0,0]
+                        lumber_pts[2] = [lower_shoulder_height-shift_hypot-TWO_BY_THICKNESS,0,TWO_BY_THICKNESS]
+                        lumber_pts[3] = [0,0,TWO_BY_THICKNESS]
+                        lumber = SIP_builder.insert_object_with_points(SIP_2x,"End Cap",lumber_pts,thickness-2*SKIN_THICKNESS,TWO_BY_THICKNESS,SKIN_THICKNESS,TWO_BY_THICKNESS,270,entities_in_object)
                     elsif (rake == "Left") # upper shoulder
                         lumber_pts = []
                         lumber_pts[0] = [0,0,0]
-                        lumber_pts[1] = [upper_shoulder_height-shift_hypot-1.5,0,0]
-                        lumber_pts[2] = [upper_shoulder_height-shift_hypot-shift_hypot-1.5,0,1.5]
-                        lumber_pts[3] = [0,0,1.5]
-                        lumber = SIP_builder.insert_object_with_points(SIP_2x,"End Cap",lumber_pts,thickness-1,1.5,0.5,1.5,270,entities_in_object)
+                        lumber_pts[1] = [upper_shoulder_height-shift_hypot-TWO_BY_THICKNESS,0,0]
+                        lumber_pts[2] = [upper_shoulder_height-shift_hypot-shift_hypot-TWO_BY_THICKNESS,0,TWO_BY_THICKNESS]
+                        lumber_pts[3] = [0,0,TWO_BY_THICKNESS]
+                        lumber = SIP_builder.insert_object_with_points(SIP_2x,"End Cap",lumber_pts,thickness-2*SKIN_THICKNESS,TWO_BY_THICKNESS,SKIN_THICKNESS,TWO_BY_THICKNESS,270,entities_in_object)
                     end # if
                 end # add_end_cap_left!
             end # SIP_2x

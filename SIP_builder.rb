@@ -4,21 +4,26 @@ module Sketchup
             # SIP_builder plays the role of builder managing the large assemblies: eave_wall, gable wall, and roof
             module SIP_builder
                 #------------------------------------------------------
-                def self.draw_gable_roof(selection,thickness,eave_overhang,right_rake_overhang,left_rake_overhang,eave_style,orientation)
+                def self.draw_gable_roof(selection,thickness,right_rake_overhang,left_rake_overhang,eave_overhang,eave_style,ridge_overhang,ridge_style,orientation)
 
                     # start an undo-able session
                     SIP_tools.start_undo("Add Roof",true)
 
                     # add roof
-                    roof = SIP_roof.new(type:"Gable Roof",definition:"Roof",layer:"2 - Building Element - Roofs",ceiling:selection,eave_overhang:eave_overhang,right_rake_overhang:right_rake_overhang,left_rake_overhang:left_rake_overhang,eave_style:eave_style,roof_thickness:thickness)
+                    roof = SIP_roof.new(type:"Gable Roof",definition:"Roof",layer:"2 - Building Element - Roofs",ceiling:selection,right_rake_overhang:right_rake_overhang,left_rake_overhang:left_rake_overhang,eave_overhang:eave_overhang,eave_style:eave_style,ridge_overhang:ridge_overhang,ridge_style:ridge_style,roof_thickness:thickness)
 
                     roof.add_faces
                     if ((roof.left_type == FLUSH) && (roof.right_type == FLUSH))
                         roof.add_fascia_end_cap!
-                        #roof.add_top_plate!roof
+                        puts("Ridge overhang: #{ridge_overhang}")
+                        roof.add_ridge_end_cap! if ridge_overhang > 0
                         roof.add_end_cap_right!
                         roof.add_end_cap_left!
-                        roof.fill_with_panels!(orientation)
+                        if orientation == VERTICAL
+                            roof.fill_with_panels_vertical!
+                        elsif orientation == HORIZONTAL
+                            roof.fill_with_panels_horizontal!
+                        end # if
                     end # if
 
                     # place and rotate wall at insertion point
@@ -88,7 +93,7 @@ module Sketchup
                     move_transformation = Geom::Transformation.new(trans_pt)
                     new_object.object.move! move_transformation
 
-                    puts("Angle to orient lumber: #{angle_in_degrees}")
+                    #puts("Angle to orient lumber: #{angle_in_degrees}")
                      
                     new_object.rotate!(0,1,0,angle_in_degrees.degrees,trans_pt)
                     return new_object
@@ -127,33 +132,37 @@ module Sketchup
                     return new_object
                 end # insert_roof_object
                 #------------------------------------------------------
-                def self.insert_roof_object_with_points(class_type,type,pts,thickness,x,y,z,plumb_angle_in_degrees,angle_in_degrees,entities_in_object)
+                def self.insert_roof_object_with_points(class_type,type,pts,thickness,x,y,z,angle_in_degrees_x_plane,angle_in_degrees_y_plane,angle_in_degrees_z_plane,entities_in_object)
                     if class_type == SIP_panel
                         layer = "5 - Panels - Roof"
                     else
                         layer = nil
                     end # if
 
-                    new_object = class_type.new(family: entities_in_object, type:type, layer:layer)
+                    if angle_in_degrees_x_plane == 270
+                        new_object = class_type.new(family: entities_in_object, type:type, layer:layer)
+                    else
+                        new_object = class_type.new(family: entities_in_object, type:type, layer:layer, definition:"PC2x")
+                    end # if
                     new_object.add_faces_with_points(pts,thickness)
 
                     trans_pt = [x,y,z]
                     move_transformation = Geom::Transformation.new(trans_pt)
                     new_object.object.move! move_transformation
 
-                    new_object.rotate!(1,0,0,plumb_angle_in_degrees.degrees,trans_pt)
-                    new_object.rotate!(0,0,1,angle_in_degrees.degrees,trans_pt)
+                    new_object.rotate!(1,0,0,angle_in_degrees_x_plane.degrees,trans_pt)
+                    new_object.rotate!(0,1,0,angle_in_degrees_y_plane.degrees,trans_pt)
+                    new_object.rotate!(0,0,1,angle_in_degrees_z_plane.degrees,trans_pt)
 
                     return new_object                    
                 end # insert_object_with_points
                 #------------------------------------------------------
                 def self.add_roof_panel_next_to_current(panel,direction,new_panel_width)
                     #add panel
-                    if direction == "Right"
-                        puts("Move by: #{(panel.width+GAP).inch}")
+                    if direction == COPY_TO_RIGHT
                         move_by = [panel.current_location.x+panel.width+GAP,panel.current_location.y,panel.thickness]
-                    else
-                        move_by = [-(panel.current_location.x+new_panel.width+GAP),current_location.y,panel.thickness]
+                    elsif direction == COPY_TO_LEFT
+                        move_by = [-(panel.current_location.x+panel.width+GAP),current_location.y,panel.thickness]
                     end # if
                     new_panel = self.insert_roof_object(SIP_panel,"SIP",new_panel_width,panel.height,panel.thickness,move_by[0],move_by[1],move_by[2],270,0,0,panel.object.parent.entities)
 
@@ -164,9 +173,9 @@ module Sketchup
                     #add panel
                     new_panel = self.insert_object(SIP_panel,"SIP",new_panel_width,panel.height,panel.thickness,0,0,0,0,panel.object.parent.entities)
 
-                    if direction == "Right"
+                    if direction == COPY_TO_RIGHT
                         move_by = [panel.current_location.x+panel.width+GAP,0,0]
-                    else
+                    elsif direction == COPY_TO_LEFT
                         move_by = [-(panel.current_location.x+new_panel.width+GAP),0,0]
                     end # if
                     move_transformation = Geom::Transformation.new(move_by)
@@ -174,6 +183,10 @@ module Sketchup
                     
                     return new_panel
                 end #add_panel_next_to_current
+                #------------------------------------------------------
+                def self.add_chase_in_wall()
+                    
+                end
             end # SIP_builder
         end # SIP_structures
     end # Extensions
