@@ -1,235 +1,318 @@
-module Sketchup
-    module Extensions
-        module SIP_structures
-            #SIP_carpenter is responsible drawing individual objects
-            module SIP_carpenter
-                #------------------------------------------------------
-                def self.combine_wall_faces
-                    model = Sketchup.active_model
-                    entities = model.active_entities
-                    selections = SIP_tools.get_selection
-                    SIP_tools.start_undo("Adding Components to a New Wall",true)
-                    wall_elements = entities.add_group(selections)
-                    wall_component = wall_elements.to_component
-                    wall_component.name = "Complex Wall"
-                    wall_component.definition.name = "Wall"
-                    wall_component.set_attribute(SIP_DICTIONARY,TYPE,"Complex Wall")
-                    wall_component.set_attribute(SIP_DICTIONARY,DEFINITION,"Wall")
-                        puts("Creating Complex Wall")
-                        new_wall = SIP_wall.new(type:"Complex Wall",object:wall_component)
-                    new_wall.entities_in_object.each {|entity|
-                        if entity.get_attribute(SIP_DICTIONARY,DEFINITION) == "Wall"
-                            entity.explode
-                        end # if
-                    } # each
-                    exterior_faces = new_wall.entities_in_object.select {|entity|
-                        entity.get_attribute(SIP_DICTIONARY,TYPE) == "exterior"
-                    } # each
-                    puts("Found #{exterior_faces.count} exterior faces")
+module TLH_Structures_LLC
+    module SIP_structures
+        #SIP_carpenter is responsible drawing individual objects
+        module SIP_carpenter
+            #------------------------------------------------------
+            def self.combine_wall_faces
+                model = Sketchup.active_model
+                entities = model.active_entities
+                selections = SIP_tools.get_selection
+                SIP_tools.start_undo("Adding Components to a New Wall",true)
+                wall_elements = entities.add_group(selections)
+                wall_component = wall_elements.to_component
+                wall_component.name = "Complex Wall"
+                wall_component.definition.name = "Wall"
+                wall_component.set_attribute(SIP_DICTIONARY,TYPE,"Complex Wall")
+                wall_component.set_attribute(SIP_DICTIONARY,DEFINITION,"Wall")
+                    puts("Creating Complex Wall")
+                    new_wall = SIP_wall.new(type:"Complex Wall",object:wall_component)
+                new_wall.entities_in_object.each {|entity|
+                    if entity.get_attribute(SIP_DICTIONARY,DEFINITION) == "Wall"
+                        entity.explode
+                    end # if
+                } # each
+                exterior_faces = new_wall.entities_in_object.select {|entity|
+                    entity.get_attribute(SIP_DICTIONARY,TYPE) == "exterior"
+                } # each
+                puts("Found #{exterior_faces.count} exterior faces")
 
-                    exterior_faces.sort! {|faceA,faceB|
-                        if SIP_tools.highest_x?(faceA) > SIP_tools.highest_x?(faceB)
-                            puts("return 1")
-                            1
-                        else
-                            puts("return 1")
-                            -1
-                        end # if
-                    }
+                exterior_faces.sort! {|faceA,faceB|
+                    if SIP_tools.highest_x?(faceA) > SIP_tools.highest_x?(faceB)
+                        puts("return 1")
+                        1
+                    else
+                        puts("return 1")
+                        -1
+                    end # if
+                }
 
-                    mesh = Geom::PolygonMesh.new
-                    face_count = 1
-                    while face_count < exterior_faces.count
-                        closest = SIP_tools.closets_two_points(exterior_faces[face_count-1],exterior_faces[face_count])
-                        connection = SIP_tools.connection_face(closest,exterior_faces[face_count-1],exterior_faces[face_count])
-                        polygon_index = mesh.add_polygon(connection)
-                        puts("Connection Polygon: #{polygon_index}")
-                        face_count += 1
-                    end # while
-                    
+                mesh = Geom::PolygonMesh.new
+                face_count = 1
+                while face_count < exterior_faces.count
+                    closest = SIP_tools.closets_two_points(exterior_faces[face_count-1],exterior_faces[face_count])
+                    connection = SIP_tools.connection_face(closest,exterior_faces[face_count-1],exterior_faces[face_count])
+                    polygon_index = mesh.add_polygon(connection)
+                    puts("Connection Polygon: #{polygon_index}")
+                    face_count += 1
+                end # while
+                
+                points = []
+                point_count = 0
+                exterior_faces.each {|face|
+                    vertices = face.outer_loop.vertices
+                    vertices.each {|point| 
+                        points[point_count] = point.position
+                        puts("          Adding a point to mesh: #{point.position}")
+                        point_count += 1
+                    } # each
+                    polygon_index = mesh.add_polygon(points)
+                    puts("Adding Polygon: #{polygon_index}")
                     points = []
                     point_count = 0
-                    exterior_faces.each {|face|
-                        vertices = face.outer_loop.vertices
-                        vertices.each {|point| 
-                            points[point_count] = point.position
-                            puts("          Adding a point to mesh: #{point.position}")
-                            point_count += 1
-                        } # each
-                        polygon_index = mesh.add_polygon(points)
-                        puts("Adding Polygon: #{polygon_index}")
-                        points = []
-                        point_count = 0
-                    } # each
-                    # Create a new group that we will populate with the mesh.
-                    
-                    new_face = new_wall.entities_in_object.add_group#Sketchup.active_model.active_entities.add_group 
-                    smooth_flags = Geom::PolygonMesh::NO_SMOOTH_OR_HIDE
-                    new_face.entities.add_faces_from_mesh(mesh, smooth_flags)
-                    puts("Found #{new_face.entities.count} faces in New_Face")
-                    faces = new_face.entities.select {|entity|entity.is_a?(Sketchup::Face)}
-                    edges = []
-                    edge_count = 0
-                    faces.each {|face|
-                        face.edges.each {|edge|
-                            if edge.faces.count > 1
-                                puts("Face edges: #{edge.faces.count}")
-                                edges[edge_count] = edge
-                                edge_count += 1
-                            end #if
-                        }
-                    }
-                    edges.uniq!
-                    edges.each {|edge| edge.erase!}
-
-                    #wall.add_faces(width,height,thickness)
-                    SIP_tools.stop_undo
-                end # combine_wall_faces
-                #------------------------------------------------------
-                def self.adjust_next_panel
-                    selections = SIP_tools.get_selection
-                    selections = selections.select {|entity| entity.get_attribute(SIP_DICTIONARY,DEFINITION)=="SIP"}
-                    if selections.count == 2
-                        #UI.messagebox("Found two")
-                        
-                        primary = SIP_panel.new(object:selections[0])
-                        target = SIP_panel.new(object:selections[1])
-                        origin_pt = target.object.parent.insertion_point
-                    
-                        #puts("Left most for Primary: #{primary.left_most}")
-                        puts("Right most for Primary: #{primary.right_most}")
-
-                        puts("Left most for Target: #{target.left_most}")
-                        #puts("Right most for Target: #{target.right_most}")
-                        if target.left_most.distance(origin_pt) > primary.left_most.distance(origin_pt)
-                            target_pt = target.left_most.to_a
-                            primary_pt = primary.right_most.to_a
-                            push = Math.hypot(SIP_tools.x_distance_2pts(target_pt,primary_pt),SIP_tools.y_distance_2pts(target_pt,primary_pt)) + 0.125
-                            faces = target.entities_in_object.select {|entity| entity.get_attribute(SIP_DICTIONARY,TYPE) == "left side"}
-                            face = faces[0]
-                            SIP_tools.start_undo("Shrink Panel",true)
-                            face.pushpull(push)
-                            SIP_tools.stop_undo
-                        elsif target.right_most.distance(origin_pt) > primary.left_most.distance(origin_pt)
-                            target_pt = target.right_most.to_a
-                            primary_pt = primary.left_most.to_a
-                            push = Math.hypot(SIP_tools.x_distance_2pts(target_pt,primary_pt),SIP_tools.y_distance_2pts(target_pt,primary_pt)) + 0.125
-                            faces = target.entities_in_object.select {|entity| entity.get_attribute(SIP_DICTIONARY,TYPE) == "right side"}
-                            face = faces[0]
-                            SIP_tools.start_undo("Shrink Panel",true)
-                            face.pushpull(push)
-                            SIP_tools.stop_undo
+                } # each
+                # Create a new group that we will populate with the mesh.
+                
+                new_face = new_wall.entities_in_object.add_group#Sketchup.active_model.active_entities.add_group 
+                smooth_flags = Geom::PolygonMesh::NO_SMOOTH_OR_HIDE
+                new_face.entities.add_faces_from_mesh(mesh, smooth_flags)
+                puts("Found #{new_face.entities.count} faces in New_Face")
+                faces = new_face.entities.select {|entity|entity.is_a?(Sketchup::Face)}
+                edges = []
+                edge_count = 0
+                faces.each {|face|
+                    face.edges.each {|edge|
+                        if edge.faces.count > 1
+                            puts("Face edges: #{edge.faces.count}")
+                            edges[edge_count] = edge
+                            edge_count += 1
                         end #if
-                    else 
-                        UI.messagebox("ERROR MESSAGE: PLEASE SELECT 2 PANELS.  THE SECOND PANEL SELECTED WILL BE TRUNCATED AT THE END OF THE FIRST.  DIRECTION WILL BE IMPLIED, IF POSSIBLE")
-                    end #if
+                    }
+                }
+                edges.uniq!
+                edges.each {|edge| edge.erase!}
 
-                end #adjust_next_panel
-                #------------------------------------------------------
-                def self.flip_all_in_wall
-                    entity = SIP_tools.get_first_selection
-                    definition = entity.get_attribute(SIP_DICTIONARY, DEFINITION)
-                    SIP_tools.start_undo("Flip Objects",true)
-                    if definition == "Wall"
-                        type = entity.get_attribute(SIP_DICTIONARY, TYPE)
-                        wall =SIP_wall.new(type:type,object:entity,definition:definition)                            
-                        found_array = wall.entities_in_object.select {|entity| entity.is_a?(Sketchup::ComponentInstance)}
-                        point = Geom::Point3d.new(wall.width/2,0,0)
-                        tr = Geom::Transformation.scaling(point,-1.0,1.0,1.0)
-                        found_array.each {|entity|entity.transform!(tr)}
-                    elsif definition == "Roof"
-                        type = entity.get_attribute(SIP_DICTIONARY, TYPE)
-                        roof =SIP_roof.new(type:type,object:entity,definition:definition)                            
-                        found_array = roof.entities_in_object.select {|entity| entity.is_a?(Sketchup::ComponentInstance)}
-                        puts("Width of Roof: #{roof.width}")
-                        point = Geom::Point3d.new(roof.width/2,0,0)
-                        tr = Geom::Transformation.scaling(point,-1.0,1.0,1.0)
-                        found_array.each {|entity|entity.transform!(tr)}
-                    else
-                        UI.messagebox("ERROR MESSAGE: THE OBJECT YOU SELECTED NEEDS TO BE A WALL. FOUND: #{type}")
-                    end # if                  
-                    SIP_tools.stop_undo
-                end # flip_all
-                #------------------------------------------------------
-                def self.bevel_object
-                    model = Sketchup.active_model
-                    entities = model.active_entities
-                    selections = SIP_tools.get_selection
-                    
-                    # if a ComponentInstance is selected, draw a roof 
-                    if selections.single_object? && (selections[0].is_a?(Sketchup::ComponentInstance))
-                        selection = selections[0]
-                        dict_def = selection.get_attribute(SIP_DICTIONARY,DEFINITION)
-                        case dict_def
-                        when "SIP"
-                            puts("Found SIP")
-                            primary = SIP_panel.new(object:selection)
-                            faces = primary.entities_in_object.select {|entity| entity.get_attribute(SIP_DICTIONARY,TYPE)==EXTERIOR_FACE}
-                            face = faces.first
-                            edges = face.outer_loop.edges
-                            edges = edges.select {|edge| 
-                                line = [edge.start,edge.end]
-                                ((primary.top.first.on_line?(line)) && (primary.top.last.on_line?(line)))
-                            } # select
-                            edge_to_move = edges.first
-                            parent = SIP_roof.new(object:primary.parent)
-                            move_by = SIP_tools.pitch_opposite(parent.pitch,primary.thickness)
-                            trans = Geom::Transformation.translation([0,0,move_by])
-                            primary.entities_in_object.transform_entities(trans, edges)
-                            
-                        when "Roof"
-                            puts("Found Roof")
-                            primary = SIP_roof.new(object:selection)
-                            if primary.nil?
-                                puts("Found NIL")
-                            else
-                                faces = primary.entities_in_object.select {|entity| entity.get_attribute(SIP_DICTIONARY,TYPE)==EXTERIOR_FACE}
-                                face = faces.first
-                                points = face.outer_loop.vertices
-                                outer_points = SIP_tools.array_of_vertexes_to_array_of_array_points(points)
-                                trans = primary.object.transformation
-                                points = points.transform! trans
-                                SIP_draftsman.display_vertices(points)
-                                primary.top
-                            end #if
-                        when "SC2x"
-                            puts("Found SC2x")
-                            primary = SIP_2x.new(object:selection)
-                            faces = primary.entities_in_object.select {|entity| entity.get_attribute(SIP_DICTIONARY,TYPE)==EXTERIOR_FACE}
-                            face = faces.first
-                            edges = face.outer_loop.edges
+                #wall.add_faces(width,height,thickness)
+                SIP_tools.stop_undo
+            end # combine_wall_faces
+            #------------------------------------------------------
+            def self.adjust_next_panel
+                selections = SIP_tools.get_selection
+                selections = selections.select {|entity| entity.get_attribute(SIP_DICTIONARY,DEFINITION)=="SIP"}
+                if selections.count == 2
+                    #UI.messagebox("Found two")
+                    first = selections[0]
+                    second = selections[1]
 
-                            edges = edges.select {|edge| 
-                                line = [edge.start,edge.end]
-                                ((primary.right.first.on_line?(line)) && (primary.right.last.on_line?(line)))
-                            } # select
-                            edge_to_move = edges.first
-                            parent = SIP_roof.new(object:primary.parent)
-                            move_by = SIP_tools.pitch_opposite(parent.pitch,primary.thickness)
-                            trans = Geom::Transformation.translation([move_by,0,0])
-                            primary.entities_in_object.transform_entities(trans, edges)
-                        when "BS"
-                            puts("Found BS")
-                            primary = SIP_bs.new(object:selection)
-                            faces = primary.entities_in_object.select {|entity| entity.get_attribute(SIP_DICTIONARY,TYPE)==EXTERIOR_FACE}
-                            face = faces.first
-                            edges = face.outer_loop.edges
-
-                            edges = edges.select {|edge| 
-                                line = [edge.start,edge.end]
-                                ((primary.right.first.on_line?(line)) && (primary.right.last.on_line?(line)))
-                            } # select
-                            edge_to_move = edges.first
-                            parent = SIP_roof.new(object:primary.parent)
-                            move_by = SIP_tools.pitch_opposite(parent.pitch,primary.thickness)
-                            trans = Geom::Transformation.translation([move_by,0,0])
-                            primary.entities_in_object.transform_entities(trans, edges)
+                    prompts = ["Panel to Edit:"]
+                    defaults = [first.definition.name]
+                    choices = first.definition.name + "|" + second.definition.name
+                    puts("Choices: #{choices}")
+                    list = [choices]
+                    input = UI.inputbox(prompts, defaults, list, "Type of Wall")
+                    if not(input == false)
+                        puts("Choice: #{input[0]}")
+                        if input[0] == first.definition.name
+                            puts("Panel to Edit ->")
+                            panel_to_edit = SIP_panel.new(object:first)
+                            puts("Stationary Panel ->")
+                            stationary_panel = SIP_panel.new(object:second)
                         else
-                            puts("Unidentified Object")
+                            puts("Panel to Edit ->")
+                            panel_to_edit = SIP_panel.new(object:second)
+                            puts("Stationary Panel ->")
+                            stationary_panel = SIP_panel.new(object:first)
+                        end # if
+    
+                        panel_to_edit_trans = panel_to_edit.object.transformation
+                        stationary_panel_trans = stationary_panel.object.transformation
+                        
+                        where = self.relative_position(panel_to_edit,stationary_panel,stationary_panel.object.parent)
+                        puts("Panel to Edit [#{panel_to_edit.definition_name}] is #{where} of Stationary Panel #{stationary_panel.definition_name}")
+
+                        case where
+                            when "on left edge","outside"
+                                original_width = panel_to_edit.width
+                                panel_to_edit_pt = panel_to_edit.right_most.transform! panel_to_edit_trans
+                                stationary_panel_pt = stationary_panel.left_most.transform! stationary_panel_trans
+                                push = Math.hypot(SIP_tools.x_distance_2pts(panel_to_edit_pt.to_a,stationary_panel_pt.to_a),SIP_tools.y_distance_2pts(panel_to_edit_pt.to_a,stationary_panel_pt.to_a)) + GAP
+                                puts("Push: #{push.inch}")
+                                faces = panel_to_edit.entities_in_object.select {|entity| entity.get_attribute(SIP_DICTIONARY,TYPE) == "right side"}
+                                if faces.nil?
+                                    UI.messagebox("ERROR MESSAGE #{self}: THE PANEL #{panel_to_edit.object.definition_name} DOES NOT HAVE A 'right side' ATTRIBUTE.  PLEASE MAKE THE APPROPRIATE MODIFICATION TO THE PANEL.")
+                                else
+                                    face = faces[0]
+                                    SIP_tools.start_undo("Shrink Panel",true)
+                                    face.pushpull(push)
+                                    if where == "outside"
+                                        new_panel = SIP_builder.add_panel_next_to_current(panel_to_edit,COPY_TO_RIGHT,original_width-panel_to_edit.width-stationary_panel.width-GAP)
+
+                                        move_by = [(stationary_panel.current_location.x+stationary_panel.width+GAP),0,0]
+                                        move_transformation = Geom::Transformation.new(move_by)
+                                        new_panel.object.move! move_transformation
+
+                                    end #if
+                                        SIP_tools.stop_undo
+                                end # if
+                            when "on right edge"
+                                panel_to_edit_pt = panel_to_edit.left_most.transform! panel_to_edit_trans
+                                stationary_panel_pt = stationary_panel.right_most.transform! stationary_panel_trans
+                                push = Math.hypot(SIP_tools.x_distance_2pts(panel_to_edit_pt.to_a,stationary_panel_pt.to_a),SIP_tools.y_distance_2pts(panel_to_edit_pt.to_a,stationary_panel_pt.to_a)) + GAP
+                                puts("Push: #{push.inch}")
+                                faces = panel_to_edit.entities_in_object.select {|entity| entity.get_attribute(SIP_DICTIONARY,TYPE) == "left side"}
+                                if faces.nil?
+                                    UI.messagebox("ERROR MESSAGE #{self}: THE PANEL #{panel_to_edit.object.definition_name} DOES NOT HAVE A 'right side' ATTRIBUTE.  PLEASE MAKE THE APPROPRIATE MODIFICATION TO THE PANEL.")
+                                else
+                                    face = faces[0]
+                                    SIP_tools.start_undo("Shrink Panel",true)
+                                    face.pushpull(push)
+                                    SIP_tools.stop_undo
+                                end # if
                         end # case
+                    else
+                        puts("User canceled process.")
                     end # if
+                end #if
+            end #adjust_next_panel
+            #------------------------------------------------------
+            def self.relative_position(first,second,in_entity)
+                left_origin = in_entity.insertion_point.to_a
+=begin                
+                puts("Left Origin: #{left_origin}")
+                puts("First Left Most: #{(first.left_most.transform! first.object.transformation).to_a}")
+                puts("First Right Most: #{(first.right_most.transform! first.object.transformation).to_a}")
+                puts("Second Left Most: #{(second.left_most.transform! second.object.transformation).to_a}")
+                puts("Second Right Most: #{(second.right_most.transform! second.object.transformation).to_a}")
+=end
+                first_left = first.left_most.transform! first.object.transformation
+                first_left = first_left.to_a
+                first_left_distance = Math.hypot(SIP_tools.x_distance_2pts(first_left,left_origin),SIP_tools.y_distance_2pts(first_left,left_origin))
+                #puts("First Left Distance: #{first_left_distance}")
+
+                first_right = first.right_most.transform! first.object.transformation
+                first_right = first_right.to_a
+                first_right_distance = Math.hypot(SIP_tools.x_distance_2pts(first_right,left_origin),SIP_tools.y_distance_2pts(first_right,left_origin))
+                #puts("First Right Distance: #{first_right_distance}")
+
+                second_left = second.left_most.transform! second.object.transformation
+                second_left = second_left.to_a
+                second_left_distance = Math.hypot(SIP_tools.x_distance_2pts(second_left,left_origin),SIP_tools.y_distance_2pts(second_left,left_origin))
+                #puts("Second Left Distance: #{second_left_distance}")
+
+                second_right = second.right_most.transform! second.object.transformation
+                second_right = second_right.to_a
+                second_right_distance = Math.hypot(SIP_tools.x_distance_2pts(second_right,left_origin),SIP_tools.y_distance_2pts(second_right,left_origin))
+                #puts("Second Right Distance: #{second_right_distance}")
+
+                # first is to the left of second
+                if first_right_distance < second_left_distance
+                    return "to the left"
+                elsif first_left_distance > second_right_distance
+                    return "to the right"
+                elsif (first_left_distance<second_left_distance) && (first_right_distance>second_left_distance) && (first_right_distance<second_right_distance) 
+                    return "on left edge"
+                elsif (first_left_distance>second_left_distance) && (first_left_distance<second_right_distance) && (first_right_distance>second_right_distance)
+                    return "on right edge"
+                elsif (first_left_distance>second_left_distance) && (first_right_distance<second_right_distance)
+                    return "inside"
+                elsif (first_left_distance<second_left_distance) && (first_right_distance>second_right_distance)
+                    return "outside"
+                end # if 
+
+            end # relative_position
+            #------------------------------------------------------
+            def self.flip_all_in_wall
+                entity = SIP_tools.get_first_selection
+                definition = entity.get_attribute(SIP_DICTIONARY, DEFINITION)
+                SIP_tools.start_undo("Flip Objects",true)
+                if definition == "Wall"
+                    type = entity.get_attribute(SIP_DICTIONARY, TYPE)
+                    wall =SIP_wall.new(type:type,object:entity,definition:definition)                            
+                    found_array = wall.entities_in_object.select {|entity| entity.is_a?(Sketchup::ComponentInstance)}
+                    point = Geom::Point3d.new(wall.width/2,0,0)
+                    tr = Geom::Transformation.scaling(point,-1.0,1.0,1.0)
+                    found_array.each {|entity|entity.transform!(tr)}
+                elsif definition == "Roof"
+                    type = entity.get_attribute(SIP_DICTIONARY, TYPE)
+                    roof =SIP_roof.new(type:type,object:entity,definition:definition)                            
+                    found_array = roof.entities_in_object.select {|entity| entity.is_a?(Sketchup::ComponentInstance)}
+                    puts("Width of Roof: #{roof.width}")
+                    point = Geom::Point3d.new(roof.width/2,0,0)
+                    tr = Geom::Transformation.scaling(point,-1.0,1.0,1.0)
+                    found_array.each {|entity|entity.transform!(tr)}
+                else
+                    UI.messagebox("ERROR MESSAGE: THE OBJECT YOU SELECTED NEEDS TO BE A WALL. FOUND: #{type}")
+                end # if                  
+                SIP_tools.stop_undo
+            end # flip_all
+            #------------------------------------------------------
+            def self.bevel_object
+                model = Sketchup.active_model
+                entities = model.active_entities
+                selections = SIP_tools.get_selection
+                
+                # if a ComponentInstance is selected, draw a roof 
+                if selections.single_object? && (selections[0].is_a?(Sketchup::ComponentInstance))
+                    selection = selections[0]
+                    dict_def = selection.get_attribute(SIP_DICTIONARY,DEFINITION)
+                    case dict_def
+                    when "SIP"
+                        puts("Found SIP")
+                        primary = SIP_panel.new(object:selection)
+                        faces = primary.entities_in_object.select {|entity| entity.get_attribute(SIP_DICTIONARY,TYPE)==EXTERIOR_FACE}
+                        face = faces.first
+                        edges = face.outer_loop.edges
+                        edges = edges.select {|edge| 
+                            line = [edge.start,edge.end]
+                            ((primary.top.first.on_line?(line)) && (primary.top.last.on_line?(line)))
+                        } # select
+                        edge_to_move = edges.first
+                        parent = SIP_roof.new(object:primary.parent)
+                        move_by = SIP_tools.pitch_opposite(parent.pitch,primary.thickness)
+                        trans = Geom::Transformation.translation([0,0,move_by])
+                        primary.entities_in_object.transform_entities(trans, edges)
+                        
+                    when "Roof"
+                        puts("Found Roof")
+                        primary = SIP_roof.new(object:selection)
+                        if primary.nil?
+                            puts("Found NIL")
+                        else
+                            faces = primary.entities_in_object.select {|entity| entity.get_attribute(SIP_DICTIONARY,TYPE)==EXTERIOR_FACE}
+                            face = faces.first
+                            points = face.outer_loop.vertices
+                            outer_points = SIP_tools.array_of_vertexes_to_array_of_array_points(points)
+                            trans = primary.object.transformation
+                            points = points.transform! trans
+                            SIP_draftsman.display_vertices(points)
+                            primary.top
+                        end #if
+                    when "SC2x"
+                        puts("Found SC2x")
+                        primary = SIP_2x.new(object:selection)
+                        faces = primary.entities_in_object.select {|entity| entity.get_attribute(SIP_DICTIONARY,TYPE)==EXTERIOR_FACE}
+                        face = faces.first
+                        edges = face.outer_loop.edges
+
+                        edges = edges.select {|edge| 
+                            line = [edge.start,edge.end]
+                            ((primary.right.first.on_line?(line)) && (primary.right.last.on_line?(line)))
+                        } # select
+                        edge_to_move = edges.first
+                        parent = SIP_roof.new(object:primary.parent)
+                        move_by = SIP_tools.pitch_opposite(parent.pitch,primary.thickness)
+                        trans = Geom::Transformation.translation([move_by,0,0])
+                        primary.entities_in_object.transform_entities(trans, edges)
+                    when "BS"
+                        puts("Found BS")
+                        primary = SIP_bs.new(object:selection)
+                        faces = primary.entities_in_object.select {|entity| entity.get_attribute(SIP_DICTIONARY,TYPE)==EXTERIOR_FACE}
+                        face = faces.first
+                        edges = face.outer_loop.edges
+
+                        edges = edges.select {|edge| 
+                            line = [edge.start,edge.end]
+                            ((primary.right.first.on_line?(line)) && (primary.right.last.on_line?(line)))
+                        } # select
+                        edge_to_move = edges.first
+                        parent = SIP_roof.new(object:primary.parent)
+                        move_by = SIP_tools.pitch_opposite(parent.pitch,primary.thickness)
+                        trans = Geom::Transformation.translation([move_by,0,0])
+                        primary.entities_in_object.transform_entities(trans, edges)
+                    else
+                        puts("Unidentified Object")
+                    end # case
                 end # if
-            end # SIP_carpenter
-        end # SIP_structures
-    end # Extensions
-end # Sketchup
+            end # if
+        end # SIP_carpenter
+    end # SIP_structures
+end # TLH_Structures_LLC

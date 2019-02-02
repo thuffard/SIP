@@ -5,38 +5,37 @@ require 'sketchup.rb'
 require 'enumerator'
 
 # constants
-require 'SIPnew/SIP_constants.rb'
+require 'SIP/SIP_constants.rb'
 # base class
-require 'SIPnew/SIP_object.rb'
+require 'SIP/SIP_object.rb'
 # sub classes of base class
-require 'SIPnew/wall.rb'
-require 'SIPnew/gable.rb'
-require 'SIPnew/roof.rb'
-require 'SIPnew/panel.rb'
-require 'SIPnew/2x.rb'
-require 'SIPnew/bs.rb'
-require 'SIPnew/insulbeam.rb'
-require 'SIPnew/glulam.rb'
-require 'SIPnew/post.rb'
-require 'SIPnew/window.rb'
-require 'SIPnew/door.rb'
-require 'SIPnew/prompt_list.rb'
-require 'SIPnew/echase.rb'
-require 'SIPnew/takeoff_object.rb'
+require 'SIP/wall.rb'
+require 'SIP/gable.rb'
+require 'SIP/roof.rb'
+require 'SIP/panel.rb'
+require 'SIP/2x.rb'
+require 'SIP/bs.rb'
+require 'SIP/insulbeam.rb'
+require 'SIP/glulam.rb'
+require 'SIP/post.rb'
+require 'SIP/window.rb'
+require 'SIP/door.rb'
+require 'SIP/prompt_list.rb'
+require 'SIP/echase.rb'
+require 'SIP/takeoff_object.rb'
 # modules
-require 'SIPnew/SIP_tools.rb'
-require 'SIPnew/SIP_builder.rb'
-require 'SIPnew/SIP_designer.rb'
-require 'SIPnew/SIP_window_installer.rb'
-require 'SIPnew/SIP_door_installer.rb'
-require 'SIPnew/SIP_carpenter.rb'
-require 'SIPnew/SIP_painter.rb'
-require 'SIPnew/SIP_draftsman.rb'
-require 'SIPnew/SIP_reload.rb'
+require 'SIP/SIP_tools.rb'
+require 'SIP/SIP_builder.rb'
+require 'SIP/SIP_designer.rb'
+require 'SIP/SIP_window_installer.rb'
+require 'SIP/SIP_door_installer.rb'
+require 'SIP/SIP_carpenter.rb'
+require 'SIP/SIP_painter.rb'
+require 'SIP/SIP_draftsman.rb'
+require 'SIP/SIP_reload.rb'
 
 #--------------------------------------
-module Sketchup
-    module Extensions
+module TLH_Structures_LLC
         module SIP_structures
             def self.main_with_license
                 # Performing a license check before executing the extension's commands.
@@ -72,6 +71,9 @@ module Sketchup
                     SIP_designer.new_gable_wall_dialog
                 }
                 menu.add_item("Add SIP Roof") {
+                    SIP_designer.new_roof_dialog
+                }
+                menu.add_item("Add SIP Floor") {
                     SIP_designer.new_roof_dialog
                 }
                 menu.add_item("Add Window") {
@@ -110,5 +112,4 @@ module Sketchup
                 file_loaded(__FILE__)
             end # unless
         end # module SIP_structures
-    end # module Extensions
-end # SketchUp
+end # TLH_Structures_LLC
