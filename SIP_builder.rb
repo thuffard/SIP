@@ -3,6 +3,64 @@ module TLH_Structures_LLC
         # SIP_builder plays the role of builder managing the large assemblies: eave_wall, gable wall, and roof
         module SIP_builder
             #------------------------------------------------------
+            def self.draw_floor(corners,thickness,orientation)
+
+                # start an undo-able session
+                SIP_tools.start_undo("Add Floor",true)
+
+                # add roof
+                floor = SIP_floor.new(type:"Floor",definition:"Floor",layer:"2 - Building Element - Floors",corners:corners,floor_thickness:thickness)
+
+                floor.add_faces
+                floor.add_bottom_double_end_caps!
+                floor.add_top_double_end_caps!
+                floor.add_left_double_end_caps!
+                floor.add_right_double_end_caps!
+                quadrant = SIP_tools.floor_quadrant(floor.corners)
+                case quadrant
+                    when "Square"
+                        if (orientation == VERTICAL)
+                            floor.fill_with_panels_vertical!
+                        else
+                            floor.fill_with_panels_horizontal!
+                        end # if
+                    when "SouthEast"
+                        if (floor.width > floor.height)
+                            if (orientation == VERTICAL)
+                                floor.fill_with_panels_vertical!
+                            else
+                                floor.fill_with_panels_horizontal!
+                            end # if
+                        else
+                            if (orientation == HORIZONTAL)
+                                floor.fill_with_panels_vertical!
+                            else
+                                floor.fill_with_panels_horizontal!
+                            end # if                            
+                        end # if
+                    when "NorthEast"
+                        if (floor.width > floor.height)
+                            if (orientation == VERTICAL)
+                                floor.fill_with_panels_vertical!
+                            else
+                                floor.fill_with_panels_horizontal!
+                            end # if
+                        else
+                            if (orientation == HORIZONTAL)
+                                floor.fill_with_panels_vertical!
+                            else
+                                floor.fill_with_panels_horizontal!
+                            end # if
+                        end # if
+                end # case
+                # place and rotate wall at insertion point
+                floor = SIP_tools.place_and_orient_floor(floor)
+
+                # end an undo-able session
+                SIP_tools.stop_undo
+
+            end # draw_floor
+            #------------------------------------------------------
             def self.draw_gable_roof(selection,thickness,right_rake_overhang,left_rake_overhang,eave_overhang,eave_style,ridge_overhang,ridge_style,orientation)
 
                 # start an undo-able session
@@ -168,6 +226,64 @@ module TLH_Structures_LLC
                 return new_panel
             end #add_panel_next_to_current
             #------------------------------------------------------
+            def self.insert_floor_object(class_type,type,length,width,thickness,x,y,z,angle_in_degrees_x_plane,angle_in_degrees_y_plane,angle_in_degrees_z_plane,entities_in_object)
+
+                if class_type == SIP_panel
+                    layer = "5 - Panels - Floors"
+                else
+                    layer = nil
+                end # if
+                new_object = class_type.new(family: entities_in_object, type:type,layer:layer)
+                new_object.add_faces(length,width,thickness)
+
+                trans_pt = [x,y,z]
+                move_transformation = Geom::Transformation.new(trans_pt)
+                new_object.object.move! move_transformation
+
+                new_object.rotate!(1,0,0,angle_in_degrees_x_plane.degrees,trans_pt)
+                new_object.rotate!(0,1,0,angle_in_degrees_y_plane.degrees,trans_pt)
+                new_object.rotate!(0,0,1,angle_in_degrees_z_plane.degrees,trans_pt)
+
+                return new_object
+            end # insert_roof_object
+            #------------------------------------------------------
+            def self.insert_floor_object_with_points(class_type,type,pts,thickness,x,y,z,angle_in_degrees_x_plane,angle_in_degrees_y_plane,angle_in_degrees_z_plane,entities_in_object)
+                if class_type == SIP_panel
+                    layer = "5 - Panels - Floors"
+                else
+                    layer = nil
+                end # if
+
+                if angle_in_degrees_x_plane == 270
+                    new_object = class_type.new(family: entities_in_object, type:type, layer:layer)
+                else
+                    new_object = class_type.new(family: entities_in_object, type:type, layer:layer, definition:"PC2x")
+                end # if
+                new_object.add_faces_with_points(pts,thickness)
+
+                trans_pt = [x,y,z]
+                move_transformation = Geom::Transformation.new(trans_pt)
+                new_object.object.move! move_transformation
+
+                new_object.rotate!(1,0,0,angle_in_degrees_x_plane.degrees,trans_pt)
+                new_object.rotate!(0,1,0,angle_in_degrees_y_plane.degrees,trans_pt)
+                new_object.rotate!(0,0,1,angle_in_degrees_z_plane.degrees,trans_pt)
+
+                return new_object                    
+            end # insert_object_with_points
+            #------------------------------------------------------
+            def self.add_floor_panel_next_to_current(panel,direction,new_panel_width)
+                #add panel
+                if direction == COPY_TO_RIGHT
+                    move_by = [panel.current_location.x+panel.width+GAP,panel.current_location.y,0]
+                elsif direction == COPY_TO_LEFT
+                    move_by = [-(panel.current_location.x+panel.width+GAP),current_location.y,0]
+                end # if
+                new_panel = self.insert_floor_object(SIP_panel,"SIP",new_panel_width,panel.height,panel.thickness,move_by[0],move_by[1],move_by[2],270,0,0,panel.object.parent.entities)
+
+                return new_panel
+            end #add_panel_next_to_current
+            #------------------------------------------------------
             def self.add_panel_next_to_current(panel,direction,new_panel_width)
                 #add panel
                 new_panel = self.insert_object(SIP_panel,"SIP",new_panel_width,panel.height,panel.thickness,0,0,0,0,panel.object.parent.entities)
@@ -185,7 +301,7 @@ module TLH_Structures_LLC
             #------------------------------------------------------
             def self.add_chase_in_wall()
                 
-            end
+            end # add_chase_in_wall
         end # SIP_builder
     end # SIP_structures
 end # TLH_Structures_LLC

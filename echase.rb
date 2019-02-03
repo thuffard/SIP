@@ -33,6 +33,8 @@ module TLH_Structures_LLC
                     normal = Geom::Vector3d.new 0,0,1
                 elsif @orientation == CHASE_IN_ROOF
                     normal = Geom::Vector3d.new 0,1,0
+                elsif @orientation == CHASE_IN_FLOOR
+                    normal = Geom::Vector3d.new 0,1,0
                 end #if
                 normal.normalize!
                 entities_in_object = @object.definition.entities

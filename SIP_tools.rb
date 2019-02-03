@@ -23,6 +23,15 @@ module TLH_Structures_LLC
                 return array_of_points
             end #array_of_array_points_to_array_of_point
             #------------------------------------------------------
+            def self.point_to_array(point)
+                point_new = []
+                point_new[0] = point.x
+                point_new[1] = point.y
+                point_new[2] = point.z
+
+                return point_new
+            end #array_to_point
+            #------------------------------------------------------
             def self.array_to_point(point)
                 point_new = Geom::Point3d.new(point[0],point[1], point[2])
                 return point_new
@@ -74,6 +83,22 @@ module TLH_Structures_LLC
                 center_line = [mid_eave,mid_ridge]
                 return center_line
             end # gable_center
+            #------------------------------------------------------
+            # eave & ridge are two deep arrays 
+            def self.floor_quadrant(corners)
+                if corners.first.y == corners.last.y
+                    return_value = "Square"
+                elsif corners.first.y < corners[2].y
+                    return_value = "NorthEast"
+                elsif corners.first.y > corners[2].y
+                    return_value = "SouthEast"
+                else
+                    UI.message("ERROR MESSAGE#{self}:QUADRANT CALC DID NOT FIND A VALID QUADRANT")
+                end # if
+
+                puts("Quadrant: #{return_value}")
+                return return_value
+            end # roof_quadrant
             #------------------------------------------------------
             # eave & ridge are two deep arrays 
             def self.roof_quadrant(eave, ridge)
@@ -652,6 +677,17 @@ module TLH_Structures_LLC
                 return angle_in_degrees
             end #angle_to_orient_wall_to_house
             #------------------------------------------------------
+            # returns an angle in degrees to rotate floor
+            def self.angle_to_orient_floor_to_house(corners)
+                adjacent = SIP_tools.x_distance_2pts(corners[0],corners[1])
+                hypot = SIP_tools.distance_2pts(corners[0],corners[1])
+                angle_in_radians = Math.acos(adjacent/hypot)
+                angle_in_degrees = angle_in_radians.radians-90
+                puts("Rotate Floor: #{angle_in_degrees}")
+
+                return angle_in_degrees
+            end #angle_to_orient_wall_to_house
+            #------------------------------------------------------
             # returns a line (array of two Point3Ds) where beam should be placed
             def self.beam_line_selection(selections)
                 # manage possible multiple edge selections
@@ -884,6 +920,26 @@ module TLH_Structures_LLC
                 end # if
                 return height
             end # find_selected_height
+            #------------------------------------------------------
+            def self.place_and_orient_floor(floor)
+                # place, tilt and rotate roof at insertion point
+                floor_component = floor.object
+                corner_points = floor.corners
+
+                # place floor
+                insertion_point = Geom::Point3d.new(corner_points[0])
+                puts("Floor Insertion point: #{insertion_point}")
+                move_transformation = Geom::Transformation.new(insertion_point)
+                floor_component.move! move_transformation
+
+                # align with floor
+                
+                vector = Geom::Vector3d.new(0,0,1)
+                angle_in_radians = (SIP_tools.angle_to_orient_floor_to_house(corner_points)).degrees
+                puts("Floor Rotation angle: #{angle_in_radians.radians}")
+                rotation_transformation = Geom::Transformation.rotation(insertion_point, vector,angle_in_radians) 
+                floor_component.transform! rotation_transformation
+            end # place_and_orient_floor
             #------------------------------------------------------
             def self.place_tilt_and_orient_roof(roof)
                 # place, tilt and rotate roof at insertion point

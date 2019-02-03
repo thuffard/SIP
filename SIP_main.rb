@@ -74,7 +74,7 @@ module TLH_Structures_LLC
                     SIP_designer.new_roof_dialog
                 }
                 menu.add_item("Add SIP Floor") {
-                    SIP_designer.new_roof_dialog
+                    SIP_designer.new_floor_dialog
                 }
                 menu.add_item("Add Window") {
                     SIP_window_installer.new_window_dialog

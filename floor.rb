@@ -2,13 +2,13 @@ module TLH_Structures_LLC
     module SIP_structures
         # SIP_floor class represents the floors in the model
         class SIP_floor < SIP_object
-            attr_reader :exterior_layer,:interior_layer,:floor,:floor_thickness
+            attr_reader :exterior_layer,:interior_layer,:corners,:floor_thickness
             def post_initialize(**opts)
                 @exterior_layer = opts[:exterior_layer] || default_exterior_layer
                 @interior_layer = opts[:interior_layer] || default_interior_layer
                 @definition = opts[:definition] || default_definition
                 @type = opts[:type] || default_type
-                @floor = opts[:floor] || default_floor 
+                @corners = opts[:corners] || default_corners 
                 @floor_thickness = opts[:floor_thickness] #|| default_floor_thickness
                 puts("Initializing Floor Thickness: #{@floor_thickness.inch}") if DEBUG
         
@@ -44,19 +44,28 @@ module TLH_Structures_LLC
                 "Gable Roof"
             end # default_definition
             #------------------------------------------------------
-            def floor
-                @floor
-            end # floor
+            def corners
+                @corners
+            end # corners
             #------------------------------------------------------
-            def default_floor
-                faces = entities_in_object.select {|entity| entity.get_attribute(SIP_DICTIONARY,TYPE)==INTERIOR_FACE}
-                @floor = faces.first
-                if faces.count == 0
+            def default_corners
+                faces = entities_in_object.select {|entity| entity.is_a?(Sketchup::Face)}
+                faces = faces.select {|face| face.get_attribute(SIP_DICTIONARY,INTERIOR_FACE)}
+                if (faces.count == 0) || (faces.count > 1)
                     raise NotImplementedError
-                else
-                    return @floor
-                end # if
-            end # default_floor
+                else 
+                    floor = faces.first
+                    corner_points = floor.outer_loop.vertices
+                    corner_points = SIP_tools.array_of_vertexes_to_array_of_array_points(corner_points)
+                    corner_points = SIP_tools.sort_by_index(corner_points,false,0,1)
+                    corner_points = SIP_tools.array_of_array_points_to_array_of_point(corner_points)
+                    point = corner_points[2]
+                    corner_points[2] = corner_points[3]
+                    corner_points[3] = point
+
+                    return corner_points
+                end # if 
+            end # default_corners
             #------------------------------------------------------
             def floor_thickness
                 @floor_thickness
@@ -111,16 +120,19 @@ module TLH_Structures_LLC
             #------------------------------------------------------
             def add_faces
 
-                corner_points = corners_ordered(INTERIOR_FACE)
+                corner_points = corners
+                puts("Width: #{width}")
+                height = corner_points[0].distance(corner_points[1])
+                puts("Height: #{height}")
 
-                if points.count == 4
+                if corner_points.count == 4
                     # add floor top
                     floor_top_pts = []
 
-                    floor_top_pts[0] = corner_points[0]
-                    floor_top_pts[1] = corner_points[1]
-                    floor_top_pts[2] = corner_points[2]
-                    floor_top_pts[3] = corner_points[3]
+                    floor_top_pts[0] = [0,0,]
+                    floor_top_pts[1] = [0,height,0]
+                    floor_top_pts[2] = [width,height,0]
+                    floor_top_pts[3] = [width,0,0]
                     
                     face = entities_in_object.add_face floor_top_pts
                     face.set_attribute SIP_DICTIONARY, TYPE, INTERIOR_FACE
@@ -130,10 +142,10 @@ module TLH_Structures_LLC
                     # add floor bottom
                     floor_bottom_pts = []
 
-                    floor_bottom_pts[0] = [corner_points[0].position.x,corner_points[0].position.y,corner_points[0].position.z+floor_thickness]
-                    floor_bottom_pts[1] = [corner_points[1].position.x,corner_points[1].position.y,corner_points[1].position.z+floor_thickness]
-                    floor_bottom_pts[2] = [corner_points[2].position.x,corner_points[2].position.y,corner_points[2].position.z+floor_thickness]
-                    floor_bottom_pts[3] = [corner_points[3].position.x,corner_points[3].position.y,corner_points[3].position.z+floor_thickness]
+                    floor_bottom_pts[0] = [0,0,-floor_thickness]
+                    floor_bottom_pts[1] = [0,height,-floor_thickness]
+                    floor_bottom_pts[2] = [width,height,-floor_thickness]
+                    floor_bottom_pts[3] = [width,0,-floor_thickness]
 
                     face = entities_in_object.add_face floor_bottom_pts
                     face.set_attribute SIP_DICTIONARY, TYPE, EXTERIOR_FACE
@@ -185,43 +197,7 @@ module TLH_Structures_LLC
             end # add_faces
             #------------------------------------------------------
             def fill_with_panels_vertical!
-                ridge_overhang_hypot = SIP_tools.pitch_hypot(pitch,@ridge_overhang)
-                eave_overhang_hypot = SIP_tools.pitch_hypot(pitch,@eave_overhang)
-                plumb_angle_in_radians = SIP_tools.pitch_plumb_angle(pitch)
-
-                # if ridge is square cut
-                if ridge_style == PLUMB_CUT
-                    ridge_plumb_hypot = SIP_tools.pitch_hypot(pitch,floor_thickness)
-                    ridge_plumb_opposite = Math.sin(plumb_angle_in_radians)*ridge_plumb_hypot
-                    top_plumb_offset = (pitch/12)*SKIN_THICKNESS
-                    top_two_by_offset = SIP_tools.pitch_hypot(pitch,TWO_BY_THICKNESS)
-                    ridge_echase_offset = SIP_tools.pitch_opposite(pitch,floor_thickness/2)
-                elsif ridge_style == SQUARE_CUT
-                    ridge_plumb_hypot = 0.0
-                    ridge_plumb_opposite = 0.0
-                    top_plumb_offset = 0.0
-                    top_two_by_offset = TWO_BY_THICKNESS
-                    ridge_echase_offset = 0.0
-                end # if
-
-                if eave_style == PLUMB_CUT
-                    bottom_plumb_offset = (pitch/12)*SKIN_THICKNESS
-                    bottom_two_by_offset = SIP_tools.pitch_hypot(pitch,TWO_BY_THICKNESS)
-                    eave_echase_offset = SIP_tools.pitch_opposite(pitch,floor_thickness/2)
-                elsif eave_style == SQUARE_CUT
-                    bottom_plumb_offset = 0.0
-                    bottom_two_by_offset = TWO_BY_THICKNESS
-                    eave_echase_offset = 0.0
-                end # if
-
-                width = SIP_tools.distance_2pts(eave.first,eave.last)+left_rake_overhang+right_rake_overhang
-                height = SIP_tools.distance_2pts(eave.first,ridge.first)+eave_overhang_hypot+ridge_overhang_hypot
-                bs_height = height-bottom_plumb_offset-bottom_two_by_offset+top_plumb_offset
-
-                if ridge_overhang > 0
-                    bs_height = bs_height-top_two_by_offset
-                end # if
-                bs_y_offset = -eave_overhang_hypot+bottom_plumb_offset+bottom_two_by_offset
+                bs_height = height-4*TWO_BY_THICKNESS
 
                 denom_horizontal = (STANDARD_SPACING)/12
                 number_of_panels_horizontal = SIP_tools.panels_in(width/12,denom_horizontal)
@@ -236,17 +212,12 @@ module TLH_Structures_LLC
                 whole_panels_veritcal = number_of_panels_veritcal[0]
                 fractional_panel_veritcal = number_of_panels_veritcal[1]
                 puts("Fractional panel vertical: #{fractional_panel_veritcal}")
-                puts("Net panel: #{(TWENTY_FOUR_FOOT_PANEL-ridge_plumb_opposite)/12}")
                 if fractional_panel_veritcal < 0.25
                     fractional_panel_veritcal = 0.0
-                elsif (fractional_panel_veritcal > ((TWENTY_FOUR_FOOT_PANEL-ridge_plumb_opposite)/12)) && (ridge_style == PLUMB_CUT)
-                    UI.messagebox("ERROR MESSAGE #{self}: THE RIDGE PANELS WILL NOT BE BEVELED BECAUSE THE BEVEL WOULD MAKE THE PANEL GREATER THAT 24'.")
-                    ridge_style = SQUARE_CUT
                 end # if
                 
                 # add SIP panels
                 # keep an array of added panels
-                panels = []
                 row_count = 0
                 column_count = 0
                 panel_count = 0
@@ -257,45 +228,37 @@ module TLH_Structures_LLC
                     if whole_panels_horizontal > 0
                         # add panel
                         if row_count == whole_panels_veritcal
-                            panel = SIP_builder.insert_roof_object(SIP_panel,"SIP",EIGHT_FOOT_PANEL,fractional_panel_veritcal*12,floor_thickness,-left_rake_overhang,-eave_overhang_hypot+LONG_SPACING*row_count,floor_thickness,270,0,0,entities_in_object)
+                            panel = SIP_builder.insert_floor_object(SIP_panel,"SIP",EIGHT_FOOT_PANEL,fractional_panel_veritcal*12,floor_thickness,0,+LONG_SPACING*row_count,0,270,0,0,entities_in_object)
                         else
-                            panel = SIP_builder.insert_roof_object(SIP_panel,"SIP",EIGHT_FOOT_PANEL,TWENTY_FOUR_FOOT_PANEL,floor_thickness,-left_rake_overhang,-eave_overhang_hypot+LONG_SPACING*row_count,floor_thickness,270,0,0,entities_in_object)
+                            panel = SIP_builder.insert_floor_object(SIP_panel,"SIP",EIGHT_FOOT_PANEL,TWENTY_FOUR_FOOT_PANEL,floor_thickness,0,+LONG_SPACING*row_count,0,270,0,0,entities_in_object)
                         end # if
 
-                        panels[panel_count] = panel
-
                         # add echases @ 4' OC starting at 2' offset of the panel
-                        center = Geom::Point3d.new(-left_rake_overhang+CHASE_V1_OFFSET,-eave_overhang_hypot+eave_echase_offset,floor_thickness/2)
-                        chase = SIP_echase.new(center:center,family:entities_in_object,length:height+ridge_echase_offset-eave_echase_offset,orientation:CHASE_IN_ROOF,type:"Roof Chase")
-                        center = Geom::Point3d.new(-left_rake_overhang+CHASE_V2_OFFSET,-eave_overhang_hypot+eave_echase_offset,floor_thickness/2)
-                        chase = SIP_echase.new(center:center,family:entities_in_object,length:height+ridge_echase_offset-eave_echase_offset,orientation:CHASE_IN_ROOF,type:"Roof Chase")
+                        center = Geom::Point3d.new(CHASE_V1_OFFSET,0,-floor_thickness/2)
+                        chase = SIP_echase.new(center:center,family:entities_in_object,length:height,orientation:CHASE_IN_FLOOR,type:"Floor Chase")
+                        center = Geom::Point3d.new(CHASE_V2_OFFSET,0,-floor_thickness/2)
+                        chase = SIP_echase.new(center:center,family:entities_in_object,length:height,orientation:CHASE_IN_FLOOR,type:"Floor Chase")
     
                         if row_count == 0
                             # add block splines
-                            lumber = SIP_builder.insert_roof_object(SIP_bs,"Roof Spline",bs_height,BS_THICKNESS,floor_thickness-1,-left_rake_overhang+STANDARD_SPACING+BS_OFFSET,bs_y_offset,floor_thickness-SKIN_THICKNESS,270,0,90,entities_in_object)
-                            # mitre end if needed
-                            lumber.mitre_bs!(TOP_FACE,plumb_angle_in_radians.radians)if ridge_style == PLUMB_CUT
-                            lumber.mitre_bs!(BOTTOM_FACE,plumb_angle_in_radians.radians)if eave_style == PLUMB_CUT
+                            lumber = SIP_builder.insert_floor_object(SIP_bs,"Floor Spline",bs_height,BS_THICKNESS,floor_thickness-1,+STANDARD_SPACING+BS_OFFSET,2*TWO_BY_THICKNESS,-SKIN_THICKNESS,270,0,90,entities_in_object)
                         end # if
                         panel_count += 1
                         column_count += 1
                     end # if
                     while column_count < whole_panels_horizontal
                         # add  panel
-                        panel = SIP_builder.add_roof_panel_next_to_current(panel,COPY_TO_RIGHT,EIGHT_FOOT_PANEL)
-                        panels[panel_count] = panel
+                        panel = SIP_builder.add_floor_panel_next_to_current(panel,COPY_TO_RIGHT,EIGHT_FOOT_PANEL)
 
                         # add echases @ 4' OC starting at 2' offset of the panel
-                        center = Geom::Point3d.new(-left_rake_overhang+CHASE_V1_OFFSET+((column_count)*STANDARD_SPACING),-eave_overhang_hypot+eave_echase_offset,floor_thickness/2)
-                        chase = SIP_echase.new(center:center,family:entities_in_object,length:height+ridge_echase_offset-eave_echase_offset,orientation:CHASE_IN_ROOF,type:"Roof Chase")
-                        center = Geom::Point3d.new(-left_rake_overhang+CHASE_V2_OFFSET+((column_count)*STANDARD_SPACING),-eave_overhang_hypot+eave_echase_offset,floor_thickness/2)
-                        chase = SIP_echase.new(center:center,family:entities_in_object,length:height+ridge_echase_offset-eave_echase_offset,orientation:CHASE_IN_ROOF,type:"Roof Chase")
+                        center = Geom::Point3d.new(CHASE_V1_OFFSET+((column_count)*STANDARD_SPACING),0,-floor_thickness/2)
+                        chase = SIP_echase.new(center:center,family:entities_in_object,length:height,orientation:CHASE_IN_FLOOR,type:"Floor Chase")
+                        center = Geom::Point3d.new(CHASE_V2_OFFSET+((column_count)*STANDARD_SPACING),0,-floor_thickness/2)
+                        chase = SIP_echase.new(center:center,family:entities_in_object,length:height,orientation:CHASE_IN_FLOOR,type:"Floor Chase")
 
                         if row_count == 0
                         # add block splines if first pass through
-                            lumber = SIP_builder.insert_roof_object(SIP_bs,"Roof Spline",bs_height,BS_THICKNESS,floor_thickness-1,-left_rake_overhang+((panel_count+1)*STANDARD_SPACING)+BS_OFFSET,bs_y_offset,floor_thickness-SKIN_THICKNESS,270,0,90,entities_in_object)
-                            lumber.mitre_bs!(TOP_FACE,plumb_angle_in_radians.radians)if ridge_style == PLUMB_CUT
-                            lumber.mitre_bs!(BOTTOM_FACE,plumb_angle_in_radians.radians)if eave_style == PLUMB_CUT
+                            lumber = SIP_builder.insert_floor_object(SIP_bs,"Floor Spline",bs_height,BS_THICKNESS,floor_thickness-1,((panel_count+1)*STANDARD_SPACING)+BS_OFFSET,2*TWO_BY_THICKNESS,-SKIN_THICKNESS,270,0,90,entities_in_object)
                         end # if
                         
                         panel_count += 1
@@ -304,73 +267,26 @@ module TLH_Structures_LLC
                     if fractional_panel_horizontal >= 0.25
                         # add fractional panel
                         if whole_panels_horizontal > 0 # add a fractional panel to the right (same height).  Multiple columns
-                            panel = SIP_builder.add_roof_panel_next_to_current(panel,COPY_TO_RIGHT,fractional_panel_horizontal*12)
+                            panel = SIP_builder.add_floor_panel_next_to_current(panel,COPY_TO_RIGHT,fractional_panel_horizontal*12)
                         elsif whole_panels_horizontal == 0 # only one column wide so add a factional panel
-                            panel = SIP_builder.insert_roof_object(SIP_panel,"SIP",fractional_panel_horizontal*12,height,floor_thickness,-left_rake_overhang,-eave_overhang_hypot,floor_thickness,270,0,0,entities_in_object)
+                            panel = SIP_builder.insert_floor_object(SIP_panel,"SIP",fractional_panel_horizontal*12,height,floor_thickness,0,0,0,270,0,0,entities_in_object)
                         end # if
 
                         # add echase in center of fractional panel
-                        center = Geom::Point3d.new(-left_rake_overhang+panel.width/2+((column_count)*STANDARD_SPACING),-eave_overhang_hypot+eave_echase_offset,floor_thickness/2)
-                        chase = SIP_echase.new(center:center,family:entities_in_object,length:height+ridge_echase_offset-eave_echase_offset,orientation:CHASE_IN_ROOF,type:"Roof Chase")
+                        center = Geom::Point3d.new(panel.width/2+((column_count)*STANDARD_SPACING),0,-floor_thickness/2)
+                        chase = SIP_echase.new(center:center,family:entities_in_object,length:height,orientation:CHASE_IN_FLOOR,type:"Floor Chase")
 
-                        panels[panel_count] = panel
                         panel_count += 1
                     elsif # ERROR MESSAGE
                         UI.messagebox("ERROR MESSAGE: A panel smaller than 4'' was needed.  It was not added.  Please take note and address manually.")
                     end #if
                     row_count += 1
                 end # while
-                # bevel ends of panels
-                total_panels = panels.count
-                last_row_of_panels = panels[(total_panels-whole_panels_horizontal-1)..(total_panels-1)]
-                puts("Bevel #{last_row_of_panels.count} in the top row out of a total of #{total_panels} panels.")
-                first_row_of_panels = panels[0..whole_panels_horizontal]
-                if ridge_style == PLUMB_CUT
-                    last_row_of_panels.each {|panel|
-                        panel.bevel_panel!(TOP_FACE,plumb_angle_in_radians.radians)
-                    } # each
-                end # if
-                if eave_style == PLUMB_CUT
-                    first_row_of_panels.each {|panel|
-                        panel.bevel_panel!(BOTTOM_FACE,plumb_angle_in_radians.radians)
-                    } # each
-                end # if
             end # fill_with_panels_vertical!
             #------------------------------------------------------
             def fill_with_panels_horizontal!
-                ridge_overhang_hypot = SIP_tools.pitch_hypot(pitch,@ridge_overhang)
-                eave_overhang_hypot = SIP_tools.pitch_hypot(pitch,@eave_overhang)
-                plumb_angle_in_radians = SIP_tools.pitch_plumb_angle(pitch)
-
-                # if ridge is square cut
-                if ridge_style == PLUMB_CUT
-                    ridge_plumb_hypot = SIP_tools.pitch_hypot(pitch,floor_thickness)
-                    ridge_plumb_opposite = Math.sin(plumb_angle_in_radians)*ridge_plumb_hypot
-                    top_plumb_offset = (pitch/12)*SKIN_THICKNESS
-                    top_two_by_offset = SIP_tools.pitch_hypot(pitch,TWO_BY_THICKNESS)
-                elsif ridge_style == SQUARE_CUT
-                    ridge_plumb_hypot = 0.0
-                    ridge_plumb_opposite = 0.0
-                    top_plumb_offset = 0.0
-                    top_two_by_offset = TWO_BY_THICKNESS
-                end # if
-
-                if eave_style == PLUMB_CUT
-                    bottom_plumb_offset = (pitch/12)*SKIN_THICKNESS
-                    bottom_two_by_offset = SIP_tools.pitch_hypot(pitch,TWO_BY_THICKNESS)
-                elsif eave_style == SQUARE_CUT
-                    bottom_plumb_offset = 0.0
-                    bottom_two_by_offset = TWO_BY_THICKNESS
-                end # if
-
-                width = SIP_tools.distance_2pts(eave.first,eave.last)+left_rake_overhang+right_rake_overhang
-                height = SIP_tools.distance_2pts(eave.first,ridge.first)+eave_overhang_hypot+ridge_overhang_hypot
-                bs_height = height-bottom_plumb_offset-bottom_two_by_offset+top_plumb_offset
-                bs_width = width - 2*TWO_BY_THICKNESS
-                if ridge_overhang > 0
-                    bs_height = bs_height-top_two_by_offset
-                end # if
-                bs_y_offset = -eave_overhang_hypot+bottom_plumb_offset+bottom_two_by_offset
+                bs_height = height - 4*TWO_BY_THICKNESS
+                bs_width = width - 4*TWO_BY_THICKNESS
 
                 denom_horizontal = (LONG_SPACING)/12
                 number_of_panels_horizontal = SIP_tools.panels_in(width/12,denom_horizontal)
@@ -389,8 +305,6 @@ module TLH_Structures_LLC
                 end # if
 
                 # add SIP panels
-                # keep an array of added panels
-                panels = []
                 row_count = 0
                 column_count = 0
                 panel_count = 0
@@ -401,31 +315,24 @@ module TLH_Structures_LLC
                     if whole_panels_horizontal > 0
                         #add panel
                         if row_count == whole_panels_veritcal # add fractional height x 24'
-                            panel = SIP_builder.insert_roof_object(SIP_panel,"SIP",TWENTY_FOUR_FOOT_PANEL,fractional_panel_veritcal*12,floor_thickness,-left_rake_overhang,-eave_overhang_hypot+STANDARD_SPACING*row_count,floor_thickness,270,0,0,entities_in_object)
+                            panel = SIP_builder.insert_floor_object(SIP_panel,"SIP",TWENTY_FOUR_FOOT_PANEL,fractional_panel_veritcal*12,floor_thickness,0,+STANDARD_SPACING*row_count,0,270,0,0,entities_in_object)
                         else # add 8'x24' panels
-                            panel = SIP_builder.insert_roof_object(SIP_panel,"SIP",TWENTY_FOUR_FOOT_PANEL,EIGHT_FOOT_PANEL,floor_thickness,-left_rake_overhang,-eave_overhang_hypot+STANDARD_SPACING*row_count,floor_thickness,270,0,0,entities_in_object)
+                            panel = SIP_builder.insert_floor_object(SIP_panel,"SIP",TWENTY_FOUR_FOOT_PANEL,EIGHT_FOOT_PANEL,floor_thickness,0,STANDARD_SPACING*row_count,0,270,0,0,entities_in_object)
                         end # if
-                        panels[panel_count] = panel
 
                         # add vertical block spline
                         
-                        lumber = SIP_builder.insert_roof_object(SIP_bs,"Roof Spline",bs_height,BS_THICKNESS,floor_thickness-1,-left_rake_overhang+LONG_SPACING+BS_OFFSET,bs_y_offset,floor_thickness-SKIN_THICKNESS,270,0,90,entities_in_object)
-                        # mitre end if needed
-                        lumber.mitre_bs!(TOP_FACE,plumb_angle_in_radians.radians) if ridge_style == PLUMB_CUT
-                        lumber.mitre_bs!(BOTTOM_FACE,plumb_angle_in_radians.radians) if eave_style == PLUMB_CUT                               
+                        lumber = SIP_builder.insert_floor_object(SIP_bs,"Floor Spline",bs_height,BS_THICKNESS,floor_thickness-1,LONG_SPACING+BS_OFFSET,2*TWO_BY_THICKNESS,-SKIN_THICKNESS,270,0,90,entities_in_object)
+             
                         panel_count += 1
                         column_count += 1
                     end # if
                     while column_count < whole_panels_horizontal
                         #add  panel
-                        new_panel = SIP_builder.add_roof_panel_next_to_current(panel,COPY_TO_RIGHT,TWENTY_FOUR_FOOT_PANEL)
-                        panel = new_panel
-                        panels[panel_count] = panel
+                        panel = SIP_builder.add_floor_panel_next_to_current(panel,COPY_TO_RIGHT,TWENTY_FOUR_FOOT_PANEL)
 
                         # add vertical block spline
-                        lumber = SIP_builder.insert_roof_object(SIP_bs,"Roof Spline",bs_height,BS_THICKNESS,floor_thickness-1,-left_rake_overhang+((column_count+1)*LONG_SPACING)+BS_OFFSET,bs_y_offset,floor_thickness-SKIN_THICKNESS,270,0,90,entities_in_object)
-                        lumber.mitre_bs!(TOP_FACE,plumb_angle_in_radians.radians)if ridge_style == PLUMB_CUT
-                        lumber.mitre_bs!(BOTTOM_FACE,plumb_angle_in_radians.radians)if eave_style == PLUMB_CUT
+                        lumber = SIP_builder.insert_floor_object(SIP_bs,"Floor Spline",bs_height,BS_THICKNESS,floor_thickness-1,((column_count+1)*LONG_SPACING)+BS_OFFSET,2*TWO_BY_THICKNESS,-SKIN_THICKNESS,270,0,90,entities_in_object)
 
                         panel_count += 1
                         column_count += 1
@@ -433,16 +340,15 @@ module TLH_Structures_LLC
 
                     if fractional_panel_horizontal >= 0.25
                         if whole_panels_horizontal > 0 # if more than 1 column wide
-                            panel = SIP_builder.add_roof_panel_next_to_current(panel,COPY_TO_RIGHT,fractional_panel_horizontal*12)
+                            panel = SIP_builder.add_floor_panel_next_to_current(panel,COPY_TO_RIGHT,fractional_panel_horizontal*12)
 
                         elsif whole_panels_horizontal == 0 # only one column wide
                             if whole_panels_veritcal == row_count # if panel is a fractional height
-                                panel = SIP_builder.insert_roof_object(SIP_panel,"SIP",fractional_panel_horizontal*12,fractional_panel_veritcal*12,floor_thickness,-left_rake_overhang,-eave_overhang_hypot+(row_count*STANDARD_SPACING),floor_thickness,270,0,0,entities_in_object)
+                                panel = SIP_builder.insert_floor_object(SIP_panel,"SIP",fractional_panel_horizontal*12,fractional_panel_veritcal*12,floor_thickness,0,(row_count*STANDARD_SPACING),0,270,0,0,entities_in_object)
                             else
-                                panel = SIP_builder.insert_roof_object(SIP_panel,"SIP",fractional_panel_horizontal*12,EIGHT_FOOT_PANEL,floor_thickness,-left_rake_overhang,-eave_overhang_hypot+(row_count*STANDARD_SPACING),floor_thickness,270,0,0,entities_in_object)
+                                panel = SIP_builder.insert_floor_object(SIP_panel,"SIP",fractional_panel_horizontal*12,EIGHT_FOOT_PANEL,floor_thickness,0,(row_count*STANDARD_SPACING),0,270,0,0,entities_in_object)
                             end # if
                         end # if
-                        panels[panel_count] = panel
                         panel_count += 1
                     elsif # ERROR MESSAGE
                         UI.messagebox("ERROR MESSAGE: A panel smaller than 4'' was needed.  It was not added.  Please take note and address manually.")
@@ -450,196 +356,43 @@ module TLH_Structures_LLC
                     # add horizontal block spline and horizontal echases
                     if (row_count < whole_panels_veritcal) && (whole_panels_veritcal > 0)
                         # add block spline
-                        lumber = SIP_builder.insert_roof_object(SIP_bs,"Roof Spline",bs_width,BS_THICKNESS,floor_thickness-1,-left_rake_overhang+TWO_BY_THICKNESS,-eave_overhang_hypot+TWO_BY_THICKNESS+((row_count+1)*STANDARD_SPACING)-BS_THICKNESS-GAP/2,floor_thickness-SKIN_THICKNESS,270,0,0,entities_in_object)
+                        lumber = SIP_builder.insert_floor_object(SIP_bs,"Floor Spline",bs_width,BS_THICKNESS,floor_thickness-2*SKIN_THICKNESS,2*TWO_BY_THICKNESS,TWO_BY_THICKNESS+((row_count+1)*STANDARD_SPACING)-BS_THICKNESS-GAP/2,-SKIN_THICKNESS,270,0,0,entities_in_object)
 
                         # add chases at 4' OC starting at 2'
-                        center = Geom::Point3d.new(-left_rake_overhang,CHASE_V1_OFFSET+(row_count*STANDARD_SPACING)-eave_overhang_hypot,floor_thickness/2)
-                        chase = SIP_echase.new(center:center,family:entities_in_object,length:width,orientation:HORIZONTAL,type:"Roof Chase")
+                        center = Geom::Point3d.new(0,CHASE_V1_OFFSET+(row_count*STANDARD_SPACING),-floor_thickness/2)
+                        chase = SIP_echase.new(center:center,family:entities_in_object,length:width,orientation:HORIZONTAL,type:CHASE_IN_FLOOR)
 
-                        center = Geom::Point3d.new(-left_rake_overhang,CHASE_V2_OFFSET+(row_count*STANDARD_SPACING)-eave_overhang_hypot,floor_thickness/2)
-                        chase = SIP_echase.new(center:center,family:entities_in_object,length:width,orientation:HORIZONTAL,type:"Roof Chase")
+                        center = Geom::Point3d.new(0,CHASE_V2_OFFSET+(row_count*STANDARD_SPACING),-floor_thickness/2)
+                        chase = SIP_echase.new(center:center,family:entities_in_object,length:width,orientation:HORIZONTAL,type:CHASE_IN_FLOOR)
                     else # add chases at center of panel
-                        center = Geom::Point3d.new(-left_rake_overhang,panel.height/2+(row_count*STANDARD_SPACING)-eave_overhang_hypot,floor_thickness/2)
-                        chase = SIP_echase.new(center:center,family:entities_in_object,length:width,orientation:HORIZONTAL,type:"Roof Chase")
+                        center = Geom::Point3d.new(0,panel.height/2+(row_count*STANDARD_SPACING),-floor_thickness/2)
+                        chase = SIP_echase.new(center:center,family:entities_in_object,length:width,orientation:HORIZONTAL,type:CHASE_IN_FLOOR)
                     end # if
                     row_count += 1
                 end # while 
-
-                # bevel ends of panels
-                total_panels = panels.count
-                last_row_of_panels = panels[(total_panels-whole_panels_horizontal-1)..(total_panels-1)]
-                puts("# of Panels to bevel at Top: #{last_row_of_panels.count}") if DEBUG && (ridge_style==PLUMB_CUT)
-                first_row_of_panels = panels[0..whole_panels_horizontal]
-                puts("# of Panels to bevel at Bottom: #{first_row_of_panels.count}") if DEBUG && (eave_style==PLUMB_CUT)
-                if ridge_style == PLUMB_CUT
-                    last_row_of_panels.each {|panel|
-                        panel.bevel_panel!(TOP_FACE,plumb_angle_in_radians.radians)
-                    } # each
-                end # if
-                if eave_style == PLUMB_CUT
-                    first_row_of_panels.each {|panel|
-                        puts("Plumb angle sent: #{plumb_angle_in_radians.radians}")
-                        panel.bevel_panel!(BOTTOM_FACE,plumb_angle_in_radians.radians)
-                    } # each
-                end # if
             end # fill_with_panels_horizontal!
             #------------------------------------------------------
-            def add_fascia_end_cap!
-                eave_overhang_hypot = SIP_tools.pitch_hypot(pitch,eave_overhang)
-                ridge_overhang_hypot = SIP_tools.pitch_hypot(pitch,ridge_overhang)
-                plumb_angle_in_radians = SIP_tools.pitch_plumb_angle(pitch)
-
-                if eave_style == SQUARE_CUT
-                    pts = []
-                    pts[0] = [0,0,0]
-                    pts[1] = [SIP_tools.distance_2pts(eave.first,eave.last)+left_rake_overhang+right_rake_overhang,0,0]
-                    pts[2] = [SIP_tools.distance_2pts(eave.first,eave.last)+left_rake_overhang+right_rake_overhang,0,TWO_BY_THICKNESS]
-                    pts[3] = [0,0,TWO_BY_THICKNESS]
-
-                    lumber = SIP_builder.insert_roof_object_with_points(SIP_2x,"Eave End Cap",pts,floor_thickness-2*SKIN_THICKNESS,-left_rake_overhang,-eave_overhang_hypot,floor_thickness-SKIN_THICKNESS,270,0,0,entities_in_object)
-                else
-                    plumb_hypot = SIP_tools.pitch_hypot(pitch,floor_thickness-1)
-                    plumb_opposite= SIP_tools.pitch_opposite(pitch,floor_thickness-1)
-                    opposite_two_by = SIP_tools.pitch_opposite(pitch,TWO_BY_THICKNESS)
-                    if eave_style == PLUMB_CUT
-                        bottom_plumb_offset = (pitch/12)*SKIN_THICKNESS
-                    else
-                        bottom_plumb_offset = 0.0
-                    end # if
-
-                    pts = []
-                    pts[0] = [0,0,0]
-                    pts[1] = [SIP_tools.distance_2pts(eave.first,eave.last)+left_rake_overhang+right_rake_overhang,0,0]
-                    pts[2] = [SIP_tools.distance_2pts(eave.first,eave.last)+left_rake_overhang+right_rake_overhang,-opposite_two_by,TWO_BY_THICKNESS]
-                    pts[3] = [0,-opposite_two_by,TWO_BY_THICKNESS]
-
-                    lumber = SIP_builder.insert_roof_object_with_points(SIP_2x,"Beveled Eave End Cap",pts,plumb_hypot,-left_rake_overhang,-eave_overhang_hypot+plumb_opposite+bottom_plumb_offset,floor_thickness-SKIN_THICKNESS,270-plumb_angle_in_radians.radians,0,0,entities_in_object)
-                end # if
-                
-            end # add_fascia_blocking
+            def add_bottom_double_end_caps!
+                lumber = SIP_builder.insert_floor_object(SIP_2x,"Double End Cap",width,TWO_BY_THICKNESS,floor_thickness-2*SKIN_THICKNESS,0,0,-SKIN_THICKNESS,270,0,0,entities_in_object)
+                lumber = SIP_builder.insert_floor_object(SIP_2x,"Double End Cap",width,TWO_BY_THICKNESS,floor_thickness-2*SKIN_THICKNESS,0,TWO_BY_THICKNESS,-SKIN_THICKNESS,270,0,0,entities_in_object)
+            end # add_bottom_double_end_caps!
             #------------------------------------------------------
-            def add_ridge_end_cap!
-                ridge_overhang_hypot = SIP_tools.pitch_hypot(pitch,ridge_overhang)
-                if ridge_style == SQUARE_CUT
-                    pts = []
-                    pts[0] = [0,0,0]
-                    pts[1] = [SIP_tools.distance_2pts(eave.first,eave.last)+left_rake_overhang+right_rake_overhang,0,0]
-                    pts[2] = [SIP_tools.distance_2pts(eave.first,eave.last)+left_rake_overhang+right_rake_overhang,0,TWO_BY_THICKNESS]
-                    pts[3] = [0,0,TWO_BY_THICKNESS]
-
-                    lumber = SIP_builder.insert_roof_object_with_points(SIP_2x,"Ridge End Cap",pts,floor_thickness-2*SKIN_THICKNESS,-left_rake_overhang,SIP_tools.distance_2pts(ridge.first,eave.first)+ridge_overhang_hypot-TWO_BY_THICKNESS,floor_thickness-SKIN_THICKNESS,270,0,0,entities_in_object)
-                elsif ridge_style == PLUMB_CUT
-                    plumb_hypot = SIP_tools.pitch_hypot(pitch,floor_thickness-1)
-                    two_by_opposite = SIP_tools.pitch_opposite(pitch,TWO_BY_THICKNESS)
-                    plumb_angle_in_radians = Math.acos((floor_thickness-1)/plumb_hypot)
-                    panel_plumb_opposite = SIP_tools.pitch_opposite(pitch,floor_thickness)
-                    two_by_hypot = SIP_tools.pitch_hypot(pitch,TWO_BY_THICKNESS)
-                    skin_plumb_opposite = SIP_tools.pitch_opposite(pitch,SKIN_THICKNESS)
-
-                    pts = []
-                    pts[0] = [0,0,0]
-                    pts[1] = [SIP_tools.distance_2pts(eave.first,eave.last)+left_rake_overhang+right_rake_overhang,0,0]
-                    pts[2] = [SIP_tools.distance_2pts(eave.first,eave.last)+left_rake_overhang+right_rake_overhang,-two_by_opposite,TWO_BY_THICKNESS]
-                    pts[3] = [0,-two_by_opposite,TWO_BY_THICKNESS]
-
-                    lumber = SIP_builder.insert_roof_object_with_points(SIP_2x,"Beveled Ridge End Cap",pts,plumb_hypot,-left_rake_overhang,SIP_tools.distance_2pts(ridge.first,eave.first)+ridge_overhang_hypot+panel_plumb_opposite-skin_plumb_opposite-two_by_hypot,floor_thickness-SKIN_THICKNESS,270-plumb_angle_in_radians.radians,0,0,entities_in_object) # removed  
-                end # if
-            end # add_ridge_end_cap!
+            def add_top_double_end_caps!
+                lumber = SIP_builder.insert_floor_object(SIP_2x,"Double End Cap",width,TWO_BY_THICKNESS,floor_thickness-2*SKIN_THICKNESS,0,height-2*TWO_BY_THICKNESS,-SKIN_THICKNESS,270,0,0,entities_in_object)
+                lumber = SIP_builder.insert_floor_object(SIP_2x,"Double End Cap",width,TWO_BY_THICKNESS,floor_thickness-2*SKIN_THICKNESS,0,height-TWO_BY_THICKNESS,-SKIN_THICKNESS,270,0,0,entities_in_object)
+            end # add_top_double_end_caps!
             #------------------------------------------------------
-            def add_end_cap_right!
-                ridge_overhang_hypot = SIP_tools.pitch_hypot(pitch,@ridge_overhang)
-                eave_overhang_hypot = SIP_tools.pitch_hypot(pitch,@eave_overhang)
-                plumb_angle_in_radians = SIP_tools.pitch_plumb_angle(pitch)
-
-                # if ridge is plumb cut
-                puts("Ridge style in right end cap: #{ridge_style}")
-                if ridge_style == PLUMB_CUT
-                    ridge_plumb_hypot = SIP_tools.pitch_hypot(pitch,floor_thickness)
-                    ridge_plumb_opposite = Math.sin(plumb_angle_in_radians)*ridge_plumb_hypot
-                    top_plumb_offset = (pitch/12)*SKIN_THICKNESS
-                    top_two_by_offset = SIP_tools.pitch_hypot(pitch,TWO_BY_THICKNESS)
-                elsif ridge_style == SQUARE_CUT
-                    ridge_plumb_hypot = 0.0
-                    ridge_plumb_opposite = 0.0
-                    top_plumb_offset = 0.0
-                    top_two_by_offset = TWO_BY_THICKNESS
-                end # if
-
-                if eave_style == PLUMB_CUT
-                    bottom_plumb_offset = (pitch/12)*SKIN_THICKNESS
-                    bottom_two_by_offset = SIP_tools.pitch_hypot(pitch,TWO_BY_THICKNESS)
-                elsif eave_style == SQUARE_CUT
-                    bottom_plumb_offset = 0.0
-                    bottom_two_by_offset = TWO_BY_THICKNESS
-                end # if
-
-                width = SIP_tools.distance_2pts(eave.first,eave.last)+left_rake_overhang+right_rake_overhang
-                height = SIP_tools.distance_2pts(eave.first,ridge.first)+eave_overhang_hypot+ridge_overhang_hypot-bottom_plumb_offset-bottom_two_by_offset+top_plumb_offset
-                if ridge_overhang > 0
-                    height = height-top_two_by_offset
-                end # if
-                y_offset = -eave_overhang_hypot+bottom_plumb_offset+bottom_two_by_offset
-
-                pts = []
-                pts[0] = [0,0,0]
-                pts[1] = [height,0,0]
-                pts[2] = [height,0,TWO_BY_THICKNESS]
-                pts[3] = [0,0,TWO_BY_THICKNESS]
-
-                # add lumber
-                lumber = SIP_builder.insert_roof_object_with_points(SIP_2x,"Rake End Cap",pts,floor_thickness-1,SIP_tools.distance_2pts(eave.first,eave.last)+right_rake_overhang,y_offset,floor_thickness-SKIN_THICKNESS,270,0,90,entities_in_object)
-
-                # mitre end if needed
-                lumber.mitre_2x!("top",plumb_angle_in_radians.radians) if ridge_style == PLUMB_CUT
-                lumber.mitre_2x!("bottom",plumb_angle_in_radians.radians) if eave_style == PLUMB_CUT
-            end # add_end_cap_right
+            def add_left_double_end_caps!
+                lumber = SIP_builder.insert_floor_object(SIP_2x,"Double End Cap",height-4*TWO_BY_THICKNESS,TWO_BY_THICKNESS,floor_thickness-2*SKIN_THICKNESS,TWO_BY_THICKNESS,2*TWO_BY_THICKNESS,-SKIN_THICKNESS,270,0,90,entities_in_object)
+                lumber = SIP_builder.insert_floor_object(SIP_2x,"Double End Cap",height-4*TWO_BY_THICKNESS,TWO_BY_THICKNESS,floor_thickness-2*SKIN_THICKNESS,2*TWO_BY_THICKNESS,2*TWO_BY_THICKNESS,-SKIN_THICKNESS,270,0,90,entities_in_object)
+            end # add_left_double_end_caps!
             #------------------------------------------------------
-            def add_end_cap_left!
-                ridge_overhang_hypot = SIP_tools.pitch_hypot(pitch,@ridge_overhang)
-                eave_overhang_hypot = SIP_tools.pitch_hypot(pitch,@eave_overhang)
-                plumb_angle_in_radians = SIP_tools.pitch_plumb_angle(pitch)
-
-                # if ridge is plumb cut
-                if ridge_style == PLUMB_CUT
-                    ridge_plumb_hypot = SIP_tools.pitch_hypot(pitch,floor_thickness)
-                    ridge_plumb_opposite = Math.sin(plumb_angle_in_radians)*ridge_plumb_hypot
-                    top_plumb_offset = (pitch/12)*SKIN_THICKNESS
-                    top_two_by_offset = SIP_tools.pitch_hypot(pitch,TWO_BY_THICKNESS)
-                elsif ridge_style == SQUARE_CUT
-                    ridge_plumb_hypot = 0.0
-                    ridge_plumb_opposite = 0.0
-                    top_plumb_offset = 0.0
-                    top_two_by_offset = TWO_BY_THICKNESS
-                end # if
-
-                if eave_style == PLUMB_CUT
-                    bottom_plumb_offset = (pitch/12)*SKIN_THICKNESS
-                    bottom_two_by_offset = SIP_tools.pitch_hypot(pitch,TWO_BY_THICKNESS)
-                elsif eave_style == SQUARE_CUT
-                    bottom_plumb_offset = 0.0
-                    bottom_two_by_offset = TWO_BY_THICKNESS
-                end # if
-
-                width = SIP_tools.distance_2pts(eave.first,eave.last)+left_rake_overhang+right_rake_overhang
-                height = SIP_tools.distance_2pts(eave.first,ridge.first)+eave_overhang_hypot+ridge_overhang_hypot-bottom_plumb_offset-bottom_two_by_offset+top_plumb_offset
-                if ridge_overhang > 0
-                    height = height-top_two_by_offset
-                end # if
-                y_offset = -eave_overhang_hypot+bottom_plumb_offset+bottom_two_by_offset
-                pts = []
-                pts[0] = [0,0,0]
-                pts[1] = [height,0,0]
-                pts[2] = [height,0,TWO_BY_THICKNESS]
-                pts[3] = [0,0,TWO_BY_THICKNESS]
-
-                lumber = SIP_builder.insert_roof_object_with_points(SIP_2x,"Rake End Cap",pts,floor_thickness-1,-left_rake_overhang+TWO_BY_THICKNESS,y_offset,floor_thickness-SKIN_THICKNESS,270,0,90,entities_in_object)
-
-                # mitre end if needed
-                lumber.mitre_2x!("top",plumb_angle_in_radians.radians) if ridge_style == PLUMB_CUT
-                lumber.mitre_2x!("bottom",plumb_angle_in_radians.radians) if eave_style == PLUMB_CUT
-            end # add_end_cap_left
+            def add_right_double_end_caps!
+                lumber = SIP_builder.insert_floor_object(SIP_2x,"Double End Cap",height-4*TWO_BY_THICKNESS,TWO_BY_THICKNESS,floor_thickness-2*SKIN_THICKNESS,width,2*TWO_BY_THICKNESS,-SKIN_THICKNESS,270,0,90,entities_in_object)
+                lumber = SIP_builder.insert_floor_object(SIP_2x,"Double End Cap",height-4*TWO_BY_THICKNESS,TWO_BY_THICKNESS,floor_thickness-2*SKIN_THICKNESS,width-TWO_BY_THICKNESS,2*TWO_BY_THICKNESS,-SKIN_THICKNESS,270,0,90,entities_in_object)
+            end # add_right_double_end_caps!
             #------------------------------------------------------
-            # Returns an array of Point3Ds on the top of the object - CHANGED
+            # Returns an array of Point3Ds on the top of the object
             def top
                 # get Point3Ds on the front face
                 points = front_corners_ordered
@@ -657,7 +410,7 @@ module TLH_Structures_LLC
                 return return_value
             end # top
             #------------------------------------------------------
-            # Returns an array of Point3Ds on the bottom of the object - CHANGED
+            # Returns an array of Point3Ds on the bottom of the object 
             def bottom
                 
                 # get Point3Ds on the front face
@@ -675,7 +428,7 @@ module TLH_Structures_LLC
                 return return_value
             end # bottom
             #------------------------------------------------------
-            # Returns an array of Point3Ds on the right of the object - CHANGED
+            # Returns an array of Point3Ds on the right of the object 
             def right
                 # get Point3Ds on the front face
                 points = front_corners_ordered
@@ -693,7 +446,7 @@ module TLH_Structures_LLC
                 return return_value
             end # right
             #------------------------------------------------------
-            # Returns an array of Point3Ds on the left of the object - CHANGED
+            # Returns an array of Point3Ds on the left of the object 
             def left
                 # get Point3Ds on the front face
                 points = front_corners_ordered
@@ -712,33 +465,24 @@ module TLH_Structures_LLC
             end # left
             #------------------------------------------------------
             # returns the maximum length between the top and the bottom points
-            # of the left and right sides - CHANGED
+            # of the left and right sides 
+            def width
+                return_value = corners[0].distance(corners[3])
+                
+                return return_value
+            end # width
+            #------------------------------------------------------
+            # returns the maximum length between the top and the bottom points
+            # of the left and right sides 
             def height                 
-                points = all_points
-                lowest_pt = points.first
-                min_y = MAX_VALUE
-                points.each {|point|
-                    if point.y < min_y
-                        min_y = point.y
-                        lowest_pt = point
-                    end # if
-                }
-                max_y = -MAX_VALUE
-                highest_pt = points.first
-                points.each {|point|
-                    if point.y > max_y
-                        max_y = point.y
-                        highest_pt = point
-                    end # if
-                }
-                return_value = (highest_pt.y - lowest_pt.y).to_l
-            
+                return_value = corners[0].distance(corners[1])
+
                 return return_value
             end # height
             #------------------------------------------------------
             # Returns an array of Point3D ordered from lower left clockwise
             # <type> is a dictionary entry describing the face to target
-            # returns an array of Point3ds for the <type> face - CHANGED
+            # returns an array of Point3ds for the <type> face 
             def corners_ordered(type)
                 # get face
                 

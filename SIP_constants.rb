@@ -20,6 +20,7 @@ module TLH_Structures_LLC
         WALL_THICKNESS = "wall thickness"
         ROOF_THICKNESS = "roof thickness"
         ROOF_PITCH = "roof pitch"
+        FLOOR_THICKNESS = "floor thickness"
         STANDARD_BEAM_DEPTH = "standard beam depth"
         EAVE_OVERHANG = "eave overhang"
         RIDGE_OVERHANG = "ridge overhang"
@@ -39,6 +40,7 @@ module TLH_Structures_LLC
         AVAILABLE_BEAM_THICKNESSES = [3.5,5.5]#"3 1/2''|5 1/2''"
         AVAILABLE_WALL_THICKNESSES = [4.5,6.5,8.25]#"4 1/2''|6 1/2''|8 1/4''"
         AVAILABLE_ROOF_THICKNESSES = [6.5,8.25,10.25,12.25]#"6 1/2''|8 1/4''|10 1/4''|12 1/4''"
+        AVAILABLE_FLOOR_THICKNESSES = [6.5,8.25,10.25,12.25]#"6 1/2''|8 1/4''|10 1/4''|12 1/4''"
 
         #------------------------------------------------------
         # Designer constants
@@ -86,6 +88,8 @@ module TLH_Structures_LLC
         # echase constants
         CHASE_RADIUS = 0.75
         CHASE_IN_ROOF = "chase in roof"
+        CHASE_IN_FLOOR = "chase in floor"
+        CHASE_IN_WALL = "chase in wall"
         CHASE_OUTLET_HEIGHT = 16.0
         CHASE_SWITCH_HEIGHT = 48.0
         CHASE_V1_OFFSET = 24.0

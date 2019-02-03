@@ -31,9 +31,7 @@ module TLH_Structures_LLC
                     ridge_style = "No"
                 end # if
                 left_rake_overhang = model.get_attribute(SIP_DICTIONARY,LEFT_RAKE_OVERHANG,12)
-                left_rake_overhang = 12
                 right_rake_overhang = model.get_attribute(SIP_DICTIONARY,RIGHT_RAKE_OVERHANG,12)
-                right_rake_overhang = 12
 
                 wall_thickness_prompt_list = SIP_prompt_list.new(constant_array:AVAILABLE_WALL_THICKNESSES)
                 roof_thickness_prompt_list = SIP_prompt_list.new(constant_array:AVAILABLE_ROOF_THICKNESSES)
@@ -45,7 +43,7 @@ module TLH_Structures_LLC
 
                 standard_header_height = model.get_attribute(SIP_DICTIONARY,STANDARD_HEADER_HEIGHT,80)
 
-                prompts = ["1st Floor Elev:","2nd Floor Elev:","3rd Floor Elev:","Basement Elev:","Wall Thickness:","Roof Thickness:","Roof Pitch:","Beam Depth:","Eave Overhang:","Plumb Cut Eave:","Ridge Overhang:","Plumb Cut Ridge:","Left Overhang:","Right Overhang:","Header Height:"]
+                prompts = ["1st Flr Elev:","2nd Flr Elev:","3rd Flr Elev:","Basement:","Wall Panel:","Roof Panel:","Roof Pitch:","Beam Depth:","Eave Over:","Plumb Eave:","Ridge Over:","Plumb Ridge:","Left Over:","Right Over:","Header Hght.:"]
 
                 defaults = [(first_flr_elevation).inch,(second_flr_elevation).inch,(third_flr_elevation).inch,(basement_elevation).inch,wall_thickness_str,roof_thickness_str,roof_pitch.inch,beam_depth_str,eave_overhang.inch,eave_style,ridge_overhang.inch,ridge_style,left_rake_overhang.inch,right_rake_overhang.inch,standard_header_height.inch]
                 

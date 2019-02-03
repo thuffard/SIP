@@ -116,7 +116,7 @@ module TLH_Structures_LLC
                 prompts = ["Roof Thickness:","Right Rake Overhang (inches)","Left Rake Overhang (inches)","Eave Overhang (inches):","Plumb Cut Eave:","Ridge Overhang (inches):","Plumb Cut Ridge:","Orientation of Panels:"]
                 defaults = [roof_thickness_str,right_rake_overhang_default.inch,left_rake_overhang_default.inch,eave_overhang_default.inch,eave_style_default,ridge_overhang_default.inch,ridge_style_default,"Vertical"]
                 list = ["6 1/2''|8 1/4''|10 1/4''|12 1/4''","","","","No|Yes","","No|Yes","Vertical|Horizontal"]
-                input = UI.inputbox(prompts, defaults, list, "Insert SIP roof")
+                input = UI.inputbox(prompts, defaults, list, "Insert SIP Roof")
                 
                 if not(input == false)
                     input[0] = roof_thickness_prompt_list.convert_from_string(input[0])
@@ -135,6 +135,30 @@ module TLH_Structures_LLC
                     return nil
                 end # if
             end # gable_roof_prompt
+            #------------------------------------------------------
+            def self.floor_prompt
+                model = Sketchup.active_model
+
+                if not(model.get_attribute(SIP_DICTIONARY,MODEL_SET,false))
+                    SIP_draftsman.model_prompt
+                end # if
+
+                floor_thickness_default = model.get_attribute(SIP_DICTIONARY,FLOOR_THICKNESS,6.5)
+                floor_thickness_prompt_list = SIP_prompt_list.new(constant_array:AVAILABLE_FLOOR_THICKNESSES)
+                floor_thickness_str = floor_thickness_prompt_list.text(floor_thickness_default)
+                
+                prompts = ["Floor Thickness:","Orientation of Panels:"]
+                defaults = [floor_thickness_str,"Vertical"]
+                list = ["6 1/2''|8 1/4''|10 1/4''|12 1/4''","Vertical|Horizontal"]
+                input = UI.inputbox(prompts, defaults, list, "Insert SIP Floor")
+                
+                if not(input == false)
+                    input[0] = floor_thickness_prompt_list.convert_from_string(input[0])
+                    return input
+                else
+                    return nil
+                end # if
+            end # gable_floor_prompt
             #------------------------------------------------------
             def self.new_beam_prompt(beam_length_default)
                 model = Sketchup.active_model
@@ -204,6 +228,175 @@ module TLH_Structures_LLC
                     end # if
                 else
                     UI.messagebox("ERROR MESSAGE#{self}: PLEASE CHOOSE A SINGLE FACE TO CREATE A NEW ROOF")
+                end # if
+            end # new_roof_dialog
+            #------------------------------------------------------
+            def self.new_floor_dialog
+                SKETCHUP_CONSOLE.clear
+                model = Sketchup.active_model
+                entities = model.active_entities
+                selections = SIP_tools.get_selection
+
+                edges = selections.select {|entity| entity.is_a?(Sketchup::Edge)}
+
+                if edges.count >= 2
+                    lines = []
+                    array_of_points_on_line = []
+                    points = []
+                    line_count = 0
+                    array_count = 0
+                    point_count = 0
+
+                    edges.each {|line_edge|                     
+                        lines[line_count] = line_edge.line
+                        point_count = 0
+                        edges.each {|edge|
+                            if edge.start.position.on_line?(lines[line_count]) && edge.end.position.on_line?(lines[line_count])
+                                points[point_count] = SIP_tools.point_to_array(edge.start.position)
+                                points[point_count+1] = SIP_tools.point_to_array(edge.end.position)
+                                point_count += 2
+                            end # if
+                        } # each
+                        points = SIP_tools.sort_by_index(points,false,0,1,2)
+                        points.uniq!
+                        array_of_points_on_line[array_count] = points
+                        points = []
+                        line_count += 1
+                        array_count += 1
+                    } # each
+                    array_of_points_on_line.uniq!
+                    # if there are two floor edges
+                    if array_of_points_on_line.count == 2
+                        line1 = [array_of_points_on_line[0].first,array_of_points_on_line[0].last]
+                        line1 = SIP_tools.sort_by_index(line1,false,0,1,2)
+                        line2 = [array_of_points_on_line[1].first,array_of_points_on_line[1].last]
+                        line2 = SIP_tools.sort_by_index(line2,false,0,1,2)
+                        count = 0
+                        puts("Line1:")
+                        line1.each {|point|
+                            puts("[#{count}](#{point.x.inch},#{point.y.inch},#{point.z.inch})")
+                            count += 1
+                        } # each
+                        count = 0
+                        puts("Line2:")
+                        line2.each {|point|
+                            puts("[#{count}](#{point.x.inch},#{point.y.inch},#{point.z.inch})")
+                            count += 1
+                        } # each
+                        floor_points = []
+                        puts("firsts #{line1.first == line2.first} - last #{line1.last == line2.last} - first=last #{line1.first == line2.last} - last=first #{line1.last == line2.first}")
+                        if (line1.last == line2.first) && (line1.first.x < line2.first.x) && (line1.first.y < line1.last.y)
+                            puts("FOUND CASE 1")
+                            floor_points[0] = line1.first
+                            floor_points[1] = line1.last
+                            floor_points[2] = line2.last
+                            floor_points[3] = [line1.first.x+SIP_tools.x_distance_2pts(line2.first,line2.last),line1.first.y+SIP_tools.y_distance_2pts(line2.first,line2.last),line1.first.z]
+                        elsif (line1.first == line2.last) && (line1.first.x > line2.first.x) && (line2.first.y < line2.last.y)
+                            puts("FOUND CASE 2")
+                            floor_points[0] = line2.first
+                            floor_points[1] = line2.last
+                            floor_points[2] = line1.last
+                            floor_points[3] = [line2.first.x+SIP_tools.x_distance_2pts(line1.first,line1.last),line2.first.y+SIP_tools.y_distance_2pts(line1.first,line1.last),line1.first.z]
+                        elsif (line1.last == line2.first) && (line1.first.x < line2.first.x) && (line1.first.y > line1.last.y)
+                            puts("FOUND CASE 3")
+                            floor_points[0] = line1.first
+                            floor_points[1] = [line1.first.x+SIP_tools.x_distance_2pts(line2.first,line2.last),line1.first.y+SIP_tools.y_distance_2pts(line2.first,line2.last),line1.first.z]
+                            floor_points[2] = line2.last
+                            floor_points[3] = line1.last
+                        elsif  (line1.first == line2.last) && (line1.first.x > line2.first.x) && (line2.first.y > line2.last.y)
+                            puts("FOUND CASE 4")
+                            floor_points[0] = line2.first
+                            floor_points[1] = [line2.first.x+SIP_tools.x_distance_2pts(line1.first,line1.last),line2.first.y+SIP_tools.y_distance_2pts(line1.first,line1.last),line1.first.z]
+                            floor_points[2] = line1.last
+                            floor_points[3] = line2.last
+                        elsif (line1.last == line2.last) && (line1.first.y < line2.first.y) && (line1.first.y < line1.last.y)
+                            puts("FOUND CASE 5")
+                            floor_points[0] = [line1.first.x-SIP_tools.x_distance_2pts(line2.first,line2.last),line1.first.y+SIP_tools.y_distance_2pts(line2.first,line2.last),line1.first.z]
+                            floor_points[1] = line2.first
+                            floor_points[2] = line1.last
+                            floor_points[3] = line1.first
+                        elsif (line1.last == line2.last) && (line1.first.y > line2.first.y) &&(line1.first.y > line1.last.y)
+                            puts("FOUND CASE 6")
+                            floor_points[0] = [line2.first.x-SIP_tools.x_distance_2pts(line1.first,line1.last),line2.first.y+SIP_tools.y_distance_2pts(line1.first,line1.last),line1.first.z]
+                            floor_points[1] = line1.first
+                            floor_points[2] = line1.last
+                            floor_points[3] = line2.first
+                        elsif (line1.first == line2.first) && (line1.last.y < line2.last.y) && (line1.first.y > line1.last.y)
+                            puts("FOUND CASE 7")
+                            floor_points[0] = line1.first
+                            floor_points[1] = line2.last
+                            floor_points[2] = [line2.last.x+SIP_tools.x_distance_2pts(line1.first,line1.last),line2.last.y-SIP_tools.y_distance_2pts(line1.first,line1.last),line1.first.z]
+                            floor_points[3] = line1.last
+                        elsif (line1.first == line2.first) && (line1.last.y > line2.last.y) && (line1.first.y < line1.last.y)
+                            puts("FOUND CASE 8")
+                            floor_points[0] = line1.first
+                            floor_points[1] = line1.last
+                            floor_points[2] = [line1.last.x+SIP_tools.x_distance_2pts(line2.first,line2.last),line1.last.y-SIP_tools.y_distance_2pts(line2.first,line2.last),line1.first.z]
+                            floor_points[3] = line2.last
+                        elsif (line1.first == line2.last) && (line1.first.x == line1.last.x)
+                            puts("FOUND CASE 9")
+                            floor_points[0] = line2.first
+                            floor_points[1] = [line2.first.x,line1.last.y,line1.first.z]
+                            floor_points[2] = line1.last
+                            floor_points[3] = line1.first
+                        elsif (line1.last == line2.first) && (line2.first.x == line2.last.x)
+                            puts("FOUND CASE 10")
+                            floor_points[0] = line1.first
+                            floor_points[1] = [line1.first.x,line2.last.y,line1.first.z]
+                            floor_points[2] = line2.last
+                            floor_points[3] = line1.first
+                        elsif (line1.first == line2.last) && (line2.first.x == line2.last.x)
+                            puts("FOUND CASE 11")
+                            floor_points[0] = line2.first
+                            floor_points[1] = line1.first
+                            floor_points[2] = line1.last
+                            floor_points[3] = [line1.last.x,line2.first.y,line1.first.z]
+                        elsif (line1.last == line2.first) && (line1.first.x == line1.last.x)
+                            puts("FOUND CASE 12")
+                            floor_points[0] = line1.first
+                            floor_points[1] = line1.last
+                            floor_points[2] = line2.last
+                            floor_points[3] = [line2.last.x,line1.first.y,line1.first.z]
+                        elsif (line1.first == line2.first) && (line2.first.x == line2.last.x)
+                            puts("FOUND CASE 13")
+                            floor_points[0] = line1.first
+                            floor_points[1] = line2.last
+                            floor_points[2] = [line1.last.x,line2.last.y,line1.first.z]
+                            floor_points[3] = line1.last
+                        elsif (line1.last == line2.last) && (line2.first.x == line2.last.x)
+                            puts("FOUND CASE 14")
+                            floor_points[0] = [line1.first.x,line2.first.y,line1.first.z]
+                            floor_points[1] = line1.first
+                            floor_points[2] = line1.last
+                            floor_points[3] = line2.first
+                        else
+                            puts("LOST#{self}:firsts #{line1.first == line2.first} - last #{line1.last == line2.last} - first=last #{line1.first == line2.last} - last=first #{line1.last == line2.first}")
+                        end #if
+    
+                        count = 0
+                        puts("Floor Points:")
+                        floor_points.each {|point|
+                            puts("[#{count}](#{point.x.inch},#{point.y.inch},#{point.z.inch})")
+                            count += 1
+                        } # each
+                        
+                        # create a prompt to gather info from user about the new floor
+                        input = self.floor_prompt
+    
+                        if input.nil?
+                            puts("Process canceled by user!") if DEBUG
+                        else                       
+                            thickness = input[0]
+                            orientation = input[1]
+                            
+                            # add floor
+                            SIP_builder.draw_floor(floor_points,thickness,orientation) 
+                        end # if
+                    else                     
+                        UI.messagebox("ERROR MESSAGE#{self}: PLEASE CHOOSE EDGES ON ONLY TWO SIDES OF A FLOOR. #{array_of_points_on_line.count.to_s} SIDES WERE FOUND. EACH SIDE MUST MEET AT A COMMON CORNER.")
+                    end # if 
+                else
+                    UI.messagebox("ERROR MESSAGE#{self}: PLEASE CHOOSE THE EDGES ON TWO SIDES OF A FLOOR.  ONLY ONE WAS FOUND. EACH SIDE MUST MEET AT A COMMON CORNER.")
                 end # if
             end # new_roof_dialog
             #------------------------------------------------------
