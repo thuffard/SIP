@@ -61,6 +61,11 @@ module TLH_Structures_LLC
                     face.material = self.get_material(color_info,"Wood OSB")
                     face.back_material = self.get_material(color_info,"Wood OSB")
                     return true
+                when "ply"
+                    color_info = ['Wood Plywood Knots.skm', 'Materials/Wood/']
+                    face.material = self.get_material(color_info,"Wood Plywood Knots")
+                    face.back_material = self.get_material(color_info,"Wood Plywood Knots")
+                    return true
                 when  "lvl","glulam"
                     color_info = ['Wood Floor Dark.skm', 'Materials/Wood/']
                     face.material = self.get_material(color_info,"Wood Floor Dark")
@@ -128,11 +133,11 @@ module TLH_Structures_LLC
                     face.back_material.alpha = 0.1
                     return true
                 when "window or door"
-                    color_info = [236,236,236]
+                    color_info = [0,0,0]
                     face.material = self.get_material(color_info,type)
-                    face.material.alpha = 0.5
+                    face.material.alpha = 0.12
                     face.back_material = self.get_material(color_info,type)
-                    face.back_material.alpha = 0.5
+                    face.back_material.alpha = 0.12
                     return true
                 else
                     return false #leave default color

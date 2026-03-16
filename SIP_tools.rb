@@ -96,7 +96,7 @@ module TLH_Structures_LLC
                     UI.message("ERROR MESSAGE#{self}:QUADRANT CALC DID NOT FIND A VALID QUADRANT")
                 end # if
 
-                puts("Quadrant: #{return_value}")
+                puts("Quadrant: #{return_value}") if DEBUG
                 return return_value
             end # roof_quadrant
             #------------------------------------------------------
@@ -125,7 +125,7 @@ module TLH_Structures_LLC
                     UI.message("ERROR MESSAGE#{self}:QUADRANT CALC DID NOT FIND A VALID QUADRANT")
                 end # if
 
-                puts("Quadrant: #{return_value}")
+                puts("Quadrant: #{return_value}") if DEBUG
                 return return_value
             end # roof_quadrant
             #------------------------------------------------------
@@ -152,7 +152,8 @@ module TLH_Structures_LLC
                 return angle_in_degrees
             end # beam_rotate_angle
             #------------------------------------------------------
-            # 
+            # returns the an indication of which side of the ridge line
+            # the rake is on
             def self.beam_side(beam_line,rake_point)
                 closest_end_of_beam_line = rake_point.project_to_line(beam_line)
                 furthest_end_of_beam_line = beam_line.first
@@ -162,23 +163,19 @@ module TLH_Structures_LLC
 
                 if closest_end_of_beam_line.x > furthest_end_of_beam_line.x
                     side = "Rake_Selected_Higher_X"
-                elsif
-                    closest_end_of_beam_line.x < furthest_end_of_beam_line.x
+                elsif closest_end_of_beam_line.x < furthest_end_of_beam_line.x
                     side = "Rake_Selected_Lower_X"
+                elsif closest_end_of_beam_line.y > furthest_end_of_beam_line.y
+                    side = "Rake_Selected_Higher_Y"
                 else
-                    if closest_end_of_beam_line.y > furthest_end_of_beam_line.y
-                        side = "Rake_Selected_Higher_Y"
-                    else
-                        side = "Rake_Selected_Lower_Y"
-                    end #if
+                    side = "Rake_Selected_Lower_Y"
                 end # if
-                #puts("Found Side: #{side}")
+                puts("Found Side: #{side}") if DEBUG
                 return side
             end # beam_side
             #------------------------------------------------------
             # returns the insertion point (Point3D) for the beam @ bottom left of new beam 
             # based on beam line, rake point, pitch, beam depth, beam width, beam height and
-            # 
             def self.beam_insert_point(beam_line,rake_point,pitch,beam_depth,beam_width,beam_height,quadrant)
                 side = SIP_tools.beam_side(beam_line,rake_point)
 
@@ -197,6 +194,9 @@ module TLH_Structures_LLC
                 x_offset = Math.sin(angle_in_radians)*(beam_width/2) # opposite
                 y_offset = Math.cos(angle_in_radians)*(beam_width/2) # adjacent
                 z_offset = SIP_tools.pitch_opposite(pitch,(beam_width/2))
+                puts("X Offset: #{x_offset}") if DEBUG
+                puts("Y Offset: #{y_offset}") if DEBUG
+                puts("Z Offset: #{z_offset}") if DEBUG
                 
                 case quadrant
                     when "Bottom","Top"
@@ -214,11 +214,11 @@ module TLH_Structures_LLC
                         case side
                             when "Rake_Selected_Higher_Y"
                                 insert_point = Geom::Point3d.new(furthest_end_of_beam_line)
-                                x_offset = x_offset
+                                x_offset = x_offset.abs
                                 y_offset = y_offset
                             when "Rake_Selected_Lower_Y"
                                 insert_point = Geom::Point3d.new(closest_end_of_beam_line)
-                                x_offset = -x_offset
+                                x_offset = x_offset.abs
                                 y_offset = y_offset
                         end # case
                     when "NorthWest","SouthEast"
@@ -249,7 +249,7 @@ module TLH_Structures_LLC
                 insert_point.y = insert_point.y+y_offset
                 insert_point.z = insert_point.z-z_offset-beam_depth
 
-                #puts("Insertion point: #{insert_point.to_s}")
+                puts("Insertion point: #{insert_point.to_s}") if DEBUG
                 return insert_point
             end # beam_insert_point
             #------------------------------------------------------
@@ -379,8 +379,7 @@ module TLH_Structures_LLC
             #------------------------------------------------------
             def self.corners(selection)
                 corners = []
-                point_count = 0
-#                    selection.each {|entity|    
+                point_count = 0  
                     if selection.is_a?(Sketchup::Face)
                         #UI.messagebox("Found a Face")
                         selection.outer_loop.vertices.each {|point|
@@ -389,28 +388,6 @@ module TLH_Structures_LLC
                             point_count +=1
                         } # each
                     end # if
-=begin
-                    elsif entity.is_a?(Sketchup::ComponentInstance)
-                        #UI.messagebox("Found a ComponentInstance")
-                        entity.definition.entities.each {|entities_inside_wall|
-                            if entities_inside_wall.is_a?(Sketchup::Edge)
-                                corners[point_count] = entities_inside_wall.start.position.to_a
-                                point_count +=1
-                                corners[point_count] = entities_inside_wall.end.position.to_a
-                                point_count +=1
-                            end # if
-                        }
-                    elsif entity.is_a?(Sketchup::Edge)
-                        #UI.messagebox("Found a Edge")
-                        corners[point_count] = entity.start.position.to_a
-                        point_count +=1
-                        corners[point_count] = entity.end.position.to_a
-                        point_count +=1
-                    else
-                        #UI.messagebox("Found something else: #{entity}")
-                    end # if
-                } #each entity
-=end
                 corner_count = 0
                 return_count = 0
                 return_value = []
@@ -683,7 +660,7 @@ module TLH_Structures_LLC
                 hypot = SIP_tools.distance_2pts(corners[0],corners[1])
                 angle_in_radians = Math.acos(adjacent/hypot)
                 angle_in_degrees = angle_in_radians.radians-90
-                puts("Rotate Floor: #{angle_in_degrees}")
+                puts("Rotate Floor: #{angle_in_degrees}") if DEBUG
 
                 return angle_in_degrees
             end #angle_to_orient_wall_to_house
@@ -890,7 +867,7 @@ module TLH_Structures_LLC
                     rise_sq = rise**2
                     run = Math.sqrt((pitch_hypot_sq-rise_sq))
                     pitch = rise/run*12
-                    puts("Pitch of selected Roof: #{pitch}")
+                    puts("Pitch of selected Roof: #{pitch}") if DEBUG
                 end # if
                 return pitch
             end # find_selected_pitch
@@ -928,7 +905,7 @@ module TLH_Structures_LLC
 
                 # place floor
                 insertion_point = Geom::Point3d.new(corner_points[0])
-                puts("Floor Insertion point: #{insertion_point}")
+                puts("Floor Insertion point: #{insertion_point}") if DEBUG
                 move_transformation = Geom::Transformation.new(insertion_point)
                 floor_component.move! move_transformation
 
@@ -936,7 +913,7 @@ module TLH_Structures_LLC
                 
                 vector = Geom::Vector3d.new(0,0,1)
                 angle_in_radians = (SIP_tools.angle_to_orient_floor_to_house(corner_points)).degrees
-                puts("Floor Rotation angle: #{angle_in_radians.radians}")
+                puts("Floor Rotation angle: #{angle_in_radians.radians}") if DEBUG
                 rotation_transformation = Geom::Transformation.rotation(insertion_point, vector,angle_in_radians) 
                 floor_component.transform! rotation_transformation
             end # place_and_orient_floor
@@ -1080,7 +1057,7 @@ module TLH_Structures_LLC
             def self.is_a_window_or_door_face?(entity)
                 if entity.is_a?(Sketchup::Face)
                     if (entity.get_attribute(SIP_DICTIONARY,TYPE)=="window side") ||  (entity.get_attribute(SIP_DICTIONARY,TYPE)=="door side")
-                        puts("Found a window or door side")
+                        puts("Found a window or door side") if DEBUG
                         return true
                     else
                         return false
@@ -1131,9 +1108,38 @@ module TLH_Structures_LLC
 
                 return opposite_length
             end # eave_rake_extention
+            #------------------------------------------------------
+            def self.roundup(number,decimals)
+                #puts("Decimals: #{decimals}")
+                if decimals < 0 
+                    #puts("<")
+                    divisor = 10**decimals.abs
+                elsif decimals == 0
+                    #puts("=")
+                    divisor = 1.0
+                elsif decimals > 0
+                    power = 10**decimals
+                    #puts(">#{power}")
+                    divisor = 1.0/power
+                end # if
+                #puts("Divisor: #{divisor}")
+                #puts("Number: #{number}")
+                result = number.divmod(divisor)
+                #puts("Quotient: #{result[0]}")
+                #result[0] = result[0]*divisor
+                #puts("Adjusted: #{result[0]}")
+                if result[1]>0
+                    result[0] += divisor
+                end # if
+                #puts("Mod: #{result[1]}")
+                #puts("Return: #{result[0]}")
+                return_value = result[0]
 
+                return return_value
+            end # roundup
             #------------------------------------------------------
-            #------------------------------------------------------
+            # methods below are copied from external sources and are
+            # not implemented yet
             #------------------------------------------------------
             def self.group_by_walls(faces)
                 result = []
@@ -1148,7 +1154,6 @@ module TLH_Structures_LLC
                 end
                 result
             end # group_by_walls
-            
             #------------------------------------------------------
             # Return list of connected faces that have the same plane
             def self.get_connected_faces_on_plane(face)
@@ -1165,21 +1170,44 @@ module TLH_Structures_LLC
                 end
                 result.keys
             end # get_connected_faces_on_plane
-            
             #------------------------------------------------------
             # Return list of faces that share the same edges
             def self.get_connected_faces(face)
                 edges = face.loops.map(&:edges).flatten.uniq
                 edges.map(&:faces).flatten.uniq - [face]
             end # get_connected_faces
-            
             #------------------------------------------------------
             # True if a and b share the same plane
             def self.same_plane?(a, b)
                 a.plane[1..-1].zip(b.plane[1..-1]).select do |x, y|
                 (x - y).abs > 0.001
                 end.empty?
-            end # same_plane                
+            end # same_plane         
+            #------------------------------------------------------
+            def self.print_transformation(transformation)
+                label_num = 0
+                label = ["X: ","Y: ","Z: ","Origin: "]
+                str4x4 = transformation.to_a.each_slice(4).inject("") { |str, row| 
+                    i = 1
+                    new = []
+                    new[0] = label[label_num]
+                    label_num = label_num + 1
+                    row.each { |corrected|
+                        new[i] = corrected.round(5)
+                        i = i + 1
+                    }
+                    "#{str}\r\n#{new}" 
+                }
+                puts("Transformation:")  if DEBUG
+                puts("#{str4x4}") if DEBUG
+
+            end # print_transformation
+            #------------------------------------------------------
+            def self.feet_output(length)
+                        #puts("length: #{length} height: #{(length/12)} floor:#{(length/12).floor} inches: #{SIP_tools.roundup(((length/12)-(length/12).floor)*12,0)}")
+                        ("#{(length/12).floor}' #{SIP_tools.roundup(((length/12)-(length/12).floor)*12,0)}''").to_s
+            end # feet
+
         end # SIP_tools
     end # SIP_structures
 end # TLH_Structures_LLC

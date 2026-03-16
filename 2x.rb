@@ -117,28 +117,36 @@ module TLH_Structures_LLC
                 return face
             end # add_faces               
             #------------------------------------------------------
-            def purchase_length
+            def purchase_length 
                 purchase = width.to_f/12
-                result = purchase.divmod(1)
-                if result[1]>0
-                    purchase = result[0]+1
+                
+                if width == 92.625 or width == 104.625
+                    #puts("Purchase length: #{width}")
+                    return(width)
                 else
-                    purchase = result[0]
-                end # if
-                result = purchase.divmod(2)
-                if result[1]>0
-                    purchase = purchase+1
-                end # if
-                return (purchase*12).to_l
+                    result = purchase.divmod(1)
+                    if result[1]>0
+                        purchase = result[0]+1
+                    else
+                        purchase = result[0]
+                    end # if
+                    result = purchase.divmod(2)
+                    if result[1]>0
+                        purchase = purchase+1
+                    end # if
+                    puts("Purchase length: #{purchase}")
+                    return (purchase*12).to_l
+                end #if
             end # purchase_length
             #------------------------------------------------------
             def purchase_type
-                lumber_size = [14,11.875,11.25,9.25,7.25,5.5,3.5]
+                lumber_size = [14,11.875,11.25,9.25,7.25,5.5,3.5,0]
                 lumber = ["RIM Joist 14''","RIM Joist 11 7/8''","2x12","2x10","2x8","2x6","2x4"]
                 points = corners_ordered("start")
-                count = 1
-                width = (points[3].y - points[1].y).abs
+                width = (points[3].y - points[1].y).round(3).abs
+                puts("Width: #{width}")
                 index = lumber_size.find_index{|value| value < width}
+                puts("Type: #{lumber[index-1]}")
                 return lumber[index-1]
             end # purchase_type
             #------------------------------------------------------

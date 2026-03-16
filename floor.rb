@@ -33,15 +33,15 @@ module TLH_Structures_LLC
             end # post_initialize
             #------------------------------------------------------
             def default_layer
-                "2 - Building Element - Roofs"
+                "2 - Building Element - Floors"
             end # default_layer
             #------------------------------------------------------
             def default_definition
-                "Roof"
+                "Floor"
             end # default_definition
             #------------------------------------------------------
             def default_type
-                "Gable Roof"
+                "Floor"
             end # default_definition
             #------------------------------------------------------
             def corners
@@ -95,11 +95,11 @@ module TLH_Structures_LLC
             end # area
             #------------------------------------------------------
             def default_exterior_layer
-                @exterior_layer = "1 - Walls - Exterior"
+                @exterior_layer = "1 - Floors"
             end # default_exterior_layer
             #------------------------------------------------------
             def default_interior_layer
-                @interior_layer = "1 - Walls - Interior"
+                @interior_layer = "1 - Floors"
             end # default_interior_layer
             #------------------------------------------------------
             def exterior_layer
@@ -136,7 +136,7 @@ module TLH_Structures_LLC
                     
                     face = entities_in_object.add_face floor_top_pts
                     face.set_attribute SIP_DICTIONARY, TYPE, INTERIOR_FACE
-                    face.layer = SIP_tools.add_layer("1 - Floor")
+                    face.layer = SIP_tools.add_layer("1 - Floors")
                     SIP_painter.add_materials(face,"in_floor",true)
 
                     # add floor bottom
@@ -149,7 +149,7 @@ module TLH_Structures_LLC
 
                     face = entities_in_object.add_face floor_bottom_pts
                     face.set_attribute SIP_DICTIONARY, TYPE, EXTERIOR_FACE
-                    face.layer = SIP_tools.add_layer("1 - Floor")
+                    face.layer = SIP_tools.add_layer("1 - Floors")
                     SIP_painter.add_materials(face,"ex_floor",true)
 
 
@@ -161,7 +161,7 @@ module TLH_Structures_LLC
                     pts[3] = floor_bottom_pts[0]
                     face = entities_in_object.add_face pts
                     face.set_attribute SIP_DICTIONARY, TYPE, "side"
-                    face.layer = SIP_tools.add_layer("1 - Floor")
+                    face.layer = SIP_tools.add_layer("1 - Floors")
                     SIP_painter.add_materials(face,"side_floor",true)
                     
                     # add side 2
@@ -171,7 +171,7 @@ module TLH_Structures_LLC
                     pts[3] = floor_bottom_pts[0]
                     face = entities_in_object.add_face pts
                     face.set_attribute SIP_DICTIONARY, TYPE, "side"
-                    face.layer = SIP_tools.add_layer("1 - Floor")
+                    face.layer = SIP_tools.add_layer("1 - Floors")
                     SIP_painter.add_materials(face,"side_floor",true)
 
                     # add side 3
@@ -181,7 +181,7 @@ module TLH_Structures_LLC
                     pts[3] = floor_bottom_pts[1]
                     face = entities_in_object.add_face pts
                     face.set_attribute SIP_DICTIONARY, TYPE, "side"
-                    face.layer = SIP_tools.add_layer("1 - Floor")
+                    face.layer = SIP_tools.add_layer("1 - Floors")
                     SIP_painter.add_materials(face,"side_floor",true)
 
                     # add side 4
@@ -191,7 +191,7 @@ module TLH_Structures_LLC
                     pts[3] = floor_bottom_pts[2]
                     face = entities_in_object.add_face pts
                     face.set_attribute SIP_DICTIONARY, TYPE, "side"
-                    face.layer = SIP_tools.add_layer("1 - Floor")
+                    face.layer = SIP_tools.add_layer("1 - Floors")
                     SIP_painter.add_materials(face,"side_floor",true)
                 end # if
             end # add_faces
@@ -223,8 +223,8 @@ module TLH_Structures_LLC
                 panel_count = 0
                 while row_count <= whole_panels_veritcal
                     column_count = 0
-                    puts("Row count: #{row_count} of #{whole_panels_veritcal} |.#{fractional_panel_veritcal} rows") if DEBUG
-                    puts("Column count: #{column_count} of #{whole_panels_horizontal} |.#{fractional_panel_horizontal} columns") if DEBUG
+                    puts("Row count: #{row_count} of #{whole_panels_veritcal} | #{fractional_panel_veritcal} rows") if DEBUG
+                    puts("Column count: #{column_count} of #{whole_panels_horizontal} | #{fractional_panel_horizontal} columns") if DEBUG
                     if whole_panels_horizontal > 0
                         # add panel
                         if row_count == whole_panels_veritcal
@@ -269,6 +269,7 @@ module TLH_Structures_LLC
                         if whole_panels_horizontal > 0 # add a fractional panel to the right (same height).  Multiple columns
                             panel = SIP_builder.add_floor_panel_next_to_current(panel,COPY_TO_RIGHT,fractional_panel_horizontal*12)
                         elsif whole_panels_horizontal == 0 # only one column wide so add a factional panel
+                            puts("@@Height:#{height}")
                             panel = SIP_builder.insert_floor_object(SIP_panel,"SIP",fractional_panel_horizontal*12,height,floor_thickness,0,0,0,270,0,0,entities_in_object)
                         end # if
 
@@ -308,12 +309,13 @@ module TLH_Structures_LLC
                 row_count = 0
                 column_count = 0
                 panel_count = 0
-                while row_count <= whole_panels_veritcal
+                while ((row_count <= whole_panels_veritcal) && (fractional_panel_veritcal > 0)) || ((row_count < whole_panels_veritcal) && (fractional_panel_veritcal == 0))
                     column_count = 0
-                    puts("Row count: #{row_count} of #{whole_panels_veritcal} |.#{fractional_panel_veritcal} rows") if DEBUG
-                    puts("Column count: #{column_count} of #{whole_panels_horizontal} |.#{fractional_panel_horizontal} columns") if DEBUG
+                    puts("Row count: #{row_count} of #{whole_panels_veritcal} | #{fractional_panel_veritcal} rows") if DEBUG
+                    puts("Column count: #{column_count} of #{whole_panels_horizontal} | #{fractional_panel_horizontal} columns") if DEBUG
                     if whole_panels_horizontal > 0
                         #add panel
+                        puts("Column Count First: #{column_count}")
                         if row_count == whole_panels_veritcal # add fractional height x 24'
                             panel = SIP_builder.insert_floor_object(SIP_panel,"SIP",TWENTY_FOUR_FOOT_PANEL,fractional_panel_veritcal*12,floor_thickness,0,+STANDARD_SPACING*row_count,0,270,0,0,entities_in_object)
                         else # add 8'x24' panels
@@ -328,6 +330,7 @@ module TLH_Structures_LLC
                         column_count += 1
                     end # if
                     while column_count < whole_panels_horizontal
+                        puts("Column Count Middle: #{column_count}")
                         #add  panel
                         panel = SIP_builder.add_floor_panel_next_to_current(panel,COPY_TO_RIGHT,TWENTY_FOUR_FOOT_PANEL)
 
@@ -339,6 +342,7 @@ module TLH_Structures_LLC
                     end # while
 
                     if fractional_panel_horizontal >= 0.25
+                        puts("Column Count Last: #{column_count}")
                         if whole_panels_horizontal > 0 # if more than 1 column wide
                             panel = SIP_builder.add_floor_panel_next_to_current(panel,COPY_TO_RIGHT,fractional_panel_horizontal*12)
 

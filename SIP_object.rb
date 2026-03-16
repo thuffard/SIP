@@ -3,8 +3,9 @@ module TLH_Structures_LLC
         # SIP_object base class
         class SIP_object
             attr_reader :type,:layer,:family,:object,:definition
+            #------------------------------------------------------
             def initialize(**opts)
-                @type = opts[:type] || default_type
+                @type = opts[:type] #|| default_type
                 @layer = opts[:layer] || default_layer
                 @definition = opts[:definition]
                 @object = opts[:object]
@@ -12,7 +13,7 @@ module TLH_Structures_LLC
                 @family = opts[:family] || default_family
                 post_initialize(opts)
 
-                #purge unused definitions to increase speed and improve nameing
+                #purge unused definitions to increase speed and improve naming
                 definitions = Sketchup.active_model.definitions
                 definitions.purge_unused
 
@@ -29,8 +30,8 @@ module TLH_Structures_LLC
                     puts("***********************************************") if DEBUG
                 else
                     puts("Creating from: #{@object.get_attribute(SIP_DICTIONARY,DEFINITION)}:type:#{@object.get_attribute(SIP_DICTIONARY,TYPE)}") if DEBUG
-                    puts("Instance name: #{@object.name}")
-                    puts("Definition name: #{@object.definition.name}")
+                    puts("Instance name: #{@object.name}") if DEBUG
+                    puts("Definition name: #{@object.definition.name}") if DEBUG
                     puts("***********************************************") if DEBUG
                 end # if
             end # initialize
@@ -140,13 +141,31 @@ module TLH_Structures_LLC
 
                 # sort left to right
                 return_value.sort_by! {|point| point.x}
+                puts("Top: #{return_value}") if DEBUG
+                return return_value
+            end # top
+            #------------------------------------------------------
+            # Returns an array of Point3Ds on the top of the object
+            def top_interior_face
+                # get Point3Ds on the interior face
+                points = back_corners_ordered
+
+                # sort by Z values
+                points.sort_by! {|point| point.z}
+
+                # select Point3Ds with Z values equal to highest Z value
+                max_z_pt = points.last
+                return_value = points.select {|point| point.z == max_z_pt.z}
+
+                # sort left to right
+                return_value.sort_by! {|point| point.x}
 
                 return return_value
             end # top
             #------------------------------------------------------
             # Returns an array of Point3Ds on the bottom of the object
             def bottom
-                
+
                 # get Point3Ds on the front face
                 points = front_corners_ordered
                 # sort by Z values
@@ -238,6 +257,7 @@ module TLH_Structures_LLC
                         highest_pt = point
                     end # if
                 }
+
                 return_value = (highest_pt.z - lowest_pt.z).to_l
             
                 return return_value
@@ -271,11 +291,21 @@ module TLH_Structures_LLC
             end # width
             #------------------------------------------------------
             def thickness
-                points = front_corners_ordered
-                front_start_point = points.first 
+                front_start_point = front_corners_ordered.first 
                 back_start_point = back_corners_ordered.first
+                if back_start_point.y - front_start_point.y < 1
+                    count = 0
+                    front_corners_ordered.each {|point|puts("Front Point[#{count}]: #{point}")
+                        count += 1
+                } if DEBUG_POINT_DETAIL
+                    count = 0
+                    back_corners_ordered.each {|point|puts("Back Point[#{count}]: #{point}")
+                        count += 1
+                } if DEBUG_POINT_DETAIL
+                puts("#{self}:Thickness: #{back_start_point.y - front_start_point.y}") if DEBUG
+                end #end if
                 return_value = back_start_point.y - front_start_point.y
-
+                
                 return return_value
             end # thickness
             #------------------------------------------------------
@@ -309,20 +339,19 @@ module TLH_Structures_LLC
             #------------------------------------------------------
             # returns an array of Point3ds for the exterior face
             def front_corners_ordered
-                return corners_ordered("exterior")
+                return corners_ordered(EXTERIOR_FACE)
             end # front_corners_ordered
             #------------------------------------------------------
             # returns an array of Point3ds for the interior face
             def back_corners_ordered
-                return corners_ordered("interior")
+                return corners_ordered(INTERIOR_FACE)
             end # front_corners_ordered
             #------------------------------------------------------
             # Returns an array of Point3D ordered from lower left clockwise
             # <type> is a dictionary entry describing the face to target
             # returns an array of Point3ds for the <type> face
-            def corners_ordered(type)
+            def corners_ordered(type) 
                 # get face
-                
                 face = find_faces(type).first
 
                 # get outer loop of face
@@ -341,7 +370,7 @@ module TLH_Structures_LLC
                 min_z = MAX_VALUE
                 count = 0
                 min_count = 0
-                min_x = return_value.select {|point|
+                return_value.each {|point|
                     if ((point.x <= min_x) && (point.z <= min_z))
                         min_x = point.x
                         min_z = point.z
@@ -391,6 +420,7 @@ module TLH_Structures_LLC
             #------------------------------------------------------
             # Returns the Left Bottom Point3D
             def left_most
+
                 if bottom.first.x > bottom.last.x
                     left_pt = bottom.last
                 else
@@ -426,15 +456,29 @@ module TLH_Structures_LLC
                 return points
             end # all_points
             #------------------------------------------------------
+            def instance_number
+                instance = definition_name
+                index = instance.index("#")
+                if index.nil?
+                    return 0
+                else
+                    return instance[(index+1)..instance.length].to_i
+                end # if
+            end # instance_number
+            #------------------------------------------------------
             def display_information
-                puts("Attribute Type: #{@object.get_attribute(SIP_DICTIONARY,TYPE)}")
-                puts("Attribute Definition: #{@object.get_attribute(SIP_DICTIONARY,DEFINITION)}")
-                puts("Definition: #{@definition}")
-                puts("Type: #{@type}")
-                puts("Parent: #{@family}")
-                puts("Front Corners Ordered:")
-                front_corners_ordered.each {|point|puts point.to_s}
-                puts("Exists in: #{@object.parent.name}:#{@object.parent.insertion_point}")
+                puts("Attribute Type: #{@object.get_attribute(SIP_DICTIONARY,TYPE)}") if DEBUG
+                puts("Attribute Definition: #{@object.get_attribute(SIP_DICTIONARY,DEFINITION)}") if DEBUG
+                puts("Definition: #{@definition}") if DEBUG
+                puts("Type: #{@type}") if DEBUG
+                puts("Parent: #{@family}") if DEBUG
+                if @object.parent.is_a?(Sketchup::Model)
+                    puts("Exists in: #{Sketchup.active_model.name}") if DEBUG
+                else
+                    puts("Exists in: #{@object.parent.name}:#{@object.parent.insertion_point}") if DEBUG
+                end # if
+                puts("Front Corners Ordered:") if DEBUG
+                front_corners_ordered.each {|point|puts point.to_s if DEBUG}
                 cd = @object.definition
                 db = cd.bounds
 
@@ -451,26 +495,26 @@ module TLH_Structures_LLC
                 trans = @object.transformation
                 insert_point = point.transform(trans)
 
-                puts("Insertion Point: #{insert_point}")
+                puts("Insertion Point: #{insert_point}") if DEBUG
 
-                puts("Front Lower left: #{front_LL}")
-                puts("Front Lower right: #{front_LR}")
-                puts("Front Upper left: #{front_UL}")
-                puts("Front Upper right: #{front_UR}")
+                puts("Front Lower left: #{front_LL}") if DEBUG
+                puts("Front Lower right: #{front_LR}") if DEBUG
+                puts("Front Upper left: #{front_UL}") if DEBUG
+                puts("Front Upper right: #{front_UR}") if DEBUG
                 
-                puts("Back Lower left: #{back_LL}")
-                puts("Back Lower right: #{back_LR}")
-                puts("Back Upper left: #{back_UL}")
-                puts("Back Upper right: #{back_UR}")
+                puts("Back Lower left: #{back_LL}") if DEBUG
+                puts("Back Lower right: #{back_LR}") if DEBUG
+                puts("Back Upper left: #{back_UL}") if DEBUG
+                puts("Back Upper right: #{back_UR}") if DEBUG
 
-                puts("Top: #{top}")
-                puts("Bottom: #{bottom}")
-                puts("Left: #{left}")
-                puts("Right: #{right}")
+                puts("Top: #{top}") if DEBUG
+                puts("Bottom: #{bottom}") if DEBUG
+                puts("Left: #{left}") if DEBUG
+                puts("Right: #{right}") if DEBUG
                 
-                puts("Width: #{width}")
-                puts("Thickness: #{thickness}")
-                puts("Height: #{height}")
+                puts("Width: #{width}") if DEBUG
+                puts("Thickness: #{thickness}") if DEBUG
+                puts("Height: #{height}") if DEBUG
                 self.display_dictionaries
             end #display_information
         end # SIP_object

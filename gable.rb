@@ -4,7 +4,6 @@ module TLH_Structures_LLC
         class SIP_gable < SIP_object
             attr_reader :exterior_layer,:interior_layer,:rake,:pitch
             def post_initialize(**opts)
-                puts("Got here: #{self}")
                 @exterior_layer = opts[:exterior_layer] || default_exterior_layer
                 @interior_layer = opts[:interior_layer] || default_interior_layer
                 @definition = opts[:definition] || default_definition
@@ -61,10 +60,18 @@ module TLH_Structures_LLC
                 @rake
             end # rake
             #------------------------------------------------------
+            def rake=(label)
+                @rake = label
+            end # rake
+            #------------------------------------------------------
             def pitch
                 @pitch
             end # pitch
             #------------------------------------------------------
+            def pitch=(number)
+                @pitch=number
+            end # pitch=
+            #------------------------------------------------------ 
             def add_faces(width,height,thickness)
                 #add exterior face
                 pts = []
@@ -191,11 +198,11 @@ module TLH_Structures_LLC
 
                 #add SIP panels
                 if height < 96.0
-                    vSIP_width = 288.0
-                    vSIP_spacing = 288.125
+                    vSIP_width = GAP
+                    vSIP_spacing = TWENTY_FOUR_FOOT_PANEL + GAP
                 elsif
-                    vSIP_width = 96.0
-                    vSIP_spacing = 96.125
+                    vSIP_width = EIGHT_FOOT_PANEL
+                    vSIP_spacing = EIGHT_FOOT_PANEL+GAP
                 end # if
                 rise_ratio = pitch/12
                 denom = (vSIP_spacing)/12
@@ -206,6 +213,7 @@ module TLH_Structures_LLC
                     fractional_panel = 0
                 end # if
                 
+                panel_number = 0
                 if whole_panels > 0 then
                     #add panel
                     if rake == "Right"
@@ -222,6 +230,7 @@ module TLH_Structures_LLC
                         pts[3] = [vSIP_width,0,0]
                     end # if 
                     panel = SIP_builder.insert_object_with_points(SIP_panel,"SIP",pts,thickness,0,0,0,0,entities_in_object)
+                    panel_number += 1
 
 
                     #add block splines
@@ -253,7 +262,6 @@ module TLH_Structures_LLC
                     lumber = SIP_builder.insert_object_with_points(SIP_bs,"Wall Spline",pts,thickness-1,vSIP_spacing+1.4375,0.5,1.5,270,entities_in_object)
                 end # if
 
-                panel_number = 1
                 while panel_number < whole_panels
                     #add  panel
                     if rake == "Right"
@@ -313,7 +321,7 @@ module TLH_Structures_LLC
                         # add vertical echases @ center of fractional panel
                         center = Geom::Point3d.new(panel_number*STANDARD_SPACING+fractional_panel*12/2,thickness/2,0)
                         chase = SIP_echase.new(center:center,family:entities_in_object,length:-(lower_shoulder_height+(panel_number*STANDARD_SPACING+fractional_panel*12/2)*rise_ratio),orientation:VERTICAL,type:"Vertical Chase")
-                    elsif rake = "Left"
+                    elsif rake == "Left"
                         pts = []
                         pts[0] = [0,0,0]
                         pts[1] = [0,0,upper_shoulder_height-vSIP_spacing*whole_panels*rise_ratio]
@@ -339,7 +347,7 @@ module TLH_Structures_LLC
             end # fill_with_panels
             #------------------------------------------------------
             def add_bottom_plate!
-                lumber = SIP_builder.insert_object(SIP_2x,"Bottom Plate",width,TWO_BY_THICKNESS,thickness-2*SKIN_THICKNESS,0,SKIN_THICKNESS,0,0,entities_in_object)
+                lumber = SIP_builder.insert_object(SIP_2x,"Bottom Plate",width,TWO_BY_THICKNESS,thickness-2*SKIN_THICKNESS,0,SKIN_THICKNESS,0,0,0,0,entities_in_object)
             end # add_bottom_plate
             #------------------------------------------------------
             def add_top_plate!                   
@@ -362,7 +370,7 @@ module TLH_Structures_LLC
                     lumber_pts[2] = [hypot_length-shift_opposite,0,TWO_BY_THICKNESS]
                     lumber_pts[3] = [-shift_opposite,0,TWO_BY_THICKNESS]
                     lumber = SIP_builder.insert_object_with_points(SIP_2x,"Gable Top Plate",lumber_pts,thickness-2*SKIN_THICKNESS,0,SKIN_THICKNESS,upper_shoulder_height-shift_hypot,angle_in_degrees,entities_in_object)
-                elsif # == "Right" - lower shoulder on left | upper shoulder on right | insert at lower shoulder | rotate up
+                else # == "Right" - lower shoulder on left | upper shoulder on right | insert at lower shoulder | rotate up
                     lumber_pts = []
                     lumber_pts[0] = [0,0,0]
                     lumber_pts[1] = [hypot_length,0,0]
@@ -394,8 +402,8 @@ module TLH_Structures_LLC
                 elsif (rake == "Left") # lower shoulder
                     lumber_pts = []
                     lumber_pts[0] = [0,0,0]
-                    lumber_pts[1] = [lower_shoulder_height-shift_hypot+shift_opposite-TWO_BY_THICKNESS,0,0]
-                    lumber_pts[2] = [lower_shoulder_height-shift_hypot-TWO_BY_THICKNESS,0,TWO_BY_THICKNESS]
+                    lumber_pts[1] = [lower_shoulder_height-shift_hypot-TWO_BY_THICKNESS,0,0]
+                    lumber_pts[2] = [lower_shoulder_height-shift_hypot+shift_opposite-TWO_BY_THICKNESS,0,TWO_BY_THICKNESS]
                     lumber_pts[3] = [0,0,TWO_BY_THICKNESS]
                     lumber = SIP_builder.insert_object_with_points(SIP_2x,"End Cap",lumber_pts,thickness-2*SKIN_THICKNESS,length,SKIN_THICKNESS,TWO_BY_THICKNESS,270,entities_in_object)
                 end # if

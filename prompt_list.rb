@@ -13,28 +13,35 @@ module TLH_Structures_LLC
             end # constant_array
             #------------------------------------------------------
             def create_inches(temp)
+                #puts("Temp: #{temp}")
                 len_temp = temp.length
                 ft_index = temp.rindex('\'')
                 fraction_index = temp.rindex("/")
+                #puts("Foot Index: #{ft_index} Fraction Index: #{fraction_index}")
 
                 if not(ft_index.nil?)
                         feet = (temp[0,ft_index])
                 end # if
+                #puts("Feet: #{feet}")
                 if not(fraction_index.nil?)
                     fraction = temp[len_temp-4,3]
                 end # if
-                if (not(fraction_index.nil?) && not(ft_index.nil?))
+                if (not(fraction_index.nil?) && not(ft_index.nil?)) && (fraction_index>4)
                     inches = temp[ft_index+2,len_temp-(fraction_index+1)]
-                elsif not(fraction_index.nil?)
+                    #puts("Inches0: #{inches}")
+                elsif not(fraction_index.nil?) && ft_index.nil?
                     inches = temp[0,len_temp-(fraction_index+1)]
-                elsif (not(ft_index.nil?) && (len_temp != ft_index))
+                    #puts("Inches1: #{inches}")
+                elsif (not(ft_index.nil?) && (len_temp != ft_index) && (fraction_index.nil?)) 
                     inches = temp[ft_index+2,len_temp-(ft_index+3)]
+                    #puts("Inches2: #{inches}")
                 elsif len_temp == ft_index 
                 end # if
                 total = 0
                 if feet.to_i
                     total = 12*feet.to_i
                 end # if
+                #puts("Total: #{total}#{inches.to_i}")
                 if inches.to_i
                     total = total + inches.to_i
                 end #if
@@ -43,6 +50,7 @@ module TLH_Structures_LLC
                     temp = temp.concat(" ")
                     temp.concat(fraction.to_s)
                 end #if
+                #puts("Return: #{temp}")
                 return temp
             end # create_inches
             #------------------------------------------------------
@@ -85,6 +93,7 @@ module TLH_Structures_LLC
             end # convert_from_string
             #------------------------------------------------------
             def text(value)
+                puts("Constant array: #{@constant_array}")
                 index = @constant_array.index(value)
                 return_value = string_array[index]
                 return_value.concat("''")

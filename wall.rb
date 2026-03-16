@@ -1,6 +1,6 @@
 module TLH_Structures_LLC
     module SIP_structures
-        # SIP_wall class used to walls
+        # SIP_wall class used to draw eave walls
         class SIP_wall < SIP_object
             attr_reader :exterior_layer, :interior_layer
             def post_initialize(**opts)
@@ -125,47 +125,77 @@ module TLH_Structures_LLC
                 if fractional_panel < FRACTIONAL_MIN
                     fractional_panel = 0
                 end # if
-                
+                panel_number = 0                
                 if whole_panels > 0 then
                     #add panel
-                    panel = SIP_builder.insert_object(SIP_panel,"SIP",vSIP_width,height,thickness,0,0,0,0,entities_in_object)
+                    panel = SIP_builder.insert_object(SIP_panel,"SIP",vSIP_width,height,thickness,0,0,0,0,0,0,entities_in_object)
 
                     # add vertical echases @ 4' OC starting a 2' from edge
-                    center = Geom::Point3d.new(CHASE_V1_OFFSET,thickness/2,0)
-                    chase = SIP_echase.new(center:center,family:entities_in_object,length:-height,orientation:VERTICAL,type:"Vertical Chase")
-                    center = Geom::Point3d.new(CHASE_V2_OFFSET,thickness/2,0)
-                    chase = SIP_echase.new(center:center,family:entities_in_object,length:-height,orientation:VERTICAL,type:"Vertical Chase")
-
+                    number_of_vert_chases = vSIP_width/48
+                    chase_count = 0
+                    while chase_count < number_of_vert_chases
+                        center = Geom::Point3d.new(chase_count*48+CHASE_V1_OFFSET,thickness/2,0)
+                        chase = SIP_echase.new(center:center,family:entities_in_object,length:-height,orientation:VERTICAL,type:"Vertical Chase")
+                        chase_count += 1
+                    end # while
                     #add block splines
-                    lumber = SIP_builder.insert_object(SIP_bs,"Wall Spline",height-2*TWO_BY_THICKNESS,BS_THICKNESS,thickness-1,vSIP_spacing+BS_OFFSET,SKIN_THICKNESS,TWO_BY_THICKNESS,270,entities_in_object)
+                    lumber = SIP_builder.insert_object(SIP_bs,"Wall Spline",height-2*TWO_BY_THICKNESS,BS_THICKNESS,thickness-1,vSIP_spacing+BS_OFFSET,SKIN_THICKNESS,TWO_BY_THICKNESS,0,270,0,entities_in_object)
 
+                    panel_number += 1
                 end # if
-                panel_number = 1
                 while panel_number < whole_panels
                     #add  panel
                     new_panel = SIP_builder.add_panel_next_to_current(panel,"Right",vSIP_width)
                     panel = new_panel
 
                     # add vertical echases @ 4' OC starting a 2' from edge
-                    center = Geom::Point3d.new(panel_number*STANDARD_SPACING+CHASE_V1_OFFSET,thickness/2,0)
-                    chase = SIP_echase.new(center:center,family:entities_in_object,length:-height,orientation:VERTICAL,type:"Vertical Chase")
-                    center = Geom::Point3d.new(panel_number*STANDARD_SPACING+CHASE_V2_OFFSET,thickness/2,0)
-                    chase = SIP_echase.new(center:center,family:entities_in_object,length:-height,orientation:VERTICAL,type:"Vertical Chase")
-                    
-                    #add block splines
-                    lumber = SIP_builder.insert_object(SIP_bs,"Wall Spline",height-2*TWO_BY_THICKNESS,BS_THICKNESS,thickness-1,((panel_number+1)*vSIP_spacing)+BS_OFFSET,SKIN_THICKNESS,TWO_BY_THICKNESS,270,entities_in_object)
+                    number_of_vert_chases = vSIP_width/48
+                    chase_count = 0
+                    while chase_count < number_of_vert_chases
+                        center = Geom::Point3d.new(panel_number*STANDARD_SPACING+chase_count*48+CHASE_V1_OFFSET,thickness/2,0)
+                        chase = SIP_echase.new(center:center,family:entities_in_object,length:-height,orientation:VERTICAL,type:"Vertical Chase")
+                        chase_count += 1
+                    end # while
 
+                    #add splines
+=begin
+                    case SPLINE_TYPE
+                    when KS_SPLINE 
+                        lumber = SIP_builder.insert_object(SIP_ks,"Wall Spline",96,KS_WIDTH,KS_THICKNESS,1.5625,SKIN_THICKNESS,1.5,0,270,0,entities_in_object)
+                        lumber = SIP_builder.insert_object(SIP_ks,"Wall Spline",96,KS_WIDTH,KS_THICKNESS,1.5625,4.5-SKIN_THICKNESS- KS_THICKNESS,1.5,0,270,0,entities_in_object)
+                    when 1
+=end
+                        lumber = SIP_builder.insert_object(SIP_bs,"Wall Spline",height-2*TWO_BY_THICKNESS,BS_THICKNESS,thickness-1,((panel_number+1)*vSIP_spacing)+BS_OFFSET,SKIN_THICKNESS,TWO_BY_THICKNESS,0,270,0,entities_in_object)                        
+=begin
+                    else
+                        
+                    end # case
+=end
                     panel_number +=1
                 end # while
                 if fractional_panel >= FRACTIONAL_MIN
                     if whole_panels > 0
                         panel = SIP_builder.add_panel_next_to_current(panel,"Right",fractional_panel*12)
                     elsif whole_panels == 0
-                        panel = SIP_builder.insert_object(SIP_panel,"SIP",fractional_panel*12,height,thickness,0,0,0,0,entities_in_object)
+                        panel = SIP_builder.insert_object(SIP_panel,"SIP",fractional_panel*12,height,thickness,0,0,0,0,0,0,entities_in_object)
                     end # if
                     # add vertical echase in middle of fractional panels
-                    center = Geom::Point3d.new(panel_number*STANDARD_SPACING+(fractional_panel*12/2),thickness/2,0)
-                    chase = SIP_echase.new(center:center,family:entities_in_object,length:-height,orientation:VERTICAL,type:"Vertical Chase")
+                    number_of_vert_chases = (fractional_panel*12-48).divmod(48).first+1
+                    puts("Number of vertical chases: #{number_of_vert_chases}")
+                    chase_count = 0
+                    if number_of_vert_chases > 1
+                        chase_spacing = ((fractional_panel*12-48)/(number_of_vert_chases-1))
+                        initial_offset = CHASE_V1_OFFSET
+                    else
+                        chase_spacing = 0
+                        initial_offset = panel.width/2
+                    end # if
+                    puts("Chase spacing: #{chase_spacing}")
+                    while chase_count < number_of_vert_chases
+                        center = Geom::Point3d.new(panel_number*vSIP_width+initial_offset+chase_count*chase_spacing,thickness/2,0)
+                        chase = SIP_echase.new(center:center,family:entities_in_object,length:-height,orientation:VERTICAL,type:"Vertical Chase")
+                        chase_count += 1
+                    end # while
                 elsif # ERROR MESSAGE
                     UI.messagebox("ERROR MESSAGE: A panel smaller than 4'' was needed.  It was not added.  Please take note and address manually.")
                 end #if
@@ -178,19 +208,19 @@ module TLH_Structures_LLC
             end # fill_with_panels
             #------------------------------------------------------
             def add_bottom_plate!
-                lumber = SIP_builder.insert_object(SIP_2x,"Bottom Plate",width,TWO_BY_THICKNESS,thickness-1,0,SKIN_THICKNESS,0,0,entities_in_object)
+                lumber = SIP_builder.insert_object(SIP_2x,"Bottom Plate",width,TWO_BY_THICKNESS,thickness-1,0,SKIN_THICKNESS,0,0,0,0,entities_in_object)
             end # add_bottom_plate
             #------------------------------------------------------
             def add_top_plate!
-                lumber = SIP_builder.insert_object(SIP_2x,"Top Plate",width,TWO_BY_THICKNESS,thickness-1,0,SKIN_THICKNESS,height-TWO_BY_THICKNESS,0,entities_in_object)
+                lumber = SIP_builder.insert_object(SIP_2x,"Top Plate",width,TWO_BY_THICKNESS,thickness-1,0,SKIN_THICKNESS,height-TWO_BY_THICKNESS,0,0,0,entities_in_object)
             end # add_top_plate
             #------------------------------------------------------
             def add_end_cap_right!
-                lumber = SIP_builder.insert_object(SIP_2x,"End Cap",height-2*TWO_BY_THICKNESS,TWO_BY_THICKNESS,thickness-1,width,SKIN_THICKNESS,TWO_BY_THICKNESS,270,entities_in_object)
+                lumber = SIP_builder.insert_object(SIP_2x,"End Cap",height-2*TWO_BY_THICKNESS,TWO_BY_THICKNESS,thickness-1,width,SKIN_THICKNESS,TWO_BY_THICKNESS,0,270,0,entities_in_object)
             end # add_end_cap_right
             #------------------------------------------------------
             def add_end_cap_left!
-                lumber = SIP_builder.insert_object(SIP_2x,"End Cap",height-2*TWO_BY_THICKNESS,TWO_BY_THICKNESS,thickness-1,TWO_BY_THICKNESS,SKIN_THICKNESS,TWO_BY_THICKNESS,270,entities_in_object)
+                lumber = SIP_builder.insert_object(SIP_2x,"End Cap",height-2*TWO_BY_THICKNESS,TWO_BY_THICKNESS,thickness-1,TWO_BY_THICKNESS,SKIN_THICKNESS,TWO_BY_THICKNESS,0,270,0,entities_in_object)
             end # add_end_cap_left
         end # SIP_wall
     end # SIP_structures

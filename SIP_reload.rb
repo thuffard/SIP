@@ -7,6 +7,7 @@ module SIP
         original_verbose = $VERBOSE
         $VERBOSE = nil
         pattern = File.join(__dir__, '**/*.rb')
+        puts("File location: #{__dir__}")
         reloaded = Dir.glob(pattern).each { |file|
             #puts("File: #{file}")
             # Cannot use `Sketchup.load` because its an alias for `Sketchup.require`.
@@ -17,9 +18,15 @@ module SIP
             $VERBOSE = original_verbose
 
     end # reload 
-    def self.takeoff
-        Sketchup::Extensions::SIP_structures::SIP_draftsman.take_off
+   #------------------------------------------------------
+    def self.bevel
+        #TLH_Structures_LLC::SIP_structures::
+    end # bevel
+   #------------------------------------------------------
+   def self.takeoff
+        TLH_Structures_LLC::SIP_structures::SIP_draftsman.take_off
     end # takeoff
+    #------------------------------------------------------
     def self.purchase
         model = Sketchup.active_model
         entities = model.active_entities

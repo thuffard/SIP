@@ -21,7 +21,7 @@ module TLH_Structures_LLC
                     default_ridge_style
                 end # if
                 @ceiling = opts[:ceiling] || default_ceiling 
-                @roof_thickness = opts[:roof_thickness] #|| default_roof_thickness
+                @roof_thickness = opts[:roof_thickness] || default_roof_thickness
                 puts("Initializing Right Rake Overhang: #{@right_rake_overhang}") if DEBUG
                 puts("Initializing Left Rake Overhang: #{@left_rake_overhang}") if DEBUG
                 puts("Initializing Eave Overhang: #{@eave_overhang}") if DEBUG
@@ -82,11 +82,12 @@ module TLH_Structures_LLC
 
                 @pitch = SIP_tools.pitch(@eave,@ridge)
                 puts("Roof pitch: #{@pitch.inch}:12''") if DEBUG
-
+                puts("Roof pitch: #{pitch.inch}:12''")  if DEBUG
             end # post_initialize
             #------------------------------------------------------
             def pitch
-                @pitch
+                SIP_tools.pitch(@eave,@ridge)
+                #@pitch
             end # pitch
             #------------------------------------------------------
             def default_pitch
@@ -180,9 +181,8 @@ module TLH_Structures_LLC
             # SIP_roof class is the only SIP_object subclass to have
             # a thickness instance variable.
             def default_roof_thickness
-                points = front_corners_ordered
-                front_start_point = points.first 
-                back_start_point = back_corners_ordered.first
+                front_start_point = corners_ordered(EXTERIOR_FACE).first 
+                back_start_point = corners_ordered(INTERIOR_FACE).first
                 return_value = front_start_point.distance(back_start_point)
 
                 return return_value
@@ -461,7 +461,7 @@ module TLH_Structures_LLC
                 face = entities_in_object.add_face ceiling_pts
                 face.set_attribute SIP_DICTIONARY, TYPE, INTERIOR_FACE
                 face.layer = SIP_tools.add_layer("1 - Ceiling")
-                SIP_painter.add_materials(face,"in_roof",true)
+                SIP_painter.add_materials(face,"in_roof",false)
 
                 # add Roof
                 roof_pts = []
@@ -495,12 +495,10 @@ module TLH_Structures_LLC
                         roof_pts[3] = [-left_rake_overhang,SIP_tools.distance_2pts(eave.first,ridge.first)+ridge_plumb_opposite+ridge_overhang_hypot,roof_thickness] # added  to y "+ridge_overhang_hypot"
                 end # case
 
-
-            face = entities_in_object.add_face roof_pts
-            face.set_attribute SIP_DICTIONARY, TYPE, "exterior"
+            face = entities_in_object.add_face(roof_pts)
+            face.set_attribute(SIP_DICTIONARY, TYPE, "exterior")
             face.layer = SIP_tools.add_layer("1 - Roof")
             SIP_painter.add_materials(face,"ex_roof",true)
-
 
             # add fascia
             pts = []
@@ -508,8 +506,8 @@ module TLH_Structures_LLC
             pts[1] = ceiling_pts[1]
             pts[2] = roof_pts[1]
             pts[3] = roof_pts[0]
-            face = entities_in_object.add_face pts
-            face.set_attribute SIP_DICTIONARY, TYPE, "fascia"
+            face = entities_in_object.add_face(pts)
+            face.set_attribute(SIP_DICTIONARY, TYPE, "fascia")
             face.layer = SIP_tools.add_layer("1 - Roof")
             SIP_painter.add_materials(face,"side_roof",true)
             
@@ -588,21 +586,27 @@ module TLH_Structures_LLC
                 number_of_panels_horizontal = SIP_tools.panels_in(width/12,denom_horizontal)
                 whole_panels_horizontal = number_of_panels_horizontal[0]
                 fractional_panel_horizontal = number_of_panels_horizontal[1]
-                if fractional_panel_horizontal < 0.25
+                puts("Whole Panels Horizontal: #{whole_panels_horizontal}") if DEBUG
+                puts("Fractional panel horizontal: #{fractional_panel_horizontal}") if DEBUG
+                if (fractional_panel_horizontal < FRACTIONAL_MIN) && (fractional_panel_horizontal > 0)
                     fractional_panel_horizontal = 0.0
+                    UI.messagebox("ERROR MESSAGE #{self}: A VERTICAL ROW OF PANELS LESS THAN 3'' WILL NOT BE ADDED.  PLEASE HANDLE MANUALLY WITH A STRETCH SPLINE.")
                 end # if
 
                 denom_veritcal = (LONG_SPACING)/12
                 number_of_panels_veritcal = SIP_tools.panels_in(height/12,denom_veritcal)
                 whole_panels_veritcal = number_of_panels_veritcal[0]
                 fractional_panel_veritcal = number_of_panels_veritcal[1]
-                puts("Fractional panel vertical: #{fractional_panel_veritcal}")
-                puts("Net panel: #{(TWENTY_FOUR_FOOT_PANEL-ridge_plumb_opposite)/12}")
-                if fractional_panel_veritcal < 0.25
+                puts("Whole Panels Vertical: #{whole_panels_veritcal}") if DEBUG
+                puts("Fractional panel vertical: #{(fractional_panel_veritcal*12).inch}") if DEBUG
+                puts("Net panel: #{(fractional_panel_veritcal*12+ridge_plumb_opposite).inch}") if DEBUG
+                if (fractional_panel_veritcal < FRACTIONAL_MIN) && (fractional_panel_veritcal > 0)
                     fractional_panel_veritcal = 0.0
-                elsif (fractional_panel_veritcal > ((TWENTY_FOUR_FOOT_PANEL-ridge_plumb_opposite)/12)) && (ridge_style == PLUMB_CUT)
+                    whole_panels_veritcal = whole_panels_veritcal - 1
+                    UI.messagebox("ERROR MESSAGE #{self}: A HORIZONTAL ROW OF PANELS LESS THAN 3'' WILL NOT BE ADDED.  PLEASE HANDLE MANUALLY WITH A STRETCH SPLINE.")
+                elsif (fractional_panel_veritcal>0) && (fractional_panel_veritcal > ((TWENTY_FOUR_FOOT_PANEL-ridge_plumb_opposite)/12)) && (ridge_style == PLUMB_CUT)
                     UI.messagebox("ERROR MESSAGE #{self}: THE RIDGE PANELS WILL NOT BE BEVELED BECAUSE THE BEVEL WOULD MAKE THE PANEL GREATER THAT 24'.")
-                    ridge_style = SQUARE_CUT
+                    #ridge_style = SQUARE_CUT
                 end # if
                 
                 # add SIP panels
@@ -614,16 +618,16 @@ module TLH_Structures_LLC
                 while row_count <= whole_panels_veritcal
                     column_count = 0
                     puts("Row count: #{row_count} of #{whole_panels_veritcal} |.#{fractional_panel_veritcal} rows") if DEBUG
-                    puts("Column count: #{column_count} of #{whole_panels_horizontal} |.#{fractional_panel_horizontal} columns") if DEBUG
                     if whole_panels_horizontal > 0
                         # add panel
-                        if row_count == whole_panels_veritcal
+                        if row_count == whole_panels_veritcal && fractional_panel_veritcal != 0
                             panel = SIP_builder.insert_roof_object(SIP_panel,"SIP",EIGHT_FOOT_PANEL,fractional_panel_veritcal*12,roof_thickness,-left_rake_overhang,-eave_overhang_hypot+LONG_SPACING*row_count,roof_thickness,270,0,0,entities_in_object)
                         else
                             panel = SIP_builder.insert_roof_object(SIP_panel,"SIP",EIGHT_FOOT_PANEL,TWENTY_FOUR_FOOT_PANEL,roof_thickness,-left_rake_overhang,-eave_overhang_hypot+LONG_SPACING*row_count,roof_thickness,270,0,0,entities_in_object)
                         end # if
 
                         panels[panel_count] = panel
+                        puts("Column count: #{column_count} of #{whole_panels_horizontal} |.#{fractional_panel_horizontal} columns") if DEBUG
 
                         # add echases @ 4' OC starting at 2' offset of the panel
                         center = Geom::Point3d.new(-left_rake_overhang+CHASE_V1_OFFSET,-eave_overhang_hypot+eave_echase_offset,roof_thickness/2)
@@ -645,6 +649,7 @@ module TLH_Structures_LLC
                         # add  panel
                         panel = SIP_builder.add_roof_panel_next_to_current(panel,COPY_TO_RIGHT,EIGHT_FOOT_PANEL)
                         panels[panel_count] = panel
+                        puts("Column count: #{column_count} of #{whole_panels_horizontal} |.#{fractional_panel_horizontal} columns") if DEBUG
 
                         # add echases @ 4' OC starting at 2' offset of the panel
                         center = Geom::Point3d.new(-left_rake_overhang+CHASE_V1_OFFSET+((column_count)*STANDARD_SPACING),-eave_overhang_hypot+eave_echase_offset,roof_thickness/2)
@@ -653,16 +658,18 @@ module TLH_Structures_LLC
                         chase = SIP_echase.new(center:center,family:entities_in_object,length:height+ridge_echase_offset-eave_echase_offset,orientation:CHASE_IN_ROOF,type:"Roof Chase")
 
                         if row_count == 0
-                        # add block splines if first pass through
-                            lumber = SIP_builder.insert_roof_object(SIP_bs,"Roof Spline",bs_height,BS_THICKNESS,roof_thickness-1,-left_rake_overhang+((panel_count+1)*STANDARD_SPACING)+BS_OFFSET,bs_y_offset,roof_thickness-SKIN_THICKNESS,270,0,90,entities_in_object)
-                            lumber.mitre_bs!(TOP_FACE,plumb_angle_in_radians.radians)if ridge_style == PLUMB_CUT
-                            lumber.mitre_bs!(BOTTOM_FACE,plumb_angle_in_radians.radians)if eave_style == PLUMB_CUT
+                            if not((fractional_panel_horizontal == 0) && (column_count == whole_panels_horizontal-1))
+                            # add block splines if first pass through
+                                lumber = SIP_builder.insert_roof_object(SIP_bs,"Roof Spline",bs_height,BS_THICKNESS,roof_thickness-1,-left_rake_overhang+((panel_count+1)*STANDARD_SPACING)+BS_OFFSET,bs_y_offset,roof_thickness-SKIN_THICKNESS,270,0,90,entities_in_object)
+                                lumber.mitre_bs!(TOP_FACE,plumb_angle_in_radians.radians)if ridge_style == PLUMB_CUT
+                                lumber.mitre_bs!(BOTTOM_FACE,plumb_angle_in_radians.radians)if eave_style == PLUMB_CUT
+                            end # if
                         end # if
                         
                         panel_count += 1
                         column_count += 1
                     end # while
-                    if fractional_panel_horizontal >= 0.25
+                    if (fractional_panel_horizontal >= FRACTIONAL_MIN) && (fractional_panel_horizontal > 0)
                         # add fractional panel
                         if whole_panels_horizontal > 0 # add a fractional panel to the right (same height).  Multiple columns
                             panel = SIP_builder.add_roof_panel_next_to_current(panel,COPY_TO_RIGHT,fractional_panel_horizontal*12)
@@ -675,19 +682,28 @@ module TLH_Structures_LLC
                         chase = SIP_echase.new(center:center,family:entities_in_object,length:height+ridge_echase_offset-eave_echase_offset,orientation:CHASE_IN_ROOF,type:"Roof Chase")
 
                         panels[panel_count] = panel
+                        puts("Column count: #{column_count} of #{whole_panels_horizontal} |.#{fractional_panel_horizontal} columns") if DEBUG
                         panel_count += 1
-                    elsif # ERROR MESSAGE
-                        UI.messagebox("ERROR MESSAGE: A panel smaller than 4'' was needed.  It was not added.  Please take note and address manually.")
                     end #if
                     row_count += 1
                 end # while
                 # bevel ends of panels
+                
                 total_panels = panels.count
-                last_row_of_panels = panels[(total_panels-whole_panels_horizontal-1)..(total_panels-1)]
-                puts("Bevel #{last_row_of_panels.count} in the top row out of a total of #{total_panels} panels.")
-                first_row_of_panels = panels[0..whole_panels_horizontal]
+                if fractional_panel_horizontal == 0
+                    fractional_panel_count = 0 
+                else
+                    fractional_panel_count = 1
+                end # if
+                puts("Total Panels Added: #{total_panels}") if DEBUG
+                puts("Whole Panels Horizontal: #{whole_panels_horizontal}") if DEBUG
+                puts("Fractional Panel Count: #{fractional_panel_count}") if DEBUG
+                last_row_of_panels = panels[(total_panels-whole_panels_horizontal-fractional_panel_count)..(total_panels-1)]
+                puts("Bevel #{last_row_of_panels.count} in the top row out of a total of #{total_panels} panels.") if DEBUG
+                first_row_of_panels = panels[0..(whole_panels_horizontal-1+fractional_panel_count)]
                 if ridge_style == PLUMB_CUT
                     last_row_of_panels.each {|panel|
+                        puts("Beveling #{panel.definition_name}") if DEBUG
                         panel.bevel_panel!(TOP_FACE,plumb_angle_in_radians.radians)
                     } # each
                 end # if
@@ -839,7 +855,7 @@ module TLH_Structures_LLC
                 end # if
                 if eave_style == PLUMB_CUT
                     first_row_of_panels.each {|panel|
-                        puts("Plumb angle sent: #{plumb_angle_in_radians.radians}")
+                        puts("Plumb angle sent: #{plumb_angle_in_radians.radians}") if DEBUG
                         panel.bevel_panel!(BOTTOM_FACE,plumb_angle_in_radians.radians)
                     } # each
                 end # if
@@ -913,7 +929,7 @@ module TLH_Structures_LLC
                 plumb_angle_in_radians = SIP_tools.pitch_plumb_angle(pitch)
 
                 # if ridge is plumb cut
-                puts("Ridge style in right end cap: #{ridge_style}")
+                puts("Ridge style in right end cap: #{ridge_style}") if DEBUG
                 if ridge_style == PLUMB_CUT
                     ridge_plumb_hypot = SIP_tools.pitch_hypot(pitch,roof_thickness)
                     ridge_plumb_opposite = Math.sin(plumb_angle_in_radians)*ridge_plumb_hypot
@@ -1000,17 +1016,37 @@ module TLH_Structures_LLC
                 lumber.mitre_2x!("bottom",plumb_angle_in_radians.radians) if eave_style == PLUMB_CUT
             end # add_end_cap_left
             #------------------------------------------------------
+            # Roof thickness is based on Z versus Y for other objects
+            def thickness
+                front_start_point = front_corners_ordered.first 
+                back_start_point = back_corners_ordered.first
+                if back_start_point.z - front_start_point.z < 1
+                    count = 0
+                    front_corners_ordered.each {|point|puts("Front Point[#{count}]: #{point}") if DEBUG
+                        count += 1
+                    }  if DEBUG_POINT_DETAIL
+                    count = 0
+                    back_corners_ordered.each {|point|puts("Back Point[#{count}]: #{point}")  if DEBUG
+                        count += 1
+                    }  if DEBUG_POINT_DETAIL
+                    puts("#{self}:Thickness: #{back_start_point.z - front_start_point.z}") if DEBUG
+                end #end if
+                return_value = back_start_point.z - front_start_point.z
+                
+                return return_value
+            end # thickness
+            #------------------------------------------------------
             # Returns an array of Point3Ds on the top of the object - CHANGED
             def top
                 # get Point3Ds on the front face
                 points = front_corners_ordered
 
-                # sort by Y values
-                points.sort_by! {|point| point.z}
+                # sort by y values
+                points.sort_by! {|point| point.y}
 
                 # select Point3Ds with Y values equal to highest Y value
                 max_y_pt = points.last
-                return_value = points.select {|point| point.y == max_z_pt.y}
+                return_value = points.select {|point| point.y == max_y_pt.y}
 
                 # sort left to right
                 return_value.sort_by! {|point| point.x}
@@ -1113,8 +1149,10 @@ module TLH_Structures_LLC
                 return_value = []
                 count = 0
                 # get an array of Point3Ds  not transformed!
+                puts("Raw Corners:") if DEBUG_POINT_DETAIL
                 new_loop.each {|point|
                     return_value[count] = point.position#.transform! trans
+                    puts("#{point.position}") if DEBUG
                     count += 1
                 } # each
             
@@ -1123,8 +1161,8 @@ module TLH_Structures_LLC
                 min_y = MAX_VALUE
                 count = 0
                 min_count = 0
-                min_x = return_value.select {|point|
-                    if ((point.x <= min_x) && (point.z <= min_y))
+                return_value.each {|point|
+                    if ((point.x <= min_x) && (point.y <= min_y))
                         min_x = point.x
                         min_y = point.y
                         min_count = count
@@ -1134,6 +1172,8 @@ module TLH_Structures_LLC
 
                 # rotate so that Left Most is in position [0]
                 return_value.rotate!(min_count)
+                puts("#{type} Corners:") if DEBUG_POINT_DETAIL
+                return_value.each {|point|puts("#{point}") if DEBUG}
 
                 return return_value
             end # corners_ordered

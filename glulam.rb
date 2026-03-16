@@ -11,7 +11,7 @@ module TLH_Structures_LLC
             #------------------------------------------------------
             def default_layer
                 "5 - Engineered Lumber"
-            end
+            end # default_layer
             #------------------------------------------------------
             def default_definition
                 "Ridge Beam"

@@ -10,7 +10,7 @@ module TLH_Structures_LLC
             end # post_initialize
             #------------------------------------------------------
             def default_layer
-                "4 - Door"
+                "4 - Doors"
             end
             #------------------------------------------------------
             def default_definition

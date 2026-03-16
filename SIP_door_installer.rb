@@ -46,7 +46,7 @@ module TLH_Structures_LLC
                                 model.start_operation('Add Door', true)
 
                                 # add door opening to wall face
-                                door = SIP_builder.insert_object(SIP_door,structure_type,ro_width, ro_height,wall.thickness,center_line-ro_width/2,0,header_height-ro_height,0,wall.entities_in_object)
+                                door = SIP_builder.insert_object(SIP_door,structure_type,ro_width, ro_height,wall.thickness,center_line-ro_width/2,0,header_height-ro_height,0,0,0,wall.entities_in_object)
                                 puts("Rough Opening #{door.ro}")
                                 
                                 # add structure               
@@ -89,11 +89,11 @@ module TLH_Structures_LLC
                 puts("Sill: #{sill_start}-#{sill_end}")
 
                 # insert header plate
-                lumber_component = SIP_builder.insert_object(SIP_2x,"Buck",header_start.distance(header_end)+2*TWO_BY_THICKNESS,TWO_BY_THICKNESS,wall.thickness-2*SKIN_THICKNESS,header_start.x-TWO_BY_THICKNESS,SKIN_THICKNESS,header_start.z,0,wall.entities_in_object)
+                lumber_component = SIP_builder.insert_object(SIP_2x,"Buck",header_start.distance(header_end)+2*TWO_BY_THICKNESS,TWO_BY_THICKNESS,wall.thickness-2*SKIN_THICKNESS,header_start.x-TWO_BY_THICKNESS,SKIN_THICKNESS,header_start.z,0,0,0,wall.entities_in_object)
 
                 # insert side bucks
-                lumber_component = SIP_builder.insert_object(SIP_2x,"Buck",header_start.z-TWO_BY_THICKNESS,TWO_BY_THICKNESS,wall.thickness-2*SKIN_THICKNESS,sill_start.x,SKIN_THICKNESS,TWO_BY_THICKNESS,270,wall.entities_in_object)
-                lumber_component = SIP_builder.insert_object(SIP_2x,"Buck",header_end.z-TWO_BY_THICKNESS,TWO_BY_THICKNESS,wall.thickness-2*SKIN_THICKNESS,sill_end.x+TWO_BY_THICKNESS,SKIN_THICKNESS,TWO_BY_THICKNESS,270,wall.entities_in_object)
+                lumber_component = SIP_builder.insert_object(SIP_2x,"Buck",header_start.z-TWO_BY_THICKNESS,TWO_BY_THICKNESS,wall.thickness-2*SKIN_THICKNESS,sill_start.x,SKIN_THICKNESS,TWO_BY_THICKNESS,0,270,0,wall.entities_in_object)
+                lumber_component = SIP_builder.insert_object(SIP_2x,"Buck",header_end.z-TWO_BY_THICKNESS,TWO_BY_THICKNESS,wall.thickness-2*SKIN_THICKNESS,sill_end.x+TWO_BY_THICKNESS,SKIN_THICKNESS,TWO_BY_THICKNESS,0,270,0,wall.entities_in_object)
             end # add_just_bucks
             #------------------------------------------------------
             def self.add_panel_header(wall,door)
@@ -111,31 +111,31 @@ module TLH_Structures_LLC
                 puts("Sill: #{sill_start}-#{sill_end}")
 
                 # insert header plate
-                lumber_component = SIP_builder.insert_object(SIP_2x,"Buck",header_start.distance(header_end)+2*TWO_BY_THICKNESS,TWO_BY_THICKNESS,wall.thickness-2*SKIN_THICKNESS,header_start.x-TWO_BY_THICKNESS,SKIN_THICKNESS,header_start.z,0,wall.entities_in_object)
+                lumber_component = SIP_builder.insert_object(SIP_2x,"Buck",header_start.distance(header_end)+2*TWO_BY_THICKNESS,TWO_BY_THICKNESS,wall.thickness-2*SKIN_THICKNESS,header_start.x-TWO_BY_THICKNESS,SKIN_THICKNESS,header_start.z,0,0,0,wall.entities_in_object)
 
                 # insert header panel above window
-                panel = SIP_builder.insert_object(SIP_panel,"Header Panel",header_start.distance(header_end)+(2*TWO_BY_THICKNESS-2*GAP),wall.height-header_end.z,wall.thickness,header_start.x-(TWO_BY_THICKNESS-GAP),0.0,header_start.z,0,wall.entities_in_object)
+                panel = SIP_builder.insert_object(SIP_panel,"Header Panel",header_start.distance(header_end)+(2*TWO_BY_THICKNESS-2*GAP),wall.height-header_end.z,wall.thickness,header_start.x-(TWO_BY_THICKNESS-GAP),0.0,header_start.z,0,0,0,wall.entities_in_object)
 
                 if sill_start.z > 0
                     # insert sill plate
-                    lumber_component = SIP_builder.insert_object(SIP_2x,"Buck",sill_start.distance(sill_end),TWO_BY_THICKNESS,wall.thickness-2*SKIN_THICKNESS,sill_start.x,SKIN_THICKNESS,sill_start.z-1.5,0,wall.entities_in_object)
+                    lumber_component = SIP_builder.insert_object(SIP_2x,"Buck",sill_start.distance(sill_end),TWO_BY_THICKNESS,wall.thickness-2*SKIN_THICKNESS,sill_start.x,SKIN_THICKNESS,sill_start.z-1.5,0,0,0,wall.entities_in_object)
 
                     # insert sill panels below window
-                    panel = SIP_builder.insert_object(SIP_panel,"Sill Panel",sill_start.distance(sill_end)+(2*TWO_BY_THICKNESS-2*GAP),sill_start.z,wall.thickness,sill_start.x-(TWO_BY_THICKNESS-GAP),0.0,0,0,wall.entities_in_object)
+                    panel = SIP_builder.insert_object(SIP_panel,"Sill Panel",sill_start.distance(sill_end)+(2*TWO_BY_THICKNESS-2*GAP),sill_start.z,wall.thickness,sill_start.x-(TWO_BY_THICKNESS-GAP),0.0,0,0,0,0,wall.entities_in_object)
                 end # if
 
                 # insert jack studs
-                lumber_component = SIP_builder.insert_object(SIP_2x,"Jack",header_start.z-TWO_BY_THICKNESS,TWO_BY_THICKNESS,wall.thickness-2*SKIN_THICKNESS,sill_start.x,SKIN_THICKNESS,TWO_BY_THICKNESS,270,wall.entities_in_object)
-                lumber_component = SIP_builder.insert_object(SIP_2x,"Jack",header_end.z-TWO_BY_THICKNESS,TWO_BY_THICKNESS,wall.thickness-2*SKIN_THICKNESS,header_end.x+TWO_BY_THICKNESS,SKIN_THICKNESS,TWO_BY_THICKNESS,270,wall.entities_in_object)
+                lumber_component = SIP_builder.insert_object(SIP_2x,"Jack",header_start.z-TWO_BY_THICKNESS,TWO_BY_THICKNESS,wall.thickness-2*SKIN_THICKNESS,sill_start.x,SKIN_THICKNESS,TWO_BY_THICKNESS,0,270,0,wall.entities_in_object)
+                lumber_component = SIP_builder.insert_object(SIP_2x,"Jack",header_end.z-TWO_BY_THICKNESS,TWO_BY_THICKNESS,wall.thickness-2*SKIN_THICKNESS,header_end.x+TWO_BY_THICKNESS,SKIN_THICKNESS,TWO_BY_THICKNESS,0,270,0,wall.entities_in_object)
 
 
                 # insert cripples studs
-                lumber_component = SIP_builder.insert_object(SIP_2x,"Cripple",wall.height-header_start.z-2*TWO_BY_THICKNESS,TWO_BY_THICKNESS,wall.thickness-2*SKIN_THICKNESS,header_start.x,SKIN_THICKNESS,header_start.z+TWO_BY_THICKNESS,270,wall.entities_in_object)
-                lumber_component = SIP_builder.insert_object(SIP_2x,"Cripple",wall.height-header_end.z-2*TWO_BY_THICKNESS,TWO_BY_THICKNESS,wall.thickness-2*SKIN_THICKNESS,header_end.x+TWO_BY_THICKNESS,SKIN_THICKNESS,header_start.z+TWO_BY_THICKNESS,270,wall.entities_in_object)
+                lumber_component = SIP_builder.insert_object(SIP_2x,"Cripple",wall.height-header_start.z-2*TWO_BY_THICKNESS,TWO_BY_THICKNESS,wall.thickness-2*SKIN_THICKNESS,header_start.x,SKIN_THICKNESS,header_start.z+TWO_BY_THICKNESS,0,270,0,wall.entities_in_object)
+                lumber_component = SIP_builder.insert_object(SIP_2x,"Cripple",wall.height-header_end.z-2*TWO_BY_THICKNESS,TWO_BY_THICKNESS,wall.thickness-2*SKIN_THICKNESS,header_end.x+TWO_BY_THICKNESS,SKIN_THICKNESS,header_start.z+TWO_BY_THICKNESS,0,270,0,wall.entities_in_object)
 
                 # insert king studs
-                lumber_component = SIP_builder.insert_object(SIP_2x,"King",wall.height-2*TWO_BY_THICKNESS,TWO_BY_THICKNESS,wall.thickness-2*SKIN_THICKNESS,sill_start.x-TWO_BY_THICKNESS,SKIN_THICKNESS,TWO_BY_THICKNESS,270,wall.entities_in_object)
-                lumber_component = SIP_builder.insert_object(SIP_2x,"King",wall.height-2*TWO_BY_THICKNESS,TWO_BY_THICKNESS,wall.thickness-2*SKIN_THICKNESS,sill_end.x+2*TWO_BY_THICKNESS,SKIN_THICKNESS,TWO_BY_THICKNESS,270,wall.entities_in_object)
+                lumber_component = SIP_builder.insert_object(SIP_2x,"King",wall.height-2*TWO_BY_THICKNESS,TWO_BY_THICKNESS,wall.thickness-2*SKIN_THICKNESS,sill_start.x-TWO_BY_THICKNESS,SKIN_THICKNESS,TWO_BY_THICKNESS,0,270,0,wall.entities_in_object)
+                lumber_component = SIP_builder.insert_object(SIP_2x,"King",wall.height-2*TWO_BY_THICKNESS,TWO_BY_THICKNESS,wall.thickness-2*SKIN_THICKNESS,sill_end.x+2*TWO_BY_THICKNESS,SKIN_THICKNESS,TWO_BY_THICKNESS,0,270,0,wall.entities_in_object)
             end # add_panel_header
             #------------------------------------------------------
             def self.add_beam_header(wall,door)
@@ -153,29 +153,29 @@ module TLH_Structures_LLC
                 puts("Sill: #{sill_start}-#{sill_end}")
 
                 # insert header beam
-                beam_component = SIP_builder.insert_object(SIP_insulbeam,"Header",header_start.distance(header_end)+2*TWO_BY_THICKNESS,INSULBEAM_DEPTH,wall.thickness-2*SKIN_THICKNESS,header_start.x-TWO_BY_THICKNESS,SKIN_THICKNESS,wall.height-INSULBEAM_DEPTH,0,wall.entities_in_object)
+                beam_component = SIP_builder.insert_object(SIP_insulbeam,"Header",header_start.distance(header_end)+2*TWO_BY_THICKNESS,INSULBEAM_DEPTH,wall.thickness-2*SKIN_THICKNESS,header_start.x-TWO_BY_THICKNESS,SKIN_THICKNESS,wall.height-INSULBEAM_DEPTH,0,0,0,wall.entities_in_object)
 
                 # insert header plate
-                lumber_component = SIP_builder.insert_object(SIP_2x,"Buck",header_start.distance(header_end),TWO_BY_THICKNESS,wall.thickness-2*SKIN_THICKNESS,header_start.x,SKIN_THICKNESS,header_start.z,0,wall.entities_in_object)
+                lumber_component = SIP_builder.insert_object(SIP_2x,"Buck",header_start.distance(header_end),TWO_BY_THICKNESS,wall.thickness-2*SKIN_THICKNESS,header_start.x,SKIN_THICKNESS,header_start.z,0,0,0,wall.entities_in_object)
 
                 # insert header panel above window
-                panel = SIP_builder.insert_object(SIP_panel,"Header Panel",header_start.distance(header_end)+(2*TWO_BY_THICKNESS-2*GAP),wall.height-header_end.z-(INSULBEAM_DEPTH-TWO_BY_THICKNESS),wall.thickness,header_start.x-(TWO_BY_THICKNESS-GAP),0.0,header_start.z,0,wall.entities_in_object)
+                panel = SIP_builder.insert_object(SIP_panel,"Header Panel",header_start.distance(header_end)+(2*TWO_BY_THICKNESS-2*GAP),wall.height-header_end.z-(INSULBEAM_DEPTH-TWO_BY_THICKNESS),wall.thickness,header_start.x-(TWO_BY_THICKNESS-GAP),0.0,header_start.z,0,0,0,wall.entities_in_object)
 
                 if sill_start.z > 0
                     # insert sill plate
-                    lumber_component = SIP_builder.insert_object(SIP_2x,"Buck",sill_start.distance(sill_end),TWO_BY_THICKNESS,wall.thickness-1,sill_start.x,SKIN_THICKNESS,sill_start.z-TWO_BY_THICKNESS,0,wall.entities_in_object)
+                    lumber_component = SIP_builder.insert_object(SIP_2x,"Buck",sill_start.distance(sill_end),TWO_BY_THICKNESS,wall.thickness-1,sill_start.x,SKIN_THICKNESS,sill_start.z-TWO_BY_THICKNESS,0,0,0,wall.entities_in_object)
 
                     # insert sill panels below window
-                    panel = SIP_builder.insert_object(SIP_panel,"Sill Panel",sill_start.distance(sill_end)+(2*TWO_BY_THICKNESS-2*GAP),sill_start.z,wall.thickness,sill_start.x-(TWO_BY_THICKNESS-GAP),0.0,0,0,wall.entities_in_object)
+                    panel = SIP_builder.insert_object(SIP_panel,"Sill Panel",sill_start.distance(sill_end)+(2*TWO_BY_THICKNESS-2*GAP),sill_start.z,wall.thickness,sill_start.x-(TWO_BY_THICKNESS-GAP),0.0,0,0,0,0,wall.entities_in_object)
                 end # if
 
                 # insert jack studs
-                lumber_component = SIP_builder.insert_object(SIP_2x,"Jack",wall.height-INSULBEAM_DEPTH-TWO_BY_THICKNESS,TWO_BY_THICKNESS,wall.thickness-2*SKIN_THICKNESS,sill_start.x,SKIN_THICKNESS,TWO_BY_THICKNESS,270,wall.entities_in_object)
-                lumber_component = SIP_builder.insert_object(SIP_2x,"Jack",wall.height-INSULBEAM_DEPTH-TWO_BY_THICKNESS,TWO_BY_THICKNESS,wall.thickness-2*SKIN_THICKNESS,header_end.x+TWO_BY_THICKNESS,SKIN_THICKNESS,TWO_BY_THICKNESS,270,wall.entities_in_object)
+                lumber_component = SIP_builder.insert_object(SIP_2x,"Jack",wall.height-INSULBEAM_DEPTH-TWO_BY_THICKNESS,TWO_BY_THICKNESS,wall.thickness-2*SKIN_THICKNESS,sill_start.x,SKIN_THICKNESS,TWO_BY_THICKNESS,0,270,0,wall.entities_in_object)
+                lumber_component = SIP_builder.insert_object(SIP_2x,"Jack",wall.height-INSULBEAM_DEPTH-TWO_BY_THICKNESS,TWO_BY_THICKNESS,wall.thickness-2*SKIN_THICKNESS,header_end.x+TWO_BY_THICKNESS,SKIN_THICKNESS,TWO_BY_THICKNESS,0,270,0,wall.entities_in_object)
 
                 # insert king studs
-                lumber_component = SIP_builder.insert_object(SIP_2x,"King",wall.height-2*TWO_BY_THICKNESS,TWO_BY_THICKNESS,wall.thickness-2*SKIN_THICKNESS,sill_start.x-TWO_BY_THICKNESS,SKIN_THICKNESS,TWO_BY_THICKNESS,270,wall.entities_in_object)
-                lumber_component = SIP_builder.insert_object(SIP_2x,"King",wall.height-2*TWO_BY_THICKNESS,TWO_BY_THICKNESS,wall.thickness-2*SKIN_THICKNESS,sill_end.x+2*TWO_BY_THICKNESS,SKIN_THICKNESS,TWO_BY_THICKNESS,270,wall.entities_in_object)
+                lumber_component = SIP_builder.insert_object(SIP_2x,"King",wall.height-2*TWO_BY_THICKNESS,TWO_BY_THICKNESS,wall.thickness-2*SKIN_THICKNESS,sill_start.x-TWO_BY_THICKNESS,SKIN_THICKNESS,TWO_BY_THICKNESS,0,270,0,wall.entities_in_object)
+                lumber_component = SIP_builder.insert_object(SIP_2x,"King",wall.height-2*TWO_BY_THICKNESS,TWO_BY_THICKNESS,wall.thickness-2*SKIN_THICKNESS,sill_end.x+2*TWO_BY_THICKNESS,SKIN_THICKNESS,TWO_BY_THICKNESS,0,270,0,wall.entities_in_object)
             end # add_panel_header
         end # SIP_window
     end # SIP_structures

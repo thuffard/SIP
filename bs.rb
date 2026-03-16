@@ -74,7 +74,7 @@ module TLH_Structures_LLC
             end # add_faces
             #------------------------------------------------------
             def add_faces_with_points(pts,bs_thickness)
-                puts("BS Thickness: #{bs_thickness}")
+                #puts("BS Thickness: #{bs_thickness}")
                 #add skin 1
                 face = entities_in_object.add_face pts
                 face.set_attribute SIP_DICTIONARY, TYPE, LUMBER_SIDE_NAMES[5]
@@ -130,13 +130,23 @@ module TLH_Structures_LLC
             end # purchase_length
             #------------------------------------------------------
             def purchase_type
-                lumber_size = [11.25,9.25,7.25,5.5,3.5]
+                lumber_size = [11.2,9.2,7.2,5.4,3.4,2.4]
                 lumber = ["BS-12","BS-10","BS-8","BS-6","BS-4"]
                 points = corners_ordered("start")
                 count = 1
-                width = (points[3].y - points[1].y).abs
-                index = lumber_size.find_index{|value| value < width}
-                return lumber[index-1]
+                width = points[0].y
+                if width == 0 
+                    width = points[2].y
+                end # if
+                
+                index = lumber_size.find_index{|value| value <= width }                
+                if lumber[index] == "BS-6"
+                    #puts("Lumber: #{lumber[index]}")
+                    #puts("Points: #{points}")
+                    #puts("Index: #{index}")
+                    #puts("BS:#{definition_name} Tickness:#{width}")
+                end # end if
+                return lumber[index]
             end # purchase_type
             #------------------------------------------------------
             def mitre_bs!(which_end,angle_in_degrees)

@@ -15,6 +15,7 @@ require 'SIP/roof.rb'
 require 'SIP/panel.rb'
 require 'SIP/2x.rb'
 require 'SIP/bs.rb'
+require 'SIP/ks.rb'
 require 'SIP/insulbeam.rb'
 require 'SIP/glulam.rb'
 require 'SIP/post.rb'
@@ -23,6 +24,9 @@ require 'SIP/door.rb'
 require 'SIP/prompt_list.rb'
 require 'SIP/echase.rb'
 require 'SIP/takeoff_object.rb'
+require 'SIP/solidcore.rb'
+require 'SIP/solidcore_gable.rb'
+require 'SIP/Stick_Gable.rb'
 # modules
 require 'SIP/SIP_tools.rb'
 require 'SIP/SIP_builder.rb'
@@ -73,8 +77,17 @@ module TLH_Structures_LLC
                 menu.add_item("Add SIP Roof") {
                     SIP_designer.new_roof_dialog
                 }
+                menu.add_item("Add SIP Complex Wall") {
+                    SIP_designer.new_complex_wall_dialog
+                }
                 menu.add_item("Add SIP Floor") {
                     SIP_designer.new_floor_dialog
+                }
+                menu.add_item("Add Solid Core Eave Wall") {
+                    SIP_designer.new_solid_core_eave_wall_dialog
+                }
+                menu.add_item("Add Solid Core Gable Wall") {
+                    SIP_designer.new_solid_core_gable_wall_dialog
                 }
                 menu.add_item("Add Window") {
                     SIP_window_installer.new_window_dialog
@@ -85,11 +98,17 @@ module TLH_Structures_LLC
                 menu.add_item("Add Ridge Beam") {
                     SIP_designer.new_beam_dialog
                 }
-                menu.add_item("Flip Objects in Wall") {
-                    SIP_carpenter.flip_all_in_wall
+                menu.add_item("Reverse Order of Panels") {
+                    SIP_carpenter.reverse_order_of_panels!
                 }
                 menu.add_item("Adjust Next Panel") {
-                    SIP_carpenter.adjust_next_panel
+                    SIP_carpenter.adjust_next_panel!
+                }
+                menu.add_item("Move Next Panel") {
+                    SIP_carpenter.move_next_panel!
+                }
+                menu.add_item("Swap Panel Positions") {
+                    SIP_carpenter.swap_panel_positions!
                 }
                 menu.add_item("Change Attributes") {
                     SIP_draftsman.change_attributes
@@ -97,14 +116,39 @@ module TLH_Structures_LLC
                 menu.add_item("Set Model Defaults") {
                     SIP_draftsman.model_prompt
                 }
-                menu.add_item("Take Off") {
+                menu.add_item("Takeoff") {
                     SIP_draftsman.take_off
                 }
-                menu.add_item("Change Attributes") {
-                    SIP_draftsman.change_attributes
+                menu.add_item("Interior Wall Takeoff") {
+                    SIP_designer.interior_wall_takeoff
+                }
+                menu.add_item("Correct Attributes") {
+                    puts("Correcting Attributes")
+                    SIP_draftsman.correct_attributes
                 }
                 menu.add_item("Display Object Information") {
                     SIP_draftsman.display_object_information(nil)
+                }
+                menu.add_item("Load SIP Help Model") {
+                    SIP_draftsman.load_SIP_help
+                }
+                menu.add_item("Add Stick Gable Wall") {
+                    SIP_designer.new_stick_gable_wall_dialog
+                }
+                menu.add_item("Bevel Object") {
+                    SIP_carpenter.bevel_object
+                }
+                menu.add_item("Layout Panels") {
+                    SIP_designer.layout_panels
+                }
+                menu.add_item("Gable Structure") {
+                    SIP_designer.gable_structure_dialog
+                }
+                menu.add_item("Box Structure") {
+                    SIP_designer.box_structure_dialog
+                }
+                menu.add_item("Switch Color") {
+                    SIP_designer.switch_color
                 }
                 menu.add_item("Test") {
                     SIP_designer.test_dialog
