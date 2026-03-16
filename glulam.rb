@@ -4,7 +4,7 @@ module TLH_Structures_LLC
         class SIP_glulam < SIP_object
             attr_reader #layer:
             #------------------------------------------------------
-            def post_initialize(**opts)
+            def post_initialize(opts) # **
                 @layer = opts[:layer] || default_layer
                 @definition = opts[:definition] || default_definition
             end # post_initialize

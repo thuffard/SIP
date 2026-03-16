@@ -4,7 +4,7 @@ module TLH_Structures_LLC
         class SIP_echase
             attr_reader :center,:definition,:type,:length,:family,:object,:orientation,:parent
             #------------------------------------------------------
-            def initialize(**opts)
+            def initialize(opts) # **
                 @center = opts[:center]
                 @length = opts[:length]
                 @orientation = opts[:orientation]
@@ -22,8 +22,10 @@ module TLH_Structures_LLC
                     @object.set_attribute SIP_DICTIONARY, TYPE, type
                     @object.set_attribute SIP_DICTIONARY, DEFINITION, definition
                     
-                    puts("Added: #{@object.get_attribute(SIP_DICTIONARY,DEFINITION)}:type:#{@object.get_attribute(SIP_DICTIONARY,TYPE)}")
-                    puts("***********************************************")
+                    if DEBUG
+                        puts("Added: #{@object.get_attribute(SIP_DICTIONARY,DEFINITION)}:type:#{@object.get_attribute(SIP_DICTIONARY,TYPE)}") 
+                        puts("***********************************************")
+                    end # if
                 else
                     @object = opts[:object]
                 end # if

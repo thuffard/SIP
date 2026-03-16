@@ -264,7 +264,7 @@ module TLH_Structures_LLC
 
             end # draw_floor
             #------------------------------------------------------
-            def self.draw_gable_roof(selection,thickness,right_rake_overhang,left_rake_overhang,eave_overhang,eave_style,ridge_overhang,ridge_style,orientation)
+            def self.draw_gable_roof(selection,thickness,right_rake_overhang,left_rake_overhang,eave_overhang,eave_style,ridge_overhang,ridge_style,orientation,default_panel_width)
 
                 # start an undo-able session
                 SIP_tools.start_undo("Add Roof",true)
@@ -280,9 +280,9 @@ module TLH_Structures_LLC
                     roof.add_end_cap_right!
                     roof.add_end_cap_left!
                     if orientation == VERTICAL
-                        roof.fill_with_panels_vertical!
+                        roof.fill_with_panels_vertical!(default_panel_width)
                     elsif orientation == HORIZONTAL
-                        roof.fill_with_panels_horizontal!
+                        roof.fill_with_panels_horizontal!(default_panel_width)
                     end # if
                 end # if
 
@@ -338,7 +338,7 @@ module TLH_Structures_LLC
 
             end # draw_eave_wall
             #------------------------------------------------------
-            def self.draw_eave_wall(side_of_house,wall_length,wall_height,wall_thickness,wall_line)
+            def self.draw_eave_wall(side_of_house,wall_length,wall_height,wall_thickness,wall_line,default_panel_width)
                 
                 # start an undo-able session
                 SIP_tools.start_undo("Add Wall",true)
@@ -350,7 +350,7 @@ module TLH_Structures_LLC
                 wall.add_top_plate!
                 wall.add_end_cap_right!
                 wall.add_end_cap_left!
-                wall.fill_with_panels!
+                wall.fill_with_panels!(default_panel_width)
 
                 # place and rotate wall at insertion point
                 wall = SIP_tools.place_and_orient_wall(wall,wall_line,side_of_house)
@@ -443,6 +443,30 @@ module TLH_Structures_LLC
                 SIP_tools.stop_undo
 
             end # draw_stick_gable_wall
+            #------------------------------------------------------
+            def self.draw_stick_wall(side_of_house,wall_length,wall_height,wall_thickness,wall_line)
+                
+                # start an undo-able session
+                SIP_tools.start_undo("Add Stick Wall",true)
+
+                # add wall
+                stick_wall = Stick_eave.new(type:"Stick Wall",definition:"Wall",layer:"2 - Building Element - Framing")
+                stick_wall.add_faces(wall_length,wall_height,wall_thickness)
+
+                stick_wall.add_bottom_plate!
+                stick_wall.add_top_plates!
+                #stick_wall.add_end_cap_right!
+                #stick_wall.add_end_cap_left!
+                stick_wall.fill_with_studs!
+
+
+                # place and rotate wall at wall_line
+                stick_wall = SIP_tools.place_and_orient_wall(stick_wall,wall_line,side_of_house)
+
+                # end an undo-able session
+                SIP_tools.stop_undo
+
+            end # draw_stick_wall
             #------------------------------------------------------
             def self.insert_object(class_type,type,length,width,thickness,x,y,z,angle_in_degrees_x_plane,angle_in_degrees_y_plane,angle_in_degrees_z_plane,entities_in_object)
 

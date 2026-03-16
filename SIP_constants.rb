@@ -46,8 +46,8 @@ module TLH_Structures_LLC
 
         AVAILABLE_BEAM_DEPTHS = [11.875,14,15,16,18,21,22.5,24]#"11 7/8''|14''|15''|16''|18''|21''|22 1/2''|24''"
         AVAILABLE_BEAM_THICKNESSES = [3.5,5.5]#"3 1/2''|5 1/2''"
-        AVAILABLE_WALL_THICKNESSES = [4.5,6.5,8.25,10.25,12.25]#"4 1/2''|6 1/2''|8 1/4''|10 1/4''|12 1/4''"
-        AVAILABLE_ROOF_THICKNESSES = [4.5,6.5,8.25,10.25,12.25]#"4 1/2''|6 1/2''|8 1/4''|10 1/4''|12 1/4''"
+        AVAILABLE_WALL_THICKNESSES = [4.5,4.625,6.5,6.625,8.25,10.25,12.25]#"4 1/2''|4 5/8''|6 1/2''|6 5/8"|8 1/4''|10 1/4''|12 1/4''"
+        AVAILABLE_ROOF_THICKNESSES = [4.5,4.625,6.5,6.625,8.25,10.25,12.25]#"4 1/2''|4 5/8''|6 1/2''|6 5/8"|8 1/4''|10 1/4''|12 1/4''"
         AVAILABLE_FLOOR_THICKNESSES = [4.5,6.5,8.25,10.25,12.25]#"4 1/2''|6 1/2''|8 1/4''|10 1/4''|12 1/4''"
         AVAILABLE_STICK_WALL_THICKNESSES = [3.5,5.5,7.25,9.25,11.25]#"4 1/2''|6 1/2''|8 1/4''"
 
@@ -79,7 +79,7 @@ module TLH_Structures_LLC
         # Panel constants
         SKIN_THICKNESS = 0.5
         SEVEN_SIXTEENTHS = 0.4375
-        EIGHT_FOOT_PANEL =  95.875 
+        EIGHT_FOOT_PANEL =  95.875#96 
         TWENTY_FOUR_FOOT_PANEL = 288
         FOUR_FOOT_PANEL = 47.875
         GAP = 0.125
@@ -128,7 +128,7 @@ module TLH_Structures_LLC
         MIN_TOLERANCE = 0.015625
         #------------------------------------------------------
         # Layer constants
-        DEFAULT_LAYERS = ["1 - Ceiling","1 - Roof","1 - Floors","1 - Walls - Interior","1 - Walls - Exterior","1 - Walls - Sides","2 - Building Element - Walls","2 - Building Element - Roofs","2 - Building Element - Floors","2 - Building Element - Floor Assemblies","4 - Doors","4 - Electrical Chases","4 - Windows","5 - Engineered Lumber","5 - Framing","5 - Panels - Floors","5 - Panels - Roof","5 - Panels - Walls","5 - Panframing","5 - Subfloor","99 - Gridlines","99 - Nothing","99 - Plans","99 - SIP Help"]
+        DEFAULT_LAYERS = ["1 - Ceiling","1 - Roof","1 - Floors","1 - Walls - Interior","1 - Walls - Exterior","1 - Walls - Sides","2 - Building Element - Walls","2 - Building Element - Roofs","2 - Building Element - Floors","2 - Building Element - Floor Assemblies","4 - Doors","4 - Electrical Chases","4 - Windows","4 - Windows/Doors","5 - Engineered Lumber","5 - Framing","5 - Panels - Floors","5 - Panels - Roof","5 - Panels - Walls","5 - Panframing","5 - Sheathing","5 - Subfloor","99 - Gridlines","99 - Nothing","99 - Plans","99 - SIP Help"]
         CAMERA_LOCATION = 1
         DRAWING_STYLE = 2
         SHADOW_SETTINGS = 4

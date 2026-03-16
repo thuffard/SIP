@@ -2,8 +2,7 @@ module TLH_Structures_LLC
     module SIP_structures
         # SIP_panel class represents the SIPs in the model
         class SIP_panel < SIP_object
-            attr_reader #layer:
-            def post_initialize(**opts)
+            def post_initialize(opts) # **
                 @layer = opts[:layer] || default_layer
                 @definition = opts[:definition] || default_definition
                 @type = opts[:type] || default_type
@@ -136,7 +135,7 @@ module TLH_Structures_LLC
             # returns the rough size of a blank panel the this panel
             # could be manufactured from
             def blank
-                puts("Panel:#{definition_name} Width:#{width} Height: #{height} Thickness: #{thickness}") if DEBUG
+                puts("Panel:#{definition} Width:#{width} Height: #{height} Thickness: #{thickness}") if DEBUG
                 if (width <= 96)
                     if (width <= 96) && (width > 48)
                         blank_width = "8"
@@ -170,7 +169,7 @@ module TLH_Structures_LLC
                     blank_height = ([result.first*2+roundup,6].max).to_s
                 end # if
 
-                puts("Blank: #{definition_name} Width: #{blank_width} x #{blank_height}") if DEBUG
+                puts("Blank: #{definition} Width: #{blank_width} x #{blank_height}") if DEBUG
                 return blank_width + " x " + blank_height
             end # blank
             #------------------------------------------------------
@@ -218,16 +217,16 @@ module TLH_Structures_LLC
                 } # select
                 foam_area = 0
                 face_count = 0
-                puts("Faces on #{definition_name}: #{faces.count}") if DEBUG
+                puts("Faces on #{definition}: #{faces.count}") if DEBUG
                 faces.each {|face|
-                    puts("[#{face_count}]Panel: #{definition_name} Attribute: #{face.get_attribute(SIP_DICTIONARY,TYPE)}") if DEBUG
-                    puts("[#{face_count}]Panel: #{definition_name} Foam Area: #{face.area}") if DEBUG
+                    puts("[#{face_count}]Panel: #{definition} Attribute: #{face.get_attribute(SIP_DICTIONARY,TYPE)}") if DEBUG
+                    puts("[#{face_count}]Panel: #{definition} Foam Area: #{face.area}") if DEBUG
                     foam_area += face.area
                     face_count += 1
                 } # each
                 puts("Foam Area: #{SIP_SEAL_BEADS*foam_area/thickness/12}")  if DEBUG
                 return_value = SIP_tools.roundup(SIP_SEAL_BEADS*foam_area/thickness/12/SIP_SEAL_LENGTH,0)
-                puts("SIP Seal per Panel: #{return_value}:#{definition_name}")  if DEBUG
+                puts("SIP Seal per Panel: #{return_value}:#{definition}")  if DEBUG
                 return return_value
             end # sip_seal
         end # SIP_panel

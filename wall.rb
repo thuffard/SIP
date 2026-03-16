@@ -3,7 +3,7 @@ module TLH_Structures_LLC
         # SIP_wall class used to draw eave walls
         class SIP_wall < SIP_object
             attr_reader :exterior_layer, :interior_layer
-            def post_initialize(**opts)
+            def post_initialize(opts) # **
                 @exterior_layer = opts[:exterior_layer] || default_exterior_layer
                 @interior_layer = opts[:interior_layer] || default_interior_layer
                 @definition = opts[:definition] || default_definition
@@ -109,70 +109,69 @@ module TLH_Structures_LLC
                 @interior_layer = layer_name
             end #interior_layer=
             #------------------------------------------------------
-            def fill_with_panels!
+            def fill_with_panels!(default_panel_width)
                 #add SIP panels
-                if height <= EIGHT_FOOT_PANEL
-                    vSIP_width = TWENTY_FOUR_FOOT_PANEL
-                    vSIP_spacing = TWENTY_FOUR_FOOT_PANEL+GAP
-                elsif
-                    vSIP_width = EIGHT_FOOT_PANEL
-                    vSIP_spacing = STANDARD_SPACING
+                puts("Default Panel Width: #{default_panel_width}")
+                if default_panel_width == "8ft"
+                    if height <= EIGHT_FOOT_PANEL
+                        vSIP_width = TWENTY_FOUR_FOOT_PANEL
+                        vSIP_spacing = TWENTY_FOUR_FOOT_PANEL+GAP
+                        number_of_vert_chases = 6
+                    else
+                        vSIP_width = EIGHT_FOOT_PANEL
+                        vSIP_spacing = STANDARD_SPACING
+                        number_of_vert_chases = 2
+                    end # if
+                    default_chase_spacing = 48
+                else
+                    vSIP_width = FOUR_FOOT_PANEL
+                    vSIP_spacing = FOUR_FOOT_PANEL + GAP
+                    default_chase_spacing = 24
+                    number_of_vert_chases = 1
                 end # if
                 denom = (vSIP_spacing)/12
                 number_of_panels = SIP_tools.panels_in(width/12,denom)
                 whole_panels = number_of_panels[0]
-                fractional_panel = number_of_panels[1]
+                fractional_panel = number_of_panels[1] # panel width in feet
                 if fractional_panel < FRACTIONAL_MIN
                     fractional_panel = 0
                 end # if
-                panel_number = 0                
+                panel_number = 0
+                # insert the first whole panel with chases and spline                
                 if whole_panels > 0 then
                     #add panel
                     panel = SIP_builder.insert_object(SIP_panel,"SIP",vSIP_width,height,thickness,0,0,0,0,0,0,entities_in_object)
 
-                    # add vertical echases @ 4' OC starting a 2' from edge
-                    number_of_vert_chases = vSIP_width/48
+                    # add vertical echases starting a 2' from edge
                     chase_count = 0
                     while chase_count < number_of_vert_chases
-                        center = Geom::Point3d.new(chase_count*48+CHASE_V1_OFFSET,thickness/2,0)
+                        center = Geom::Point3d.new(chase_count*default_chase_spacing+CHASE_V1_OFFSET,thickness/2,0)
                         chase = SIP_echase.new(center:center,family:entities_in_object,length:-height,orientation:VERTICAL,type:"Vertical Chase")
                         chase_count += 1
                     end # while
                     #add block splines
                     lumber = SIP_builder.insert_object(SIP_bs,"Wall Spline",height-2*TWO_BY_THICKNESS,BS_THICKNESS,thickness-1,vSIP_spacing+BS_OFFSET,SKIN_THICKNESS,TWO_BY_THICKNESS,0,270,0,entities_in_object)
-
                     panel_number += 1
                 end # if
+                #insert subsequent whole panels with chases and splines
                 while panel_number < whole_panels
                     #add  panel
                     new_panel = SIP_builder.add_panel_next_to_current(panel,"Right",vSIP_width)
                     panel = new_panel
 
-                    # add vertical echases @ 4' OC starting a 2' from edge
-                    number_of_vert_chases = vSIP_width/48
+                    # add vertical echases starting a 2' from edge
                     chase_count = 0
                     while chase_count < number_of_vert_chases
-                        center = Geom::Point3d.new(panel_number*STANDARD_SPACING+chase_count*48+CHASE_V1_OFFSET,thickness/2,0)
+                        center = Geom::Point3d.new(panel_number*vSIP_spacing+chase_count*default_chase_spacing+CHASE_V1_OFFSET,thickness/2,0)
                         chase = SIP_echase.new(center:center,family:entities_in_object,length:-height,orientation:VERTICAL,type:"Vertical Chase")
                         chase_count += 1
                     end # while
 
-                    #add splines
-=begin
-                    case SPLINE_TYPE
-                    when KS_SPLINE 
-                        lumber = SIP_builder.insert_object(SIP_ks,"Wall Spline",96,KS_WIDTH,KS_THICKNESS,1.5625,SKIN_THICKNESS,1.5,0,270,0,entities_in_object)
-                        lumber = SIP_builder.insert_object(SIP_ks,"Wall Spline",96,KS_WIDTH,KS_THICKNESS,1.5625,4.5-SKIN_THICKNESS- KS_THICKNESS,1.5,0,270,0,entities_in_object)
-                    when 1
-=end
-                        lumber = SIP_builder.insert_object(SIP_bs,"Wall Spline",height-2*TWO_BY_THICKNESS,BS_THICKNESS,thickness-1,((panel_number+1)*vSIP_spacing)+BS_OFFSET,SKIN_THICKNESS,TWO_BY_THICKNESS,0,270,0,entities_in_object)                        
-=begin
-                    else
-                        
-                    end # case
-=end
+                    lumber = SIP_builder.insert_object(SIP_bs,"Wall Spline",height-2*TWO_BY_THICKNESS,BS_THICKNESS,thickness-1,((panel_number+1)*vSIP_spacing)+BS_OFFSET,SKIN_THICKNESS,TWO_BY_THICKNESS,0,270,0,entities_in_object)
                     panel_number +=1
                 end # while
+
+                # insert last fractional panel and chases 
                 if fractional_panel >= FRACTIONAL_MIN
                     if whole_panels > 0
                         panel = SIP_builder.add_panel_next_to_current(panel,"Right",fractional_panel*12)
@@ -180,19 +179,13 @@ module TLH_Structures_LLC
                         panel = SIP_builder.insert_object(SIP_panel,"SIP",fractional_panel*12,height,thickness,0,0,0,0,0,0,entities_in_object)
                     end # if
                     # add vertical echase in middle of fractional panels
-                    number_of_vert_chases = (fractional_panel*12-48).divmod(48).first+1
+                    number_of_vert_chases = panel.width.divmod(default_chase_spacing).first
                     puts("Number of vertical chases: #{number_of_vert_chases}")
                     chase_count = 0
-                    if number_of_vert_chases > 1
-                        chase_spacing = ((fractional_panel*12-48)/(number_of_vert_chases-1))
-                        initial_offset = CHASE_V1_OFFSET
-                    else
-                        chase_spacing = 0
-                        initial_offset = panel.width/2
-                    end # if
-                    puts("Chase spacing: #{chase_spacing}")
+                    initial_offset = panel.width/(number_of_vert_chases + 1)
+                    chase_spacing = initial_offset
                     while chase_count < number_of_vert_chases
-                        center = Geom::Point3d.new(panel_number*vSIP_width+initial_offset+chase_count*chase_spacing,thickness/2,0)
+                        center = Geom::Point3d.new(panel_number*vSIP_spacing+initial_offset+chase_count*chase_spacing,thickness/2,0)
                         chase = SIP_echase.new(center:center,family:entities_in_object,length:-height,orientation:VERTICAL,type:"Vertical Chase")
                         chase_count += 1
                     end # while

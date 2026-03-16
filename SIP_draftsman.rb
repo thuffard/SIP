@@ -421,7 +421,7 @@ module TLH_Structures_LLC
                 selections.each {|entity|
                     if entity.is_a?(Sketchup::ComponentInstance)
                         case entity.name 
-                            when "Wall MOS","Eave Wall","Gable Wall","Solid Core Eave Wall","Solid Core Gable Wall","Stick Gable Wall"
+                            when "Wall MOS","Eave Wall","Gable Wall","Solid Core Eave Wall","Solid Core Gable Wall","Stick Gable Wall","Stick Wall"
                                 walls_count += 1
                                 walls = entity.definition.entities
                                 walls.each {|new_object|
@@ -438,7 +438,7 @@ module TLH_Structures_LLC
                                                 panel_totals[item] = panel_totals[item] + panel.area
 
                                                 item = "Wall Panel," + core_thickness + " x " + panel.blank
-                                                puts("#{panel.definition_name} #{panel.blank}")
+                                                # puts("#{panel.definition_name} #{panel.blank}")
                                                 panel_count[item] += 1
                                                 sip_seal += panel.sip_seal
                                                 sip_tape += panel.sip_tape
@@ -497,14 +497,15 @@ module TLH_Structures_LLC
 
                                             item = "Roof Panel," + core_thickness + " x " + panel.blank
                                             panel_count[item] += 1
+                                            puts("Panel: #{panel.definition}")
                                             sip_seal += panel.sip_seal
                                             sip_tape += panel.sip_tape
                                         when "SC2x","PC2x"                                        
                                             lumber = SIP_2x.new(object:new_object)
-                                            puts("Lumber: #{lumber.definition_name}") if DEBUG
+                                            puts("Lumber: #{lumber.definition}") if DEBUG
                                             item = lumber.beveled? + lumber.purchase_type
                                             if lumber.thickness > 9.25
-                                                puts("Thick lumber: #{lumber.definition_name}:#{lumber.thickness.inch.to_s}:#{lumber.purchase_type}") if DEBUG
+                                                puts("Thick lumber: #{lumber.definition}:#{lumber.thickness.inch.to_s}:#{lumber.purchase_type}") if DEBUG
                                             end # if
                                             two_bys[item] = two_bys[item] + lumber.purchase_length
                                         when "BS"

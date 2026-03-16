@@ -3,6 +3,10 @@ module TLH_Structures_LLC
         # General methods
         module SIP_tools
             #------------------------------------------------------
+            def self.print_point(point)
+                puts("Point: (#{point.x},#{point.y},#{point.z})")
+            end #print_point
+            #------------------------------------------------------
             def self.array_of_vertexes_to_array_of_array_points(array_of_points)
                 count = 0
                 array_of_array_points = []
@@ -1079,6 +1083,8 @@ module TLH_Structures_LLC
             #------------------------------------------------------
             # returns the hypot length given a pitch and an adjacent length
             def self.pitch_hypot(pitch,length)
+                puts("Pitch: #{pitch}") if DEBUG
+                puts("Length: #{length}") if DEBUG
                 pitch_hypot = (Math::hypot(12,pitch)/12) * length
 
                 return pitch_hypot                    

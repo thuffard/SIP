@@ -2,8 +2,7 @@ module TLH_Structures_LLC
     module SIP_structures
         #SIP_ks class represents all block splines in the model
         class SIP_ks < SIP_object
-            attr_reader #layer:
-            def post_initialize(**opts)
+            def post_initialize(opts) # **
                 @layer = opts[:layer] || default_layer
                 @definition = opts[:definition] || default_definition
             end # post_initialize
@@ -86,7 +85,7 @@ module TLH_Structures_LLC
                 pt_count = 0
                 pts2 = []
                 pts.each {|point|
-                    pts2[pt_count] = [point[0],point[1]+KS_THICKNESS,point[2]]
+                    pts2[pt_count] = [point[0],point[1]+ks_thickness,point[2]] #KS_THICKNESS
                     pt_count +=1
                 } # while
                 face = entities_in_object.add_face pts2

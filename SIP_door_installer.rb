@@ -47,7 +47,7 @@ module TLH_Structures_LLC
 
                                 # add door opening to wall face
                                 door = SIP_builder.insert_object(SIP_door,structure_type,ro_width, ro_height,wall.thickness,center_line-ro_width/2,0,header_height-ro_height,0,0,0,wall.entities_in_object)
-                                puts("Rough Opening #{door.ro}")
+                                puts("Rough Opening #{door.ro}") if DEBUG
                                 
                                 # add structure               
                                 case structure_type

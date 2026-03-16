@@ -2,9 +2,11 @@ module TLH_Structures_LLC
     module SIP_structures
         # SIP_object base class
         class SIP_object
-            attr_reader :type,:layer,:family,:object,:definition
+            attr_reader :type,:layer,:family,:definition,:parent
+            attr_accessor :object
             #------------------------------------------------------
             def initialize(**opts)
+                puts("Opts in Object: #{opts}") if DEBUG
                 @type = opts[:type] #|| default_type
                 @layer = opts[:layer] || default_layer
                 @definition = opts[:definition]
@@ -49,13 +51,9 @@ module TLH_Structures_LLC
                 return new
             end # copy          
             #------------------------------------------------------
-            def post_initialize(opts)
-                nil
-            end # post_initialize
-            #------------------------------------------------------
-            def parent
-                @parent
-            end # parent
+            # def post_initialize(opts)
+            #     nil
+            # end # post_initialize
             #------------------------------------------------------
             def default_parent
 
@@ -72,10 +70,6 @@ module TLH_Structures_LLC
                 return @parent
             end # default_parent
             #------------------------------------------------------
-            def family
-                @family
-            end # family
-            #------------------------------------------------------
             def default_family
                     model = Sketchup.active_model
                     @family = model.active_entities
@@ -85,10 +79,6 @@ module TLH_Structures_LLC
                 "Object"
             end # default_type
             #------------------------------------------------------
-            def type
-                @type
-            end # type
-            #------------------------------------------------------
             def definition
                 @definition
             end # definition
@@ -96,22 +86,6 @@ module TLH_Structures_LLC
             def default_layer
                 "Layer0"
             end # default_type
-            #------------------------------------------------------
-            def layer
-                @layer
-            end # layer
-            #------------------------------------------------------
-            def object=(object)
-                @object = object
-            end # object
-            #------------------------------------------------------
-            def object
-                @object
-            end # object
-            #------------------------------------------------------
-            def definition_name
-                @object.definition.name
-            end # object
             #------------------------------------------------------
             def display_dictionaries
                 if @object.attribute_dictionaries.count == 0

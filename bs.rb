@@ -3,7 +3,7 @@ module TLH_Structures_LLC
         #SIP_bs class represents all block splines in the model
         class SIP_bs < SIP_object
             attr_reader #layer:
-            def post_initialize(**opts)
+            def post_initialize(opts) # **
                 @layer = opts[:layer] || default_layer
                 @definition = opts[:definition] || default_definition
             end # post_initialize

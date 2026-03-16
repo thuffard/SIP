@@ -1,11 +1,17 @@
 # Copyright 2018 TLH Structures LLC
 # Licensed under TLH Structures LLC
 
+#$LOAD_PATH << '/usr/local/lib/ruby/gems/3.2.0/gems/roo-2.10.0/lib'
+
 require 'sketchup.rb'
 require 'enumerator'
+require 'csv'
+#require 'roo'
 
 # constants
 require 'SIP/SIP_constants.rb'
+# UI adapter (decouples designer from concrete SketchUp UI calls)
+require 'SIP/SIP_ui.rb'
 # base class
 require 'SIP/SIP_object.rb'
 # sub classes of base class
@@ -28,6 +34,7 @@ require 'SIP/solidcore.rb'
 require 'SIP/solidcore_gable.rb'
 require 'SIP/Stick_Gable.rb'
 # modules
+require 'SIP/SIP_automate.rb'
 require 'SIP/SIP_tools.rb'
 require 'SIP/SIP_builder.rb'
 require 'SIP/SIP_designer.rb'
@@ -64,7 +71,6 @@ module TLH_Structures_LLC
                 # show Ruby Console during debug
                 SKETCHUP_CONSOLE.show
                 # setup SIP Structures plugin menu
-                
 
                 plugins_menu = UI.menu("Plugins")
                 menu = plugins_menu.add_submenu("New SIP Structures")
@@ -135,6 +141,9 @@ module TLH_Structures_LLC
                 menu.add_item("Add Stick Gable Wall") {
                     SIP_designer.new_stick_gable_wall_dialog
                 }
+                menu.add_item("Add Stick Wall") {
+                    SIP_designer.new_stick_wall_dialog
+                }
                 menu.add_item("Bevel Object") {
                     SIP_carpenter.bevel_object
                 }
@@ -152,6 +161,9 @@ module TLH_Structures_LLC
                 }
                 menu.add_item("Test") {
                     SIP_designer.test_dialog
+                }
+                menu.add_item("Automate") {
+                    SIP_automate.import
                 }
                 file_loaded(__FILE__)
             end # unless

@@ -3,7 +3,7 @@ module TLH_Structures_LLC
         # SIP_floor class represents the floors in the model
         class SIP_floor < SIP_object
             attr_reader :exterior_layer,:interior_layer,:corners,:floor_thickness
-            def post_initialize(**opts)
+            def post_initialize(opts) # **
                 @exterior_layer = opts[:exterior_layer] || default_exterior_layer
                 @interior_layer = opts[:interior_layer] || default_interior_layer
                 @definition = opts[:definition] || default_definition
@@ -119,7 +119,6 @@ module TLH_Structures_LLC
             end #interior_layer=
             #------------------------------------------------------
             def add_faces
-
                 corner_points = corners
                 puts("Width: #{width}")
                 height = corner_points[0].distance(corner_points[1])
@@ -129,7 +128,7 @@ module TLH_Structures_LLC
                     # add floor top
                     floor_top_pts = []
 
-                    floor_top_pts[0] = [0,0,]
+                    floor_top_pts[0] = [0,0,0]
                     floor_top_pts[1] = [0,height,0]
                     floor_top_pts[2] = [width,height,0]
                     floor_top_pts[3] = [width,0,0]
@@ -159,6 +158,7 @@ module TLH_Structures_LLC
                     pts[1] = floor_top_pts[1]
                     pts[2] = floor_bottom_pts[1]
                     pts[3] = floor_bottom_pts[0]
+                    puts("Points: #{pts}")
                     face = entities_in_object.add_face pts
                     face.set_attribute SIP_DICTIONARY, TYPE, "side"
                     face.layer = SIP_tools.add_layer("1 - Floors")

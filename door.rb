@@ -4,7 +4,7 @@ module TLH_Structures_LLC
         class SIP_door < SIP_object
             attr_reader #layer:
             #------------------------------------------------------
-            def post_initialize(**opts)
+            def post_initialize(opts) # **
                 @layer = opts[:layer] || default_layer
                 @definition = opts[:definition] || default_definition
             end # post_initialize
@@ -26,6 +26,9 @@ module TLH_Structures_LLC
                 pts[1] = [length,0,0]
                 pts[2] = [length,0,thickness]
                 pts[3] = [0,0,thickness]
+                pts.each do |point|
+                    SIP_tools.print_point(point)
+                end # do
                 face = entities_in_object.add_face pts
                 face.set_attribute SIP_DICTIONARY, TYPE, DOOR_WINDOW_SIDE_NAMES[5]
                 SIP_painter.add_materials(face,"window or door",true)

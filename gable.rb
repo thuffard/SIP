@@ -3,7 +3,7 @@ module TLH_Structures_LLC
         # SIP_gable class represent gable end walls
         class SIP_gable < SIP_object
             attr_reader :exterior_layer,:interior_layer,:rake,:pitch
-            def post_initialize(**opts)
+            def post_initialize(opts) # **
                 @exterior_layer = opts[:exterior_layer] || default_exterior_layer
                 @interior_layer = opts[:interior_layer] || default_interior_layer
                 @definition = opts[:definition] || default_definition
