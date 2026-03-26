@@ -2,12 +2,10 @@ module TLH_Structures_LLC
     module SIP_structures
         # SIP_gable class represent gable end walls
         class SIP_gable < SIP_object
-            attr_reader :exterior_layer,:interior_layer,:rake,:pitch
-            def post_initialize(opts) # **
-                @exterior_layer = opts[:exterior_layer] || default_exterior_layer
-                @interior_layer = opts[:interior_layer] || default_interior_layer
-                @definition = opts[:definition] || default_definition
-                @type = opts[:type] || default_type
+            attr_accessor :rake, :pitch
+            #------------------------------------------------------
+            def post_initialize(opts)
+                super(opts)
                 @rake = opts[:rake] || default_rake
                 @pitch = opts[:pitch] || default_pitch
             end # post_initialize
@@ -22,7 +20,7 @@ module TLH_Structures_LLC
             #------------------------------------------------------
             def default_type
                 "Gable Wall"
-            end # default_definition
+            end # default_type
             #------------------------------------------------------
             def default_rake
                 raise NotImplementedError
@@ -32,162 +30,10 @@ module TLH_Structures_LLC
                 raise NotImplementedError
             end # default_pitch
             #------------------------------------------------------
-            def default_exterior_layer
-                @exterior_layer = "1 - Walls - Exterior"
-            end # default_exterior_layer
-            #------------------------------------------------------
-            def default_interior_layer
-                @interior_layer = "1 - Walls - Interior"
-            end # default_interior_layer
-            #------------------------------------------------------
-            def exterior_layer
-                @exterior_layer
-            end # exterior_layer
-            #------------------------------------------------------
-            def exterior_layer=(layer_name)
-                @exterior_layer = layer_name
-            end # exterior_layer=
-            #------------------------------------------------------
-            def interior_layer
-                @interior_layer
-            end # interior_layer
-            #------------------------------------------------------
-            def interior_layer=(layer_name)
-                @interior_layer = layer_name
-            end #interior_layer=
-            #------------------------------------------------------
-            def rake
-                @rake
-            end # rake
-            #------------------------------------------------------
-            def rake=(label)
-                @rake = label
-            end # rake
-            #------------------------------------------------------
-            def pitch
-                @pitch
-            end # pitch
-            #------------------------------------------------------
-            def pitch=(number)
-                @pitch=number
-            end # pitch=
-            #------------------------------------------------------ 
-            def add_faces(width,height,thickness)
-                #add exterior face
-                pts = []
-                pts[0] = [0,0,0]
-                pts[1] = [width,0,0]
-                if rake == "Right"
-                    if height == 0.0
-                        pts[2] = [width,0,height+(width*pitch/12)]
-                    else
-                        pts[2] = [width,0,height+(width*pitch/12)]
-                        pts[3] = [0,0,height]
-                    end #if
-                elsif
-                    if height == 0.0
-                        pts[2] = [0,0,height+(width*pitch/12)]
-                    else
-                        pts[2] = [width,0,height]
-                        pts[3] = [0,0,height+(width*pitch/12)]
-                    end # if
-                end # if
-                face = entities_in_object.add_face pts
-                face.set_attribute SIP_DICTIONARY, TYPE, "exterior"
-                face.layer = SIP_tools.add_layer("1 - Walls - Exterior")
-                SIP_painter.add_materials(face,"ex_wall",true)
-                
-                #add interior walls
-                pts[0] = [0,thickness,0]
-                pts[1] = [width,thickness,0]
-                if rake == "Right"
-                    if height == 0.0
-                        pts[2] = [width,thickness,height+(width*pitch/12)]
-                    else
-                        pts[2] = [width,thickness,height+(width*pitch/12)]
-                        pts[3] = [0,thickness,height]
-                    end # if
-                elsif
-                    if height == 0.0
-                        pts[2] = [0,thickness,height+(width*pitch/12)]
-                    else
-                        pts[2] = [width,thickness,height]
-                        pts[3] = [0,thickness,height+(width*pitch/12)]
-                    end # if
-                end # if
-                face = entities_in_object.add_face pts
-                face.set_attribute SIP_DICTIONARY, TYPE, "interior"
-                face.layer = SIP_tools.add_layer("1 - Walls - Interior")
-                SIP_painter.add_materials(face,"in_wall",true)
-                
-                #add side right
-                if rake == "Right"
-                    pts[0] = [width,0,0]
-                    pts[1] = [width,thickness,0]
-                    pts[2] = [width,thickness,height+(width*pitch/12)]
-                    pts[3] = [width,0,height+(width*pitch/12)]
-                    face = entities_in_object.add_face pts
-                    face.set_attribute SIP_DICTIONARY, TYPE, "right side"
-                    face.layer = SIP_tools.add_layer("1 - Walls - Sides")
-                    SIP_painter.add_materials(face,"side_wall",true)
-                elsif height > 0
-                    pts[0] = [width,0,0]
-                    pts[1] = [width,thickness,0]
-                    pts[2] = [width,thickness,height]
-                    pts[3] = [width,0,height]
-                    face = entities_in_object.add_face pts
-                    face.set_attribute SIP_DICTIONARY, TYPE, "right side"
-                    face.layer = SIP_tools.add_layer("1 - Walls - Sides")
-                    SIP_painter.add_materials(face,"side_wall",true)
-                end # if
-
-                #add side left
-                if rake == "Left"
-                    pts[0] = [0,0,0]
-                    pts[1] = [0,thickness,0]
-                    pts[2] = [0,thickness,height+(width*pitch/12)]
-                    pts[3] = [0,0,height+(width*pitch/12)]
-                    face = entities_in_object.add_face pts
-                    face.set_attribute SIP_DICTIONARY, TYPE, "left side"
-                    face.layer = SIP_tools.add_layer("1 - Walls - Sides")
-                    SIP_painter.add_materials(face,"side_wall",true)
-                elsif height > 0.0
-                    pts[0] = [0,0,0]
-                    pts[1] = [0,thickness,0]
-                    pts[2] = [0,thickness,height]
-                    pts[3] = [0,0,height]
-                    face = entities_in_object.add_face pts
-                    face.set_attribute SIP_DICTIONARY, TYPE, "left side"
-                    face.layer = SIP_tools.add_layer("1 - Walls - Sides")
-                    SIP_painter.add_materials(face,"side_wall",true)
-                end # if
-                
-                #add top
-                if rake == "Right"
-                    pts[0] = [0,0,height]
-                    pts[1] = [0,thickness,height]
-                    pts[2] = [width,thickness,height+(width*pitch/12)]
-                    pts[3] = [width,0,height+(width*pitch/12)]
-                elsif 
-                    pts[0] = [0,0,height+(width*pitch/12)]
-                    pts[1] = [0,thickness,height+(width*pitch/12)]
-                    pts[2] = [width,thickness,height]
-                    pts[3] = [width,0,height]
-                end
-                face = entities_in_object.add_face pts
-                face.set_attribute SIP_DICTIONARY, TYPE, "top"
-                face.layer = SIP_tools.add_layer("1 - Walls - Sides")
-                SIP_painter.add_materials(face,"side_wall",true)
-                
-                #add bottom
-                pts[0] = [0,0,0]
-                pts[1] = [0,thickness,0]
-                pts[2] = [width,thickness,0]
-                pts[3] = [width,0,0]
-                face = entities_in_object.add_face pts
-                face.set_attribute SIP_DICTIONARY, TYPE, "bottom"
-                face.layer = SIP_tools.add_layer("1 - Walls - Sides")
-                SIP_painter.add_materials(face,"side_wall",true)
+            def add_faces(width, height, thickness)
+                draw_gable_faces(width, height, thickness, rake, pitch,
+                    "1 - Walls - Exterior", "ex_wall",
+                    "1 - Walls - Interior", "in_wall")
             end # add_faces
             #------------------------------------------------------
             def fill_with_panels!
@@ -340,10 +186,7 @@ module TLH_Structures_LLC
                 end #if
 
                 # add horizontal echases
-                center = Geom::Point3d.new(0,thickness/2,CHASE_OUTLET_HEIGHT)
-                chase = SIP_echase.new(center:center,family:entities_in_object,length:width,orientation:HORIZONTAL,type:"Horizontal Chase")
-                center = Geom::Point3d.new(0,thickness/2,CHASE_SWITCH_HEIGHT)
-                chase = SIP_echase.new(center:center,family:entities_in_object,length:width,orientation:HORIZONTAL,type:"Horizontal Chase")
+                add_horizontal_chases(width, thickness)
             end # fill_with_panels
             #------------------------------------------------------
             def add_bottom_plate!

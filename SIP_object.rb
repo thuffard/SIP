@@ -4,6 +4,8 @@ module TLH_Structures_LLC
         class SIP_object
             attr_reader :type,:layer,:family,:definition,:parent
             attr_accessor :object
+            # Shared across all wall-type subclasses; overridden per class where needed.
+            attr_accessor :exterior_layer, :interior_layer
             #------------------------------------------------------
             def initialize(**opts)
                 puts("Opts in Object: #{opts}") if DEBUG
@@ -51,9 +53,23 @@ module TLH_Structures_LLC
                 return new
             end # copy          
             #------------------------------------------------------
-            # def post_initialize(opts)
-            #     nil
-            # end # post_initialize
+            # Base post_initialize for wall-type objects.
+            # Sets exterior/interior layer, definition, and type from opts with defaults.
+            # Gable subclasses call super(opts) then add rake/pitch.
+            def post_initialize(opts)
+                @exterior_layer = opts[:exterior_layer] || default_exterior_layer
+                @interior_layer = opts[:interior_layer] || default_interior_layer
+                @definition = opts[:definition] || default_definition
+                @type = opts[:type] || default_type
+            end # post_initialize
+            #------------------------------------------------------
+            def default_exterior_layer
+                "1 - Walls - Exterior"
+            end # default_exterior_layer
+            #------------------------------------------------------
+            def default_interior_layer
+                "1 - Walls - Interior"
+            end # default_interior_layer
             #------------------------------------------------------
             def default_parent
 
@@ -491,6 +507,97 @@ module TLH_Structures_LLC
                 puts("Height: #{height}") if DEBUG
                 self.display_dictionaries
             end #display_information
+            #------------------------------------------------------
+            # Stamp a single face, then assign its type attribute, layer, and material.
+            # Returns the created face.
+            def draw_face(pts, type, layer, material)
+                face = entities_in_object.add_face(pts)
+                face.set_attribute SIP_DICTIONARY, TYPE, type
+                face.layer = SIP_tools.add_layer(layer)
+                SIP_painter.add_materials(face, material, true)
+                face
+            end # draw_face
+            #------------------------------------------------------
+            # Draw the six faces of a rectangular (box) wall:
+            # exterior, interior, left side, right side, top, bottom.
+            def draw_rectangular_faces(width, height, thickness, ext_layer, ext_mat, int_layer, int_mat)
+                draw_face([[0,0,0],[width,0,0],[width,0,height],[0,0,height]],                   "exterior",   ext_layer, ext_mat)
+                draw_face([[0,thickness,0],[width,thickness,0],[width,thickness,height],[0,thickness,height]], "interior",   int_layer, int_mat)
+                draw_face([[width,0,0],[width,thickness,0],[width,thickness,height],[width,0,height]],         "left side",  "1 - Walls - Sides", "side_wall")
+                draw_face([[0,0,0],[0,thickness,0],[0,thickness,height],[0,0,height]],             "right side", "1 - Walls - Sides", "side_wall")
+                draw_face([[0,0,height],[0,thickness,height],[width,thickness,height],[width,0,height]],       "top",        "1 - Walls - Sides", "side_wall")
+                draw_face([[0,0,0],[0,thickness,0],[width,thickness,0],[width,0,0]],               "bottom",     "1 - Walls - Sides", "side_wall")
+            end # draw_rectangular_faces
+            #------------------------------------------------------
+            # Draw the faces of a gable (angled-top) wall.
+            # rake is "Right" or "Left"; pitch is rise-per-12 run (numeric).
+            # When height == 0.0, the wall is a pure triangle (no shoulder).
+            def draw_gable_faces(width, height, thickness, rake, pitch, ext_layer, ext_mat, int_layer, int_mat)
+                ridge_height = width * pitch / 12.0
+
+                # exterior face
+                ext_pts = [[0,0,0],[width,0,0]]
+                if rake == "Right"
+                    ext_pts << [width, 0, height + ridge_height]
+                    ext_pts << [0, 0, height] unless height == 0.0
+                else
+                    if height == 0.0
+                        ext_pts << [0, 0, ridge_height]
+                    else
+                        ext_pts << [width, 0, height]
+                        ext_pts << [0, 0, height + ridge_height]
+                    end
+                end
+                draw_face(ext_pts, "exterior", ext_layer, ext_mat)
+
+                # interior face — same shape, offset in Y by thickness
+                int_pts = [[0,thickness,0],[width,thickness,0]]
+                if rake == "Right"
+                    int_pts << [width, thickness, height + ridge_height]
+                    int_pts << [0, thickness, height] unless height == 0.0
+                else
+                    if height == 0.0
+                        int_pts << [0, thickness, ridge_height]
+                    else
+                        int_pts << [width, thickness, height]
+                        int_pts << [0, thickness, height + ridge_height]
+                    end
+                end
+                draw_face(int_pts, "interior", int_layer, int_mat)
+
+                # right side
+                if rake == "Right"
+                    draw_face([[width,0,0],[width,thickness,0],[width,thickness,height+ridge_height],[width,0,height+ridge_height]], "right side", "1 - Walls - Sides", "side_wall")
+                elsif height > 0
+                    draw_face([[width,0,0],[width,thickness,0],[width,thickness,height],[width,0,height]], "right side", "1 - Walls - Sides", "side_wall")
+                end
+
+                # left side
+                if rake == "Left"
+                    draw_face([[0,0,0],[0,thickness,0],[0,thickness,height+ridge_height],[0,0,height+ridge_height]], "left side", "1 - Walls - Sides", "side_wall")
+                elsif height > 0.0
+                    draw_face([[0,0,0],[0,thickness,0],[0,thickness,height],[0,0,height]], "left side", "1 - Walls - Sides", "side_wall")
+                end
+
+                # top (the angled rake face)
+                if rake == "Right"
+                    draw_face([[0,0,height],[0,thickness,height],[width,thickness,height+ridge_height],[width,0,height+ridge_height]], "top", "1 - Walls - Sides", "side_wall")
+                else
+                    draw_face([[0,0,height+ridge_height],[0,thickness,height+ridge_height],[width,thickness,height],[width,0,height]], "top", "1 - Walls - Sides", "side_wall")
+                end
+
+                # bottom
+                draw_face([[0,0,0],[0,thickness,0],[width,thickness,0],[width,0,0]], "bottom", "1 - Walls - Sides", "side_wall")
+            end # draw_gable_faces
+            #------------------------------------------------------
+            # Insert the two standard horizontal electrical chases
+            # (outlet height and switch height) spanning the full wall width.
+            def add_horizontal_chases(width, thickness)
+                center = Geom::Point3d.new(0, thickness/2, CHASE_OUTLET_HEIGHT)
+                SIP_echase.new(center: center, family: entities_in_object, length: width, orientation: HORIZONTAL, type: "Horizontal Chase")
+                center = Geom::Point3d.new(0, thickness/2, CHASE_SWITCH_HEIGHT)
+                SIP_echase.new(center: center, family: entities_in_object, length: width, orientation: HORIZONTAL, type: "Horizontal Chase")
+            end # add_horizontal_chases
         end # SIP_object
     end # SIP_structures
 end # TLH_Structures_LLC

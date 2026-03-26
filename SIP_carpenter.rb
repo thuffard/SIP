@@ -230,7 +230,7 @@ module TLH_Structures_LLC
                     stationary_panel_trans = stationary_panel.object.transformation
                     
                     where = self.relative_position(panel_to_edit,stationary_panel,stationary_panel.object.parent)
-                    puts("Panel to Edit [#{panel_to_edit.definition_name}] is #{where} of Stationary Panel #{stationary_panel.definition_name}") if DEBUG
+                    puts("Panel to Edit [#{panel_to_edit.definition_name}] is #{where} of Stationary Panel #{stationary_panel.definition_name}") #if DEBUG
 
                     case where
                         when "on left edge","outside"
@@ -270,6 +270,40 @@ module TLH_Structures_LLC
                                 face.pushpull(push)
                                 SIP_tools.stop_undo
                             end # if
+                        when "to the left"
+                            # panel_to_edit is fully to the left of stationary_panel with a gap;
+                            # expand panel_to_edit's right face to be GAP away from stationary_panel's left face
+                            panel_to_edit_pt = panel_to_edit.right_most.transform! panel_to_edit_trans
+                            stationary_panel_pt = stationary_panel.left_most.transform! stationary_panel_trans
+                            dist = Math.hypot(SIP_tools.x_distance_2pts(panel_to_edit_pt.to_a,stationary_panel_pt.to_a),SIP_tools.y_distance_2pts(panel_to_edit_pt.to_a,stationary_panel_pt.to_a))
+                            push = dist - GAP
+                            puts("Push (expand right): #{push.inch}")
+                            faces = panel_to_edit.entities_in_object.select {|entity| entity.get_attribute(SIP_DICTIONARY,TYPE) == "right side"}
+                            if faces.nil? || faces.empty?
+                                UI.messagebox("ERROR MESSAGE #{self}: THE PANEL #{panel_to_edit.object.definition_name} DOES NOT HAVE A 'right side' ATTRIBUTE.  PLEASE MAKE THE APPROPRIATE MODIFICATION TO THE PANEL.")
+                            else
+                                face = faces[0]
+                                SIP_tools.start_undo("Expand Panel",true)
+                                face.pushpull(push)
+                                SIP_tools.stop_undo
+                            end # if
+                        when "to the right"
+                            # panel_to_edit is fully to the right of stationary_panel with a gap;
+                            # expand panel_to_edit's left face to be GAP away from stationary_panel's right face
+                            panel_to_edit_pt = panel_to_edit.left_most.transform! panel_to_edit_trans
+                            stationary_panel_pt = stationary_panel.right_most.transform! stationary_panel_trans
+                            dist = Math.hypot(SIP_tools.x_distance_2pts(panel_to_edit_pt.to_a,stationary_panel_pt.to_a),SIP_tools.y_distance_2pts(panel_to_edit_pt.to_a,stationary_panel_pt.to_a))
+                            push = dist - GAP
+                            puts("Push (expand left): #{push.inch}")
+                            faces = panel_to_edit.entities_in_object.select {|entity| entity.get_attribute(SIP_DICTIONARY,TYPE) == "left side"}
+                            if faces.nil? || faces.empty?
+                                UI.messagebox("ERROR MESSAGE #{self}: THE PANEL #{panel_to_edit.object.definition_name} DOES NOT HAVE A 'left side' ATTRIBUTE.  PLEASE MAKE THE APPROPRIATE MODIFICATION TO THE PANEL.")
+                            else
+                                face = faces[0]
+                                SIP_tools.start_undo("Expand Panel",true)
+                                face.pushpull(push)
+                                SIP_tools.stop_undo
+                            end # if
                     end # case
                 end #if
             end #adjust_next_panel!
@@ -281,26 +315,26 @@ module TLH_Structures_LLC
                 first_left = first.left_most.transform! first.object.transformation
                 first_left = first_left.to_a
                 first_left_distance = Math.hypot(SIP_tools.x_distance_2pts(first_left,left_origin),SIP_tools.y_distance_2pts(first_left,left_origin))
-                puts("First Left Distance: #{first_left_distance.inch}") if DEBUG
+                puts("First Left Distance: #{first_left_distance.inch}") #if DEBUG
 
                 first_right = first.right_most.transform! first.object.transformation
                 first_right = first_right.to_a
                 first_right_distance = Math.hypot(SIP_tools.x_distance_2pts(first_right,left_origin),SIP_tools.y_distance_2pts(first_right,left_origin))
-                puts("First Right Distance: #{first_right_distance.inch}") if DEBUG
+                puts("First Right Distance: #{first_right_distance.inch}") #if DEBUG
 
                 second_left = second.left_most.transform! second.object.transformation
                 second_left = second_left.to_a
                 second_left_distance = Math.hypot(SIP_tools.x_distance_2pts(second_left,left_origin),SIP_tools.y_distance_2pts(second_left,left_origin))
-                puts("Second Left Distance: #{second_left_distance.inch}") if DEBUG
+                puts("Second Left Distance: #{second_left_distance.inch}") #if DEBUG
 
                 second_right = second.right_most.transform! second.object.transformation
                 second_right = second_right.to_a
                 second_right_distance = Math.hypot(SIP_tools.x_distance_2pts(second_right,left_origin),SIP_tools.y_distance_2pts(second_right,left_origin))
-                puts("Second Right Distance: #{second_right_distance.inch}") if DEBUG
+                puts("Second Right Distance: #{second_right_distance.inch}") #if DEBUG
 
-                # first is to the left of second
-                puts("FR[#{first_right_distance}]==SL[#{second_left_distance}] ->[#{(first_right_distance - second_left_distance).abs < MIN_TOLERANCE}]")
-                if (first_right_distance - second_left_distance).abs < MIN_TOLERANCE
+                # first is to the left of second (includes both touching and gap cases)
+                puts("FR[#{first_right_distance}]==SL[#{second_left_distance}] ->[#{first_right_distance < second_left_distance + MIN_TOLERANCE}]")
+                if first_right_distance < second_left_distance + MIN_TOLERANCE
                     return "to the left"
                 elsif first_left_distance >= second_right_distance
                     return "to the right"

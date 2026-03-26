@@ -495,6 +495,10 @@ module TLH_Structures_LLC
                             puts("LOST#{self}:firsts #{line1.first == line2.first} - last #{line1.last == line2.last} - first=last #{line1.first == line2.last} - last=first #{line1.last == line2.first}")
                         end #if
 
+                        if floor_points.count != 4
+                            SIP_ui.error("Could not determine floor corners from the selected edges. Please select exactly two adjacent floor edges.")
+                        else
+
                         count = 0
                         puts("Floor Points:")
                         floor_points.each {|point|
@@ -513,7 +517,8 @@ module TLH_Structures_LLC
 
                             # add floor
                             SIP_builder.draw_floor(floor_points,thickness,orientation)
-                        end # if
+                        end # if input
+                        end # if floor_points.count == 4
                     else
                         SIP_ui.error("Please choose edges on only two sides of a floor. #{array_of_points_on_line.count} sides were found. Each side must meet at a common corner.")
                     end # if
