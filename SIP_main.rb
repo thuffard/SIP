@@ -44,6 +44,8 @@ require 'SIP/SIP_carpenter.rb'
 require 'SIP/SIP_painter.rb'
 require 'SIP/SIP_draftsman.rb'
 require 'SIP/SIP_reload.rb'
+require 'SIP/SIP_nester.rb'
+
 
 #--------------------------------------
 module TLH_Structures_LLC
@@ -165,6 +167,12 @@ module TLH_Structures_LLC
                 menu.add_item("Automate") {
                     SIP_automate.import
                 }
+                menu.add_item("Generate SIP Nesting Layout") {
+                    TLH_Structures_LLC::SIP_structures::SIP_nester.run
+                }                
+                menu.add_item("Generate SIP Nesting Layout") {
+                    TLH_Structures_LLC::SIP_structures::SIP_engineering.run
+                }                
                 file_loaded(__FILE__)
             end # unless
         end # module SIP_structures

@@ -464,9 +464,9 @@ module TLH_Structures_LLC
                         elsif (line1.last == line2.first) && (line2.first.x == line2.last.x)
                             puts("FOUND CASE 10")
                             floor_points[0] = line1.first
-                            floor_points[1] = [line1.first.x,line2.last.y,line1.first.z]
+                            floor_points[1] = line1.last
                             floor_points[2] = line2.last
-                            floor_points[3] = line1.first
+                            floor_points[3] = [line1.first.x,line2.last.y,line1.first.z]
                         elsif (line1.first == line2.last) && (line2.first.x == line2.last.x)
                             puts("FOUND CASE 11")
                             floor_points[0] = line2.first
