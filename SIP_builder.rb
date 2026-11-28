@@ -307,6 +307,7 @@ module TLH_Structures_LLC
                 #wall.add_end_cap_right!
                 #wall.add_end_cap_left!
                 wall.fill_cheek_with_panels!
+                wall.add_cheek_lumber!
 
                 # no placing: the wall is built from the face's own points, so it is already where the face is
                 # (place_and_orient_wall needed a wall_line this method never had)

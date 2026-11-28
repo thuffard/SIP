@@ -164,6 +164,41 @@ module TLH_Structures_LLC
                 end # if
             end # fill_with_panels
             #------------------------------------------------------
+            # SC2x (SIP_2x) around the perimeter of a cheek wall, let into the foam between the skins like the
+            # other walls' plates: a bottom plate along the sloped bottom edge, a top plate along the sloped top
+            # edge (mitred where they meet at the back point), and an end cap on the vertical front edge between
+            # the plates. Each is TWO_BY_THICKNESS deep square to its edge. Same triangle as fill_cheek_with_panels!
+            # (one point at the left, the vertical front edge on the right).
+            def add_cheek_lumber!
+                return unless type == "Cheek Wall" && left_most.count == 1 && right_most.count == 2
+                apex = left_most.first
+                fb, ft = right_most.sort_by { |point| point.z }
+                t = TWO_BY_THICKNESS
+                center = Geom::Point3d.new((apex.x + fb.x + ft.x) / 3.0, apex.y, (apex.z + fb.z + ft.z) / 3.0)
+                # line parallel to p-q, t in toward the middle of the triangle
+                inner = lambda { |p, q|
+                    v = q - p
+                    n = Geom::Vector3d.new(-v.z, 0, v.x)
+                    n.normalize!
+                    n.reverse! if (center - p).dot(n) < 0
+                    [p.offset(n, t), v]
+                }
+                bottom, top, front = inner.call(fb, apex), inner.call(ft, apex), inner.call(fb, ft)
+                front_edge = [fb, ft - fb]
+                apex_in = Geom.intersect_line_line(bottom, top)
+                bottom_front = Geom.intersect_line_line(bottom, front_edge)
+                top_front = Geom.intersect_line_line(top, front_edge)
+                bottom_cap = Geom.intersect_line_line(bottom, front)
+                top_cap = Geom.intersect_line_line(top, front)
+                width = thickness - 2 * SKIN_THICKNESS
+                pieces = [["Bottom Plate", [fb, apex, apex_in, bottom_front]],
+                          ["Top Plate", [ft, top_front, apex_in, apex]],
+                          ["End Cap", [bottom_front, top_front, top_cap, bottom_cap]]]
+                pieces.each { |name, pts|
+                    SIP_builder.insert_object_with_points(SIP_2x, name, pts.map { |point| [point.x, point.y, point.z] }, width, 0, SKIN_THICKNESS, 0, 0, entities_in_object)
+                }
+            end # add_cheek_lumber!
+            #------------------------------------------------------
             def add_bottom_plate!
                 lumber = SIP_builder.insert_object(SIP_2x,"Bottom Plate",width,TWO_BY_THICKNESS,thickness-1,0,SKIN_THICKNESS,0,0,entities_in_object)
             end # add_bottom_plate
