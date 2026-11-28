@@ -2,24 +2,23 @@ module TLH_Structures_LLC
   module SIP_structures
     module SIP_engineering
       
-      # Simplified SIPA Transverse (Wind) and Axial (Crushing) Loads for OSB/EPS
-      # Format: { thickness => { "transverse" => { max_height_inches => max_psf }, "axial" => { max_height_inches => max_plf } } }
+      # Murus ESR-4696 Wall Panel Allowable Loads
+      # Transverse: Table 7 — Allowable Wall Uniform Transverse Loads (PSF), L/240 deflection limit
+      # Axial:      Table 9 — Allowable Axial Loads (PLF), lateral brace spacing = panel height
+      # Only 4-5/8", 6-1/2", and 8-1/4" are rated for wall use per ESR-4696 Table 7 footnote.
+      # Height keys are in inches (converted from Murus table feet values).
       SIPA_LOADS = {
-        4.5 => { 
-          "transverse" => { 96 => 28, 120 => 18, 144 => 12 },
-          "axial" => { 96 => 2400, 120 => 2000, 144 => 1500 }
+        4.625 => {
+          "transverse" => { 96 => 25, 120 => 20, 144 => 16, 168 => 14 },
+          "axial"      => { 96 => 3630, 120 => 3260, 144 => 2810 }
         },
-        6.5 => { 
-          "transverse" => { 96 => 42, 120 => 29, 144 => 20 },
-          "axial" => { 96 => 3200, 120 => 2800, 144 => 2200 }
+        6.5 => {
+          "transverse" => { 96 => 27, 120 => 21, 144 => 18, 168 => 15, 192 => 13, 216 => 12 },
+          "axial"      => { 96 => 4070, 120 => 3890, 144 => 3660, 168 => 3390, 192 => 3090, 216 => 2790 }
         },
         8.25 => {
-          "transverse" => { 120 => 40, 144 => 28, 216 => 14 },
-          "axial" => { 120 => 4000, 144 => 3500, 216 => 2000 }
-        },
-        10.25 => {
-          "transverse" => { 144 => 45, 216 => 22, 288 => 12 },
-          "axial" => { 144 => 4500, 216 => 3000, 288 => 1500 }
+          "transverse" => { 96 => 28, 120 => 23, 144 => 19, 168 => 16, 192 => 14, 216 => 12, 240 => 11 },
+          "axial"      => { 96 => 4240, 120 => 4130, 144 => 4000, 168 => 3830, 192 => 3640, 216 => 3430, 240 => 3190 }
         }
       }
 
@@ -28,7 +27,7 @@ module TLH_Structures_LLC
         
         # 1. UI Input Box for Local Environmental Data
         prompts = ["Wind Speed (MPH):", "Ground Snow Load (PSF):", "Supported Roof Span (ft):"]
-        defaults = [115.0, 40.0, 24.0]
+        defaults = [90.0, 40.0, 24.0]
         input = UI.inputbox(prompts, defaults, "Local Engineering Parameters")
         
         return unless input # Exit if the user clicks Cancel
@@ -48,8 +47,15 @@ module TLH_Structures_LLC
         axial_load_plf = total_roof_load_psf * tributary_width
 
         model.start_operation("Engineering Check", true)
-        
-        # 3. Find Panels (Using our recursive search from the Nester)
+
+        # 3. Clear results from any previous run
+        all_panels = []
+        extract_sips(model.active_entities, all_panels)
+        all_panels.each { |p| p[:instance].material = nil }
+
+        model.active_entities.grep(Sketchup::Text).each(&:erase!)
+
+        # 4. Find Panels (Using our recursive search from the Nester)
         source = model.selection.empty? ? model.active_entities : model.selection
         panels = []
         extract_sips(source, panels)
@@ -73,6 +79,10 @@ module TLH_Structures_LLC
           allowable_wind = 0
           allowable_axial = 0
 
+          sipa_thickness = SIPA_LOADS.keys.min_by { |k| (k - thickness).abs }
+          if SIPA_LOADS[sipa_thickness]
+            thickness = sipa_thickness
+          end
           if SIPA_LOADS[thickness]
             # Check Transverse (Wind)
             SIPA_LOADS[thickness]["transverse"].keys.sort.each do |max_h|
@@ -95,18 +105,36 @@ module TLH_Structures_LLC
 
           # 5. Visual Feedback
           if !passes_wind || !passes_axial
-            # Paint failing panel RED
             ent.material = "red"
             failing_panels += 1
-            
-            # Add a 3D Text Warning Label above the panel
-            failure_reason = "FAIL: "
-            failure_reason += "WIND (#{wind_load_psf.round} > #{allowable_wind} limit) " unless passes_wind
-            failure_reason += "AXIAL (#{axial_load_plf.round} > #{allowable_axial} limit)" unless passes_axial
-            
+
+            panel_id = ent.definition.description.to_s.strip
+            panel_id = ent.definition.name if panel_id.empty?
+
+            label  = "Panel: #{panel_id}\n"
+            label += "FAIL:"
+            label += " WIND (#{wind_load_psf.round} PSF > #{allowable_wind} PSF)" unless passes_wind
+            label += " AXIAL (#{axial_load_plf.round} PLF > #{allowable_axial} PLF)" unless passes_axial
+            label += "\n"
+
+            unless passes_wind
+              rec_t = recommend_thicker_for_wind(thickness, height, wind_load_psf)
+              max_h = max_height_for_wind(thickness, wind_load_psf)
+              label += "WIND FIX: use #{rec_t}\" panel" if rec_t
+              label += " OR reduce height to #{inches_to_feet_inches(max_h)}" if max_h
+              label += "\n"
+            end
+
+            unless passes_axial
+              rec_t = recommend_thicker_for_axial(thickness, height, axial_load_plf)
+              max_h = max_height_for_axial(thickness, axial_load_plf)
+              label += "AXIAL FIX: use #{rec_t}\" panel" if rec_t
+              label += " OR reduce height to #{inches_to_feet_inches(max_h)}" if max_h
+            end
+
             pt = ent.bounds.center
-            pt.z += (height / 2.0) + 10 # Place text 10 inches above the panel
-            model.active_entities.add_text(failure_reason, pt)
+            pt.z += (height / 2.0) + 10
+            model.active_entities.add_text(label, pt)
           else
             # Paint passing panels GREEN
             ent.material = "green"
@@ -125,31 +153,73 @@ module TLH_Structures_LLC
       end
 
       # -----------------------------------------------------------------------
+      # Recommendation Helpers
+      # -----------------------------------------------------------------------
+      def self.inches_to_feet_inches(inches)
+        ft = inches.to_i / 12
+        inch = inches.to_i % 12
+        "#{ft}'-#{inch}\""
+      end
+
+      # Next thicker standard panel that passes wind at this height; nil if none
+      def self.recommend_thicker_for_wind(thickness, height, wind_load_psf)
+        SIPA_LOADS.keys.sort.each do |t|
+          next if t <= thickness
+          SIPA_LOADS[t]["transverse"].keys.sort.each do |max_h|
+            return t if height <= max_h && wind_load_psf <= SIPA_LOADS[t]["transverse"][max_h]
+          end
+        end
+        nil
+      end
+
+      # Max allowable height for current thickness before wind fails; nil if already fails at smallest height
+      def self.max_height_for_wind(thickness, wind_load_psf)
+        return nil unless SIPA_LOADS[thickness]
+        result = nil
+        SIPA_LOADS[thickness]["transverse"].keys.sort.each do |max_h|
+          result = max_h if wind_load_psf <= SIPA_LOADS[thickness]["transverse"][max_h]
+        end
+        result
+      end
+
+      # Next thicker standard panel that passes axial load at this height; nil if none
+      def self.recommend_thicker_for_axial(thickness, height, axial_load_plf)
+        SIPA_LOADS.keys.sort.each do |t|
+          next if t <= thickness
+          SIPA_LOADS[t]["axial"].keys.sort.each do |max_h|
+            return t if height <= max_h && axial_load_plf <= SIPA_LOADS[t]["axial"][max_h]
+          end
+        end
+        nil
+      end
+
+      # Max allowable height for current thickness before axial fails; nil if already fails at smallest height
+      def self.max_height_for_axial(thickness, axial_load_plf)
+        return nil unless SIPA_LOADS[thickness]
+        result = nil
+        SIPA_LOADS[thickness]["axial"].keys.sort.each do |max_h|
+          result = max_h if axial_load_plf <= SIPA_LOADS[thickness]["axial"][max_h]
+        end
+        result
+      end
+
+      # -----------------------------------------------------------------------
       # Recursive Helper
       # -----------------------------------------------------------------------
       def self.extract_sips(entities_to_search, found_panels)
         entities_to_search.each do |ent|
-          if ent.is_a?(Sketchup::ComponentInstance) || ent.is_a?(Sketchup::Group)
-            
-            is_sip = false
-            if ent.is_a?(Sketchup::ComponentInstance) && ent.get_attribute("SIP_attributes", "TYPE") == "SIP"
-              is_sip = true
-            elsif ent.name.downcase.include?("sip") || (ent.is_a?(Sketchup::ComponentInstance) && ent.definition.name.downcase.include?("sip"))
-              is_sip = true
-            end
+          next unless ent.is_a?(Sketchup::ComponentInstance) || ent.is_a?(Sketchup::Group)
 
-            if is_sip
-              bounds = ent.is_a?(Sketchup::ComponentInstance) ? ent.definition.bounds : ent.bounds
-              found_panels << { 
-                instance: ent, 
-                thickness: bounds.depth.to_f, 
-                height: bounds.height.to_f 
-              }
-            else
-              children = ent.is_a?(Sketchup::Group) ? ent.entities : ent.definition.entities
-              extract_sips(children, found_panels)
-            end
-            
+          if ent.is_a?(Sketchup::ComponentInstance) && ent.name == "SIP"
+            sip = SIP_panel.new(object: ent)
+            found_panels << {
+              instance: ent,
+              thickness: sip.thickness.to_f,
+              height: sip.height.to_f
+            }
+          else
+            children = ent.is_a?(Sketchup::Group) ? ent.entities : ent.definition.entities
+            extract_sips(children, found_panels)
           end
         end
       end

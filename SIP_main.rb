@@ -32,7 +32,9 @@ require 'SIP/echase.rb'
 require 'SIP/takeoff_object.rb'
 require 'SIP/solidcore.rb'
 require 'SIP/solidcore_gable.rb'
-require 'SIP/Stick_Gable.rb'
+require 'SIP/Stick_gable.rb'
+require 'SIP/Stick_eave.rb'
+require 'SIP/floor.rb'
 # modules
 require 'SIP/SIP_automate.rb'
 require 'SIP/SIP_tools.rb'
@@ -45,6 +47,7 @@ require 'SIP/SIP_painter.rb'
 require 'SIP/SIP_draftsman.rb'
 require 'SIP/SIP_reload.rb'
 require 'SIP/SIP_nester.rb'
+require 'SIP/SIP_engineering.rb'
 
 
 #--------------------------------------
@@ -170,9 +173,9 @@ module TLH_Structures_LLC
                 menu.add_item("Generate SIP Nesting Layout") {
                     TLH_Structures_LLC::SIP_structures::SIP_nester.run
                 }                
-                menu.add_item("Generate SIP Nesting Layout") {
-                    TLH_Structures_LLC::SIP_structures::SIP_engineering.run
-                }                
+                menu.add_item("Run Engineering Check") {
+                    TLH_Structures_LLC::SIP_structures::SIP_engineering.run_check
+                }
                 file_loaded(__FILE__)
             end # unless
         end # module SIP_structures

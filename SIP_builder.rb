@@ -575,7 +575,7 @@ module TLH_Structures_LLC
                 new_object.rotate!(0,0,1,angle_in_degrees_z_plane.degrees,trans_pt)
 
                 return new_object
-            end # insert_roof_object
+            end # insert_floor_object
             #------------------------------------------------------
             def self.insert_floor_object_with_points(class_type,type,pts,thickness,x,y,z,angle_in_degrees_x_plane,angle_in_degrees_y_plane,angle_in_degrees_z_plane,entities_in_object)
                 if class_type == SIP_panel
