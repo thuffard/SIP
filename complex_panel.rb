@@ -3,7 +3,7 @@ module TLH_Structures_LLC
         # SIP_complex_panel class represents the SIPs in the model
         class SIP_complex_panel < SIP_object
             attr_reader #layer:
-            def post_initialize(**opts)
+            def post_initialize(opts) # called with a Hash by SIP_object#initialize
                 @layer = opts[:layer] || default_layer
                 @definition = opts[:definition] || default_definition
                 @type = opts[:type] || default_type

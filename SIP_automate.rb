@@ -53,7 +53,8 @@ module TLH_Structures_LLC
                     when "Eave Wall"
                         wall_line[0] = Geom::Point3d.new(x1,y1,z1)
                         wall_line[1] = Geom::Point3d.new(x2,y2,z2) 
-                        SIP_builder.draw_eave_wall(side_of_house,length,height,thickness,wall_line)
+                        panel_width = row['Panel Width'] || "8ft"   # draw_eave_wall's 6th argument (4ft|8ft)
+                        SIP_builder.draw_eave_wall(side_of_house,length,height,thickness,wall_line,panel_width)
                     when "Floor"
                         floor_points[0] = Geom::Point3d.new(x1,y1,z1)
                         floor_points[1] = Geom::Point3d.new(x1,y2,z1)
@@ -66,8 +67,9 @@ module TLH_Structures_LLC
                         roof_points[0] = Geom::Point3d.new(x2,y2,z1)
                         roof_points[3] = Geom::Point3d.new(x2,y1,z1)
                         selection = entities.add_face(roof_points)
-                        SIP_builder.draw_gable_roof(selection,thickness,0,wing,0,SQUARE_CUT,wing,SQUARE_CUT,VERTICAL)
-                        # SIP_builder.draw_gable_roof(selection,thickness,right_rake_overhang,left_rake_overhang,eave_overhang,eave_style,ridge_overhang,ridge_style,orientation) 
+                        roof_panel_width = row['Panel Width'] || "8ft"   # draw_gable_roof's 10th argument (4ft|8ft)
+                        SIP_builder.draw_gable_roof(selection,thickness,0,wing,0,SQUARE_CUT,wing,SQUARE_CUT,VERTICAL,roof_panel_width)
+                        # SIP_builder.draw_gable_roof(selection,thickness,right_rake_overhang,left_rake_overhang,eave_overhang,eave_style,ridge_overhang,ridge_style,orientation,default_panel_width) 
                         
                         # remove the roof face created above
                         entities_to_remove = [selection]

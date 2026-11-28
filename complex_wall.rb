@@ -3,7 +3,7 @@ module TLH_Structures_LLC
         # SIP_wall class used to walls
         class SIP_complex_wall < SIP_object
             attr_reader :exterior_layer,:interior_layer,:face
-            def post_initialize(**opts)
+            def post_initialize(opts) # called with a Hash by SIP_object#initialize
                 @face = opts[:face]
                 puts("Initializing face: #{@face}")
                 @exterior_layer = opts[:exterior_layer] || default_exterior_layer
@@ -154,8 +154,10 @@ module TLH_Structures_LLC
                 if type == "Cheek Wall"
                     if (left_most.count == 1) && (right_most.count == 2)
                         pts = face_pts
-                        puts("Left Most:(#{left_most.x.inch},#{left_most.y.inch},#{left_most.z.inch})")
-                        new_panel = SIP_builder.insert_object_with_points(SIP_complex_panel,"Cheek Wall",pts,thickness,left_most.x,left_most.y,left_most.z,0,entities_in_object)
+                        apex = left_most.first
+                        puts("Left Most:(#{apex.x.inch},#{apex.y.inch},#{apex.z.inch})") if DEBUG
+                        # face_pts are already in the wall's coordinates: insert the panel there, not moved again
+                        new_panel = SIP_builder.insert_object_with_points(SIP_complex_panel,"Cheek Wall",pts,thickness,0,0,0,0,entities_in_object)
                     else
                     end # if
                 else
