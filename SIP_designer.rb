@@ -669,6 +669,33 @@ module TLH_Structures_LLC
             end # new_gable_wall_dialog
 
             #------------------------------------------------------
+            # Whole gable wall from one selected face (both rakes in one wall; see SIP_builder.draw_gable_wall_from_face)
+            def self.new_whole_gable_wall_dialog
+                SKETCHUP_CONSOLE.clear
+                faces = SIP_tools.get_selection.grep(Sketchup::Face)
+                unless faces.count == 1
+                    SIP_ui.error("Please select one gable wall face (the outside face of the wall).")
+                    return
+                end # unless
+                face = faces.first
+                model = Sketchup.active_model
+                ensure_model_set(model)
+                t_list, t_str = wall_thickness_list(model)
+                prompts  = ["Wall Thickness:", "Outside of the Wall Is the Face's:", "Standard Panel Width:", "Lay Panels (seen from outside):", "Post @ Left", "Post @ Right"]
+                defaults = [t_str, "Front", "8ft", "Left", "No", "No"]
+                list     = [t_list.prompt, "Front|Back", "4ft|8ft", "Left|Right|Joint at apex|Centred on apex", "No|Yes", "No|Yes"]
+                input    = SIP_ui.inputbox(prompts, defaults, list, "Insert SIP Whole Gable Wall")
+                return if input == false
+                begin
+                    wall = SIP_builder.draw_gable_wall_from_face(face, t_list.convert_from_string(input[0]),
+                        exterior_side: input[1], panel_width: input[2], layout: input[3], post_left: input[4], post_right: input[5])
+                    SIP_ui.error(wall.warnings.join("\n\n")) unless wall.warnings.empty?
+                rescue ArgumentError => e
+                    SIP_ui.error(e.message)
+                end # begin
+            end # new_whole_gable_wall_dialog
+
+            #------------------------------------------------------
             def self.new_stick_wall_dialog
                 selections = SIP_tools.get_selection
                 dims = wall_selection_dimensions(selections)

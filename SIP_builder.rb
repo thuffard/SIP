@@ -417,6 +417,95 @@ module TLH_Structures_LLC
 
             end # draw_gable_wall
             #------------------------------------------------------
+            # WHOLE GABLE WALLS (both rakes in one SIP wall; draw_gable_wall above builds one rake)
+            #
+            #   SIP_builder.draw_gable_wall_from_face(face, thickness, exterior_side: "Front", panel_width: "8ft",
+            #       layout: "Left", post_left: "No", post_right: "No")
+            #     face: a vertical wall face lying on the OUTSIDE of the exterior skin (the faces models draw it so).
+            #       It may be bigger than the gable (a gable over an eave wall in the same plane): the gable is
+            #       found from its top edge - the highest point is the apex, each rake is followed down while
+            #       it keeps sloping, and where it stops is that end's shoulder. Shoulders may differ, the two
+            #       pitches may differ and the apex need not be centred. The bottom is the face's lowest point.
+            #       Openings (inner loops) are ignored.
+            #     exterior_side: "Front" when the face's front points outside, "Back" when its back does.
+            #
+            #   SIP_builder.draw_whole_gable_wall(bottom_left, bottom_right, top_points, thickness,
+            #       panel_width: "8ft", layout: "Left", post_left: "No", post_right: "No")
+            #     For scripts. Points are Point3d or [x, y, z] (inches), on the outside face of the exterior
+            #     skin, LEFT and RIGHT AS SEEN FROM OUTSIDE (the wall goes in, behind those points):
+            #       bottom_left, bottom_right: the two bottom corners (same height)
+            #       top_points: the top edge from left to right: [left_shoulder, apex, right_shoulder], or more
+            #         points for a top with more breaks. The first is above bottom_left, the last above
+            #         bottom_right.
+            #     Example (24' wide, 8' shoulders, 6:12, ridge centred, wall on the south side of a house):
+            #       SIP_builder.draw_whole_gable_wall([0,0,0], [288,0,0], [[0,0,96], [144,0,168], [288,0,96]], 6.5)
+            #
+            #   Both: thickness in inches (6.5 ...); panel_width "4ft" or "8ft" (the widest panel); layout, as seen
+            #   from outside: "Left" (panels laid from the left end), "Right", "Joint at apex" (a joint under the
+            #   apex: residential, ridge post) or "Centred on apex" (a panel centred on the apex: trussed work);
+            #   post_left / post_right "Yes" leaves out that end's end cap. Returns the SIP_whole_gable; its
+            #   warnings (a panel too small to add) are printed and also in wall.warnings. Raises ArgumentError
+            #   when the face or points don't make a gable.
+            def self.draw_gable_wall_from_face(face, wall_thickness, exterior_side: "Front", panel_width: "8ft", layout: "Left", post_left: "No", post_right: "No")
+                g = self.gable_from_face(face, exterior_side)
+                self.draw_whole_gable_wall(g[:bottom_left], g[:bottom_right], g[:top], wall_thickness,
+                    panel_width: panel_width, layout: layout, post_left: post_left, post_right: post_right)
+            end # draw_gable_wall_from_face
+            #------------------------------------------------------
+            # The gable in a face, as draw_whole_gable_wall's points: {bottom_left:, bottom_right:, top:}
+            def self.gable_from_face(face, exterior_side = "Front")
+                raise ArgumentError, "Please select a face." unless face.is_a?(Sketchup::Face)
+                outward = face.normal
+                outward.reverse! if exterior_side.to_s.downcase.start_with?("back")
+                raise ArgumentError, "The face is not vertical: select a wall face." if outward.z.abs > 0.001
+                outward = Geom::Vector3d.new(outward.x, outward.y, 0).normalize
+                along = outward.reverse.cross(Z_AXIS) # left to right as seen from outside
+                p0 = face.outer_loop.vertices.first.position
+                loop2d = face.outer_loop.vertices.map { |v| p = v.position; [(p - p0).dot(along), p.z] }
+                g = SIP_gable_geometry.find_gable(loop2d)
+                world = lambda { |u, z| Geom::Point3d.new(p0.x + along.x * u, p0.y + along.y * u, z) }
+                { bottom_left: world.call(g[:left], g[:bottom]), bottom_right: world.call(g[:right], g[:bottom]),
+                  top: g[:top].map { |u, z| world.call(u, z) } }
+            end # gable_from_face
+            #------------------------------------------------------
+            def self.draw_whole_gable_wall(bottom_left, bottom_right, top_points, wall_thickness, panel_width: "8ft", layout: "Left", post_left: "No", post_right: "No")
+                bl = Geom::Point3d.new(bottom_left)
+                br = Geom::Point3d.new(bottom_right)
+                along = Geom::Vector3d.new(br.x - bl.x, br.y - bl.y, 0)
+                raise ArgumentError, "The bottom corners are less than 1\" apart." if along.length < 1
+                if (br.z - bl.z).abs > 0.0625
+                    puts("WARNING: the bottom corners are at different heights (#{(br.z - bl.z).round(4)}\"); using the left one.")
+                end # if
+                width = along.length.to_f
+                along.normalize!
+                top = top_points.map { |p| p = Geom::Point3d.new(p); [(p - bl).dot(along), p.z - bl.z] }
+                top = SIP_gable_geometry.check_top_line(top, width, SIP_whole_gable::MIN_SHOULDER)
+                inward = Z_AXIS.cross(along)
+
+                model = Sketchup.active_model
+                SIP_tools.start_undo("Add Whole Gable Wall", true)
+                begin
+                    wall = SIP_whole_gable.new(wall_width: width, top_line: top)
+                    wall.add_faces(wall_thickness)
+                    wall.add_bottom_plate!
+                    wall.add_top_plates!
+                    wall.add_end_cap_left! if post_left.to_s.downcase != "yes"
+                    wall.add_end_cap_right! if post_right.to_s.downcase != "yes"
+                    wall.fill_with_panels!(panel_width, layout)
+                    wall.object.set_attribute SIP_DICTIONARY, "gable builder", "whole"
+                    wall.object.set_attribute SIP_DICTIONARY, "panel layout", layout.to_s
+
+                    # place: the wall's own origin is its bottom-left outside corner
+                    wall.object.transform!(Geom::Transformation.axes(bl, along, inward, Z_AXIS))
+                rescue StandardError
+                    model.abort_operation
+                    raise
+                end # begin
+                SIP_tools.stop_undo
+                wall.report(layout)
+                wall
+            end # draw_whole_gable_wall
+            #------------------------------------------------------
             def self.draw_stick_gable_wall(side_of_house,wall_length,wall_height,wall_thickness,wall_line,pitch,rake,post_left,post_right)
                 
                 # start an undo-able session

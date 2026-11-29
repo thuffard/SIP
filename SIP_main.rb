@@ -17,6 +17,8 @@ require 'SIP/SIP_object.rb'
 # sub classes of base class
 require 'SIP/wall.rb'
 require 'SIP/gable.rb'
+require 'SIP/whole_gable_geometry.rb'
+require 'SIP/whole_gable.rb'
 require 'SIP/roof.rb'
 require 'SIP/panel.rb'
 require 'SIP/complex_panel.rb'
@@ -86,6 +88,9 @@ module TLH_Structures_LLC
                 }
                 menu.add_item("Add SIP Gable Wall") {
                     SIP_designer.new_gable_wall_dialog
+                }
+                menu.add_item("Add SIP Whole Gable Wall (select its face)") {
+                    SIP_designer.new_whole_gable_wall_dialog
                 }
                 menu.add_item("Add SIP Roof") {
                     SIP_designer.new_roof_dialog
